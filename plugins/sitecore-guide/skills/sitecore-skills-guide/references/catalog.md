@@ -1,6 +1,6 @@
 # Sitecore skills catalog
 
-Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 8 plugins, 85 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
+Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 94 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
 
 ## Sitecore Guide - Start here (`sitecore-guide`)
 
@@ -20,7 +20,7 @@ Install in Claude Code: `/plugin install sitecore-content-sdk-nextjs-app-router@
 
 | Skill | What it covers and when to use it |
 |---|---|
-| `content-sdk-app-router-atom-create` | Writes a Content SDK atom (beta.atoms): atom vs component, field schemas and enum tokens, renderer, catalog and registry keys, container slots, lock lifecycle, mock-MMS proof. Use when adding or changing an atom. Not wiring atoms into an app. |
+| `content-sdk-app-router-atom-create` | Writes a Content SDK atom (beta.atoms): reference check first, atom vs component, field schemas, token enums, renderer, catalog and registry, slots, lock lifecycle, mock proof. Use when adding or changing an atom. Not wiring atoms into an app. |
 | `content-sdk-app-router-atoms` | Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps. |
 | `content-sdk-app-router-cache-components-and-osr` | On-demand revalidation (OSR) for a Content SDK App Router app: template choice, version floor, /api/revalidate contract, cache tags, cacheProfile. Use when content is stale after publish. Not Edge webhook setup. |
 | `content-sdk-app-router-component-data-strategy` | How component data flows in a Content SDK App Router app: layout data from getPage, editing data, site and locale from route params, Server vs Client components, BYOC. Use when wiring component props or choosing server vs client. |
@@ -67,7 +67,7 @@ Install in Claude Code: `/plugin install sitecore-content-sdk@sitecore-skills-po
 | Skill | What it covers and when to use it |
 |---|---|
 | `content-sdk-analytics-events` | Sends Content SDK analytics events: analytics and events plugins, pageView, event, form, identity, field limits, client vs server, bot and editing suppression. Use when adding or debugging tracking calls. Not consent or personalization. |
-| `content-sdk-atomic-design-assessment` | Assesses a Content SDK head app for Atomic Design: scan src/components, rate each low-code candidate / partial / keep-code, derive the atom set, plan a side-by-side migration. Use when asked which components could become atoms. Not writing atoms. |
+| `content-sdk-atomic-design-assessment` | Assesses a Content SDK head app for Atomic Design in two phases: analyse (rate components against low-code limits, write an atom plan), then, after approval, build. Use when asked which components could become atoms. Not writing one atom. |
 | `content-sdk-collection-data-model` | Picks the data model for a component that shows many items: owned rows, derived view, curated list or shared library, and how each is delivered. Use when migrating a tree-walking list or a list is not editable in Pages. Not row templates. |
 | `content-sdk-component-naming-traps` | Traps when adding or renaming Content SDK components: everything in src/components/ becomes a rendering, map keys are SDK-version sensitive, parameter names collide with template fields. Use when scaffolding, refactoring src/ or upgrading. |
 | `content-sdk-component-review` | Reviews one Content SDK component before promotion: verdict per axis (authorability, editing safety, naming, variants, data, scoping, lists, serialization), static and live read-only. Use before merge. Not planning or debugging. |
@@ -131,6 +131,24 @@ Install in Claude Code: `/plugin install sitecore-marketplace@sitecore-skills-po
 | `marketplace-sdk-lifecycle` | Lifecycle of a Sitecore Marketplace app: custom vs public, Cloud Portal registration, client-side vs full-stack vs server-to-server architecture, Auth0, hosting, Blok, submission. Load before any code when planning a Marketplace app. |
 | `marketplace-sdk-testing-debug` | Local dev loop for a Marketplace app: HTTPS with mkcert, test-app registration, Chrome Local Network Access, context ids, iframe sandbox limits, handshake and cookie debugging. Load during development and QA. |
 | `marketplace-sdk-xmc` | API reference for @sitecore-marketplace-sdk/xmc: SitecoreAI endpoints (sites, pages, agent, authoring, preview, live, search), client modes, context id rules, response unwrapping. Load when a Marketplace app reads or writes SitecoreAI data. |
+
+## Sitecore Design Library (`sitecore-design-library`)
+
+Design Library low-code components built from atoms by an agent, through the APIs: build, change, remove, troubleshoot. Beta.
+
+Install in Claude Code: `/plugin install sitecore-design-library@sitecore-skills-pocs`
+
+| Skill | What it covers and when to use it |
+|---|---|
+| `design-library-atomic-build` | Builds a Design Library low-code component from atoms through the APIs, with no UI: catalog, document, validation, draft, activation, mock, page placement, publish. Use when an agent should create an atom-based component. Not writing atoms. |
+| `design-library-atomic-convert` | Converts one coded Content SDK component into a low-code component built from atoms: map fields and markup to atoms, list what is lost, build side by side, compare, swap. Use when a component was rated low-code. Not rating components. |
+| `design-library-atomic-lifecycle` | Changes or removes an activated low-code component: new document plus ComponentRef repoint, CDN staleness, item-by-item delete, orphaned documents. Undocumented workarounds, beta. Use after activation. Not first-time builds. |
+| `design-library-atomic-migrate` | Migrates custom or older atoms to the reference set and rewrites their low-code documents, reporting every dropped value. Use after a review finds diverging atoms or when upgrading early Content Kit. Not coded components. |
+| `design-library-atomic-overview` | Start here for atoms and low-code components: how an atom travels from code through deployment to Design Studio, the Component builder, Page Builder and the live page, and which atomic skill fits which job. Use when new to atoms. Not doing the task. |
+| `design-library-atomic-reference` | The reference atom set and what low-code components cannot do (limits, measured vs assumed). Load when planning atoms, judging an atom list, deciding if a component can be built from atoms, or migrating atoms. Not writing atom code. |
+| `design-library-atomic-review` | Judges a project's atom set against the reference set: coverage, divergence, duplicates, component-sized atoms, free-text content, size, categories, each with a proposed change. Use when asked if an atom list is good. Not one atom. |
+| `design-library-atomic-troubleshooting` | Fixes low-code component problems: renders nothing on a page, canvas blank after a className, 'generate a mock data source', saves returning 502, squashed Button, missing Image. Use when one misbehaves in Studio or on a page. Not app wiring. |
+| `design-library-atomic-validate` | Validates atoms (principles, wiring, imports, schema), catches breaking catalog changes, and checks low-code documents against atom schemas. Use before activating a component, after changing an atom, or in CI. Not building components. |
 
 ## Sitecore Blok (`sitecore-blok`)
 

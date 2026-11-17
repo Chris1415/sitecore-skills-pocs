@@ -1,0 +1,71 @@
+---
+name: design-library-atomic-reference
+description: "The reference atom set and what low-code components cannot do (limits, measured vs assumed). Load when planning atoms, judging an atom list, deciding if a component can be built from atoms, or migrating atoms. Not writing atom code."
+license: Apache-2.0
+compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, stamp 20261105114751. The contract file is read by design-library-atomic-validate (--diff)."
+metadata:
+  author: Christian Hahn
+  version: "0.2.1"
+  status: beta
+  verified: "2026-11-17: every 'built' atom renders on a SitecoreAI test environment and was used by an agent-built component; the shipped source is the deployed source; each limit is marked measured, by design, or not tested."
+---
+
+# The reference atom set and the limits of low-code
+
+Two questions come up in every atomic design conversation, and both need a fixed answer to compare against:
+
+1. **Which atoms should a design system have?** The reference set below: small enough to learn in an afternoon, complete enough that most simple components need nothing else.
+2. **What can a low-code component not do?** The limits catalogue: every verdict "keep this as code" should point at one of its entries.
+
+## The reference set
+
+| Atom | Category | Status | Use for |
+|---|---|---|---|
+| Heading | Typography | built | Titles, from a single-line text field, with a `level` for the outline and `size` for the look |
+| Text | Typography | built | Short plain text from a single-line field: an eyebrow, a location, a label, a price line |
+| Paragraph | Typography | built | Body copy from a rich text field |
+| Date | Typography | built | A date field, formatted in the page language |
+| Image | Media | built | An image field |
+| Icon | Media | built | One shape from a closed set, decorative unless labelled |
+| Button | Action | built | The main call to action, from a link field, with an outlined variant for dark surfaces |
+| Link | Action | built | An inline text link |
+| Stack | Layout | built | Children in a row or column with token spacing |
+| Container | Layout | built | Responsive layout: columns per breakpoint |
+| Accordion item | Layout | **proposed** | Disclosure on the native `<details>` element, so no React state |
+| Video | Media | **proposed** | A media file or an embed, behind a consent decision |
+| Number | Form | **legacy** since 1.1.0 (2026-11-17) | A numeric input, not a display: nothing reads its value in a low-code component. Existing documents still render; do not use it in new ones |
+| Repeater | Layout | **Sitecore roadmap** | Renders its slot once per child item. Not ours to build: plan for it |
+
+Full contracts, the reasons behind each prop and what each atom is not for: `references/atom-set.md`. The machine-readable contract of the built atoms is `assets/reference-contract.json`, in the format of `design-library-atomic-validate --snapshot`. **The source of every built atom ships in `assets/atoms/`**; how to adopt it: `references/adopt.md`.
+
+Facts that change between SDK stamps (stamp, lock gate, index files, Content Kit differences) and the terms every atomic skill uses: `references/facts.md`. When another skill disagrees with it, that page wins.
+
+**Adopt or extend.** A project can use the set as it is, or extend it. An extension is fine when it is an atom (a leaf or a layout, principle A1), it does not duplicate a reference atom, and its reason is written down. Renaming a reference atom or changing its props is not an extension: it breaks every document and every skill that assumes the reference.
+
+**Not atoms**, keep them as coded components: carousel, tabs, navigation, search, forms, and anything that fetches data. **Not needed:** Badge (a Text with a tone) and Divider (Stack or Container spacing).
+
+## The limits
+
+| Id | A low-code component cannot… | Status | What to do instead |
+|---|---|---|---|
+| L1 | Render a list over child items or a multilist | not available; Repeater is on the Sitecore roadmap | Keep the list as code, or build one low-code card and let a coded list place it |
+| L2 | Fetch data (GraphQL, ComponentQuery, APIs) | by design: atoms are leaves or layout | Keep it code |
+| L3 | Hold client state: tabs, carousels, menus, toggles | by design; a native element (`<details>`) is the only exception, not tested yet | Keep it code |
+| L4 | Be edited inline in Pages | measured: fields edit in the right-hand panel only | Tell authors; it is the same for every low-code component |
+| L5 | Bind fields other than text, rich text, number, date, link, image, file | measured: the SDK ships only these field schemas (no checkbox, droplist, reference, multilist) | Keep it code, or model the value as one of the supported fields |
+| L6 | Show fixed UI text from the Sitecore Dictionary | not tested: no dictionary binding seen in documents | Use a field, or keep it code |
+| L7 | Be changed after activation in place | measured: activation cannot be undone; a change is a new document and a repointed rendering | `design-library-atomic-lifecycle` |
+| L8 | Personalise or vary a single atom inside the component | not tested | Personalise the whole component (it is a normal rendering) |
+| L9 | Submit a form | by design | Sitecore Forms or a coded form |
+| L10 | Read a datasource the way an integrated-GraphQL component does (`fields.data.datasource.<Field>.jsonValue`) | not tested: documents bind `/fields/<Field>` | Expect a rendering change on migration; probe before promising more |
+| L11 | Host placeholders for other renderings | by design: slots hold atoms, not renderings | Keep page structure (splitters, containers with placeholders) as code |
+| L12 | Emit structured data or head content (JSON-LD, meta) | not tested | Keep it in a coded wrapper or the page layout |
+| L13 | Read page (route) fields, only its own datasource | not tested: documents bind the component's `/fields` | Move the value to the datasource, or keep a coded wrapper |
+
+Evidence and the probe that would move each "not tested" entry: `references/limits.md`.
+
+## How the other skills use this
+
+- `content-sdk-atomic-design-assessment` rates components against the limits and plans atoms against the set.
+- `design-library-atomic-validate --diff <this skill>/assets/reference-contract.json` shows how a project's atoms differ from the reference: removed or changed props show as V1, extensions as V3.
+- Atom review and atom migration compare a project's set with this one.

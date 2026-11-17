@@ -1,5 +1,7 @@
 # Version matrix
 
+> **History, not the current stamp.** The current stamp and shared facts live on the facts page of `design-library-atomic-reference`; when they disagree, the facts page wins. On 2026-11-17 `beta.atoms` is `…20261105114751` (cli `2.5.0-`).
+
 **Dist-tags last checked: 2026-11-05** (`npm view <pkg> dist-tags`). The capability matrix below was measured on 2026-10-29; the stamp `20261104151713` notes under it on 2026-11-05. Older than about two weeks means stale: re-run the check before trusting a cell.
 
 | package | latest | beta.atoms | canary |

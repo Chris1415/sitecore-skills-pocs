@@ -72,3 +72,43 @@ test('a --json path that cannot be written exits 2 and says so', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /cannot write/);
 });
+
+test('--plan maps signals to reference limit ids and builds an atom backlog', () => {
+  const dir = app({
+    'Promo.tsx': "import { Text, Image } from '@sitecore-content-sdk/nextjs';\nexport const Default = ({ fields }) => <div><Text tag='h2' field={fields.Title} /><Image field={fields.Picture} /></div>;",
+    'Cards.tsx': "export const Default = ({ fields }) => <ul>{fields.items.map((i) => <li key={i.id}><h3>{i.name}</h3></li>)}</ul>;",
+    'Tabs.tsx': "'use client';\nimport { useState } from 'react';\nexport const Default = () => { const [i, setI] = useState(0); return <button onClick={() => setI(i + 1)}>{i}</button>; };",
+  });
+  const out = join(dir, 'plan.json');
+  assert.equal(run(['--app', dir, '--plan', out], dir).status, 0);
+  const plan = JSON.parse(readFileSync(out, 'utf8'));
+  const c = Object.fromEntries(plan.components.map((x) => [x.component, x]));
+  assert.equal(plan.schema, 'atomic-plan/1');
+  assert.equal(plan.approved, false);
+  assert.deepEqual(c.Promo.limits, []);
+  assert.deepEqual([...c.Promo.atoms].sort(), ['Heading', 'Image']);
+  assert.ok(c.Cards.limits.includes('L1'), 'a list over items is L1');
+  assert.ok(c.Tabs.limits.includes('L3'), 'state and handlers are L3');
+  assert.equal(c.Tabs.verdict, 'keep-code');
+  const heading = plan.atomBacklog.find((b) => b.atom === 'Heading');
+  assert.equal(heading.action, 'adopt');
+  assert.ok(heading.unlocks.includes('Promo'));
+  assert.ok(!plan.atomBacklog.some((b) => b.unlocks.includes('Tabs')), 'keep-code components unlock nothing');
+});
+
+test('--plan without a path exits 2', () => {
+  const dir = app({ 'A.tsx': 'export const Default = () => <p>a</p>;' });
+  assert.equal(run(['--app', dir, '--plan'], dir).status, 2);
+});
+
+test('a plain <Text> maps to the Text atom, a tagged one to Heading, and both are adopted', () => {
+  const dir = app({
+    'Eyebrow.tsx': "import { Text, RichText } from '@sitecore-content-sdk/nextjs';\nexport const Default = ({ fields }) => <div><Text field={fields.Eyebrow} /><Text tag='h2' field={fields.Title} /><RichText field={fields.Body} /></div>;",
+  });
+  const out = join(dir, 'plan.json');
+  assert.equal(run(['--app', dir, '--plan', out], dir).status, 0);
+  const plan = JSON.parse(readFileSync(out, 'utf8'));
+  assert.deepEqual([...plan.components[0].atoms].sort(), ['Heading', 'Paragraph', 'Text']);
+  assert.deepEqual(plan.components[0].missingAtoms, []);
+  assert.equal(plan.atomBacklog.find((b) => b.atom === 'Text').action, 'adopt');
+});

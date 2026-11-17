@@ -40,7 +40,7 @@ export const registry = defineAtomsRegistry(catalog, {
 
 Per-component keys: `props` (Zod 4), `description`, `slots` (default `['default']`), `allowedChildren`, `allowedParents`, `example`, `version` (free string), `legacy`. Renderer args: `{ props, children, emit, on, bindings, loading }`. `defineAtomsRegistry` returns `{ registry, handlers, executeAction }` and is a `'use client'` module. A `className` catalog prop is allowed on this branch.
 
-Field schemas return Zod objects shaped like SDK field values (`{ value }`), with `.meta({ meta: { control, fieldType } })` Design Studio hints. `withPropMeta(schema, { control?, fieldType? })` adds hints to any schema. No helper exists for Number, Checkbox, Multi-Line Text or reference (Droplink / Multilist) fields.
+Field schemas return Zod objects shaped like SDK field values (`{ value }`), with `.meta({ meta: { control, fieldType } })` Design Studio hints. `withPropMeta(schema, { control?, fieldType? })` adds hints to any schema. `numberFieldSchema` exists from stamp `20261103095219`. No helper exists for Checkbox, Multi-Line Text or reference (Droplink / Multilist) fields.
 
 `AtomsConfig = { catalog, registry, navigate?, compileCssAction? }` → `SitecoreProvider atomsConfig`. `navigate` is what json-render's built-in `navigate` action calls; `emit` reaches only registry `handlers` (no analytics / events path).
 
@@ -51,10 +51,10 @@ A json-render 0.20 **flat** Spec plus `name`:
 ```json
 { "name": "PromoTile", "root": "stack",
   "elements": {
-    "stack":   { "type": "Stack",   "props": { "className": "flex flex-col gap-4 p-8" }, "children": ["heading", "button"] },
-    "heading": { "type": "Heading", "props": { "text": { "$state": "/fields/Title" }, "level": "h1", "className": "text-4xl font-bold" }, "children": [] },
-    "button":  { "type": "Button",  "props": { "link": { "value": { "href": "/x", "text": "Go" } } }, "children": [] } },
-  "state": {} }
+    "stack":   { "type": "Stack",   "props": { "direction": "column", "gap": "md", "padding": "lg" }, "children": ["heading", "button"] },
+    "heading": { "type": "Heading", "props": { "text": { "$state": "/fields/Title" }, "level": "h2", "size": "xl" }, "children": [] },
+    "button":  { "type": "Button",  "props": { "link": { "$state": "/fields/Link" } }, "children": [] } },
+  "state": { "fields": { "Title": { "value": "Promo" }, "Link": { "value": { "href": "/x", "text": "Go" } } } } }
 ```
 
 - State at render = `{ ...doc.state, fields: <rendering datasource fields>, params: <rendering params> }`; bind with `$state`, `$cond`, `$template`, `$bindState`, `$item` (json-render README).

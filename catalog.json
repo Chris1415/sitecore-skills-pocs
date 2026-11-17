@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.7",
+          "version": "0.1.8",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -21,21 +21,21 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "displayName": "Sitecore Content SDK - Next.js App Router",
-      "version": "0.13.0",
+      "version": "0.13.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "content-sdk-app-router-atom-create",
-          "description": "Writes a Content SDK atom (beta.atoms): atom vs component, field schemas and enum tokens, renderer, catalog and registry keys, container slots, lock lifecycle, mock-MMS proof. Use when adding or changing an atom. Not wiring atoms into an app.",
+          "description": "Writes a Content SDK atom (beta.atoms): reference check first, atom vs component, field schemas, token enums, renderer, catalog and registry, slots, lock lifecycle, mock proof. Use when adding or changing an atom. Not wiring atoms into an app.",
           "license": "Apache-2.0",
-          "version": "0.1.0",
+          "version": "0.2.1",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-atom-create"
         },
         {
           "name": "content-sdk-app-router-atoms",
           "description": "Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps.",
           "license": "Apache-2.0",
-          "version": "0.4.1",
+          "version": "0.4.3",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-atoms"
         },
         {
@@ -233,7 +233,7 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.20.1",
+      "version": "0.20.2",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -245,9 +245,9 @@
         },
         {
           "name": "content-sdk-atomic-design-assessment",
-          "description": "Assesses a Content SDK head app for Atomic Design: scan src/components, rate each low-code candidate / partial / keep-code, derive the atom set, plan a side-by-side migration. Use when asked which components could become atoms. Not writing atoms.",
+          "description": "Assesses a Content SDK head app for Atomic Design in two phases: analyse (rate components against low-code limits, write an atom plan), then, after approval, build. Use when asked which components could become atoms. Not writing one atom.",
           "license": "Apache-2.0",
-          "version": "0.1.2",
+          "version": "0.3.1",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-atomic-design-assessment"
         },
         {
@@ -580,6 +580,77 @@
           "license": "Apache-2.0",
           "version": "0.5.5",
           "path": "plugins/sitecore-marketplace/skills/marketplace-sdk-xmc"
+        }
+      ]
+    },
+    {
+      "name": "sitecore-design-library",
+      "displayName": "Sitecore Design Library",
+      "version": "0.1.0",
+      "license": "Apache-2.0",
+      "skills": [
+        {
+          "name": "design-library-atomic-build",
+          "description": "Builds a Design Library low-code component from atoms through the APIs, with no UI: catalog, document, validation, draft, activation, mock, page placement, publish. Use when an agent should create an atom-based component. Not writing atoms.",
+          "license": "Apache-2.0",
+          "version": "0.2.2",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-build"
+        },
+        {
+          "name": "design-library-atomic-convert",
+          "description": "Converts one coded Content SDK component into a low-code component built from atoms: map fields and markup to atoms, list what is lost, build side by side, compare, swap. Use when a component was rated low-code. Not rating components.",
+          "license": "Apache-2.0",
+          "version": "0.1.1",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-convert"
+        },
+        {
+          "name": "design-library-atomic-lifecycle",
+          "description": "Changes or removes an activated low-code component: new document plus ComponentRef repoint, CDN staleness, item-by-item delete, orphaned documents. Undocumented workarounds, beta. Use after activation. Not first-time builds.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-lifecycle"
+        },
+        {
+          "name": "design-library-atomic-migrate",
+          "description": "Migrates custom or older atoms to the reference set and rewrites their low-code documents, reporting every dropped value. Use after a review finds diverging atoms or when upgrading early Content Kit. Not coded components.",
+          "license": "Apache-2.0",
+          "version": "0.1.3",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-migrate"
+        },
+        {
+          "name": "design-library-atomic-overview",
+          "description": "Start here for atoms and low-code components: how an atom travels from code through deployment to Design Studio, the Component builder, Page Builder and the live page, and which atomic skill fits which job. Use when new to atoms. Not doing the task.",
+          "license": "Apache-2.0",
+          "version": "0.2.2",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-overview"
+        },
+        {
+          "name": "design-library-atomic-reference",
+          "description": "The reference atom set and what low-code components cannot do (limits, measured vs assumed). Load when planning atoms, judging an atom list, deciding if a component can be built from atoms, or migrating atoms. Not writing atom code.",
+          "license": "Apache-2.0",
+          "version": "0.2.1",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-reference"
+        },
+        {
+          "name": "design-library-atomic-review",
+          "description": "Judges a project's atom set against the reference set: coverage, divergence, duplicates, component-sized atoms, free-text content, size, categories, each with a proposed change. Use when asked if an atom list is good. Not one atom.",
+          "license": "Apache-2.0",
+          "version": "0.1.1",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-review"
+        },
+        {
+          "name": "design-library-atomic-troubleshooting",
+          "description": "Fixes low-code component problems: renders nothing on a page, canvas blank after a className, 'generate a mock data source', saves returning 502, squashed Button, missing Image. Use when one misbehaves in Studio or on a page. Not app wiring.",
+          "license": "Apache-2.0",
+          "version": "0.1.2",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-troubleshooting"
+        },
+        {
+          "name": "design-library-atomic-validate",
+          "description": "Validates atoms (principles, wiring, imports, schema), catches breaking catalog changes, and checks low-code documents against atom schemas. Use before activating a component, after changing an atom, or in CI. Not building components.",
+          "license": "Apache-2.0",
+          "version": "0.3.2",
+          "path": "plugins/sitecore-design-library/skills/design-library-atomic-validate"
         }
       ]
     },

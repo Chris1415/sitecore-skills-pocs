@@ -54,4 +54,4 @@ In Design Studio, Studio → Create component opens the builder, with an Atoms p
 
 - A saved low-code component appears to be a rendering item of template `Foundation/JavaScript Services/HostedJsonRendering` whose `ComponentRef` field names the MMS Document path(s).
 - Edge layout delivers that field as `rendering.params.ComponentRef`. This was measured with a hand-made rendering item; a Design-Studio-created one was not available to inspect.
-- Who writes MMS, how a Document is published or versioned, and whether a Document edit notifies anything (webhook, revalidation) are all `[UNVERIFIED]`.
+- The Components API writes MMS, through `PATCH /components/drafts/{id}` (`design-library-atomic-build`). A Document has no versions, and deleting its draft or component does not remove it. Whether a Document edit notifies anything (webhook, revalidation) is `[UNVERIFIED]`.

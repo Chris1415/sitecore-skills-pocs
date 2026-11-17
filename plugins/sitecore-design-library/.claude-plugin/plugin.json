@@ -1,0 +1,19 @@
+{
+  "name": "sitecore-design-library",
+  "displayName": "Sitecore Design Library",
+  "description": "Atoms and Design Library low-code components: overview, reference atom set and limits, review, validate, build, convert, migrate, change, troubleshoot. Beta. Use with the sitecore-content-sdk, -nextjs-app-router and -platform plugins.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Christian Hahn"
+  },
+  "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
+  "repository": "https://github.com/Chris1415/sitecore-skills-pocs",
+  "keywords": [
+    "sitecore",
+    "design-library",
+    "design-studio",
+    "atoms",
+    "low-code"
+  ]
+}

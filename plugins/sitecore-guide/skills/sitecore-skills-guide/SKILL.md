@@ -4,7 +4,7 @@ description: "Start here for Sitecore skills: which plugin and skill fit a task 
 license: Apache-2.0
 metadata:
   author: Christian Hahn
-  version: "0.1.7"
+  version: "0.1.8"
 ---
 
 # Sitecore skills: start here
@@ -24,6 +24,7 @@ Look at the project before answering: `package.json`, the folder layout, and any
 | A Content SDK head app on the Next.js **Pages Router** | `src/pages/`, no `src/app/` | `sitecore-content-sdk-nextjs-pages-router` + `sitecore-content-sdk` |
 | Work on the SitecoreAI platform itself (APIs, CLI, serialization, publishing, Edge, languages, site templates) | Sitecore CLI, `sitecore.json`, REST/GraphQL calls to the tenant | `sitecore-platform` |
 | A Marketplace app (extension inside SitecoreAI) | `@sitecore-marketplace-sdk/*` | `sitecore-marketplace` (+ `sitecore-blok` for the UI) |
+| An agent building low-code components from atoms | `@sitecore-content-sdk/nextjs` on a `beta.atoms` stamp, Design Studio | `sitecore-design-library` (+ `sitecore-content-sdk-nextjs-app-router` for the app) |
 | UI built with the Blok design system | `@sitecore/blok` or Blok components | `sitecore-blok` |
 
 - **Never install both router plugins.** They cover the same topics for different routers, and the wrong one gives wrong code.
@@ -52,6 +53,7 @@ Hand over to the entry skill. Each one routes further.
 | Upgrade the Content SDK | `content-sdk-upgrade-assistant` |
 | Call a SitecoreAI API (auth first) | `sitecoreai-auth`, then the API skill |
 | Build or debug a Marketplace app | `marketplace-sdk-client` |
+| Build a low-code component from atoms through the APIs | `design-library-atomic-build` |
 | Use Blok components | `blok-setup` |
 
 If no row fits, search `references/catalog.md` for the topic and pick the skill whose description matches. When several match, prefer the router-specific skill (`content-sdk-app-router-*` or `content-sdk-pages-router-*`) over the core one.

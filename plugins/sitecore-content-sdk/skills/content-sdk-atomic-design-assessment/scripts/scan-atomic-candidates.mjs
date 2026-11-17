@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Read-only inventory of a Content SDK head app's src/components/** → atomic-design candidates.
-// Usage: node scan-atomic-candidates.mjs --app <head-app-dir> [--json <out.json>] [--md]
+// Usage: node scan-atomic-candidates.mjs --app <head-app-dir> [--json <out.json>] [--md] [--plan <atomic-plan.json>]
+// --plan writes the hand-off between the analyse and build phases: per component a verdict with the limit ids of
+// design-library-atomic-reference, the reference atoms it needs, and an atom backlog. It starts unapproved.
 // Limits: regex heuristics, not a TS parse. Comments are stripped line-preserving; strings are not, so a
 // signal word inside a string literal can still match. Local imports (lib/*, components/*, @/*, ./x) are
 // followed ONE level, so logic hidden two modules deep is invisible. Verdicts are a triage aid for a human
@@ -14,9 +16,10 @@ const opt = (k) => { const i = args.indexOf(k); const v = i >= 0 ? args[i + 1] :
 const appDir = opt('--app');
 const jsonOut = opt('--json');
 const asMd = args.includes('--md');
+const planOut = opt('--plan');
 
-if (args.includes('--json') && !jsonOut) {
-  console.error('scan-atomic-candidates: --json needs a file path');
+for (const [flag, val] of [['--json', jsonOut], ['--plan', planOut]]) if (args.includes(flag) && !val) {
+  console.error(`scan-atomic-candidates: ${flag} needs a file path`);
   process.exit(2);
 }
 if (!appDir || !fs.existsSync(path.join(appDir, 'src', 'components'))) {
@@ -100,7 +103,8 @@ const PLUMBING = /[\\/]components[\\/](atoms|ui|content-sdk)[\\/]/;
 // Leaf primitives → the atom that would cover them.
 const PRIMS = [
   ['Heading', /<Text\b[^>]*\btag=\{?['"]h[1-6]['"]|<h[1-6]\b/g],
-  ['Paragraph', /<RichText\b|<ContentSdkRichText\b|<Text\b(?![^>]*\btag=\{?['"]h[1-6])|<p\b/g],
+  ['Text', /<(Text|ContentSdkText)\b(?![^>]*\btag=\{?['"]h[1-6])/g],
+  ['Paragraph', /<RichText\b|<ContentSdkRichText\b|<p\b/g],
   ['Image', /<(NextImage|ContentSdkImage|Image|img)\b/g],
   ['Button/Link', /<(Link|ContentSdkLink|CompatibleLink|NextLink|a|button)\b/g],
   ['Date', /<DateField\b/g],
@@ -193,14 +197,15 @@ for (const a of ranked) {
   const covered = pool.filter((r) => Object.keys(r.prims).length && Object.keys(r.prims).every((p) => chosen.has(p))).length;
   inventory.push({ atom: a, usedBy: freq[a], cumulativeCoverage: pool.length ? Math.round((covered / pool.length) * 100) : 0 });
 }
-const KIT = new Set(['Heading', 'Paragraph', 'Image', 'Button/Link', 'Number', 'Stack(container)']);
-const containerRecurs = (freq['Stack(container)'] || 0) >= 2;
+const ATOM_OF = { Heading: ['Heading'], Text: ['Text'], Paragraph: ['Paragraph'], Image: ['Image'], 'Button/Link': ['Button', 'Link'], Date: ['Date'], 'Media(video/iframe)': ['Video'], List: [], 'Stack(container)': ['Stack'] };
+const REFERENCE = { Heading: 'built', Text: 'built', Paragraph: 'built', Date: 'built', Image: 'built', Icon: 'built', Video: 'proposed', Button: 'built', Link: 'built', Stack: 'built', Container: 'built', 'Accordion item': 'proposed', Number: 'built', Repeater: 'roadmap' };
+// A primitive is covered when every atom it maps to is built in the reference set (design-library-atomic-reference).
+const inReference = (prim) => { const atoms = ATOM_OF[prim] ?? []; return atoms.length > 0 && atoms.every((a) => REFERENCE[a] === 'built'); };
 const summary = {
   app: path.resolve(appDir), scanned: results.length, counts,
-  inventory: inventory.map((i) => ({ ...i, inContentKit: KIT.has(i.atom) })),
+  inventory: inventory.map((i) => ({ ...i, inReference: inReference(i.atom) })),
   notes: [
-    ...(containerRecurs ? [`Container layout recurs in ${freq['Stack(container)']} candidate components: Content Kit's Container is a generic flex wrapper with free CSS values; build a governed Stack first if composers should only pick tokens.`] : []),
-    ...(ranked.filter((a) => !KIT.has(a)).map((a) => `Atom "${a}" is not in Content Kit's set (Heading, Paragraph, Image, Button, Number, Container): author it.`)),
+    ...(ranked.filter((a) => !inReference(a)).map((a) => `"${a}" has no built reference atom (${(ATOM_OF[a] ?? []).map((x) => `${x}: ${REFERENCE[x] ?? 'not in reference'}`).join(', ') || 'keep as code'}): check design-library-atomic-reference before authoring one.`)),
   ],
   skippedZones: primitivesZone,
 };
@@ -227,8 +232,8 @@ if (asMd) {
   out.push(`Scanned ${results.length} component files: **${counts['low-code-candidate']} low-code-candidate · ${counts.partial} partial · ${counts['keep-code']} keep-code**.`, '');
   out.push('| Component file | Verdict | Primitives | Variants | Fields | Reasons |', '|---|---|---|---|---|---|');
   for (const r of results) out.push(`| ${r.file} | ${r.verdict} | ${Object.entries(r.prims).map(([k, v]) => `${k}×${v}`).join(', ') || '—'} | ${r.variants.join(', ') || '—'} | ${r.fields.join(', ') || '—'} | ${fmtReasons(r)} |`);
-  out.push('', '## Atom inventory proposal (over non-keep-code components)', '', '| Atom | Used by | Cumulative coverage | In Content Kit |', '|---|---|---|---|');
-  for (const i of summary.inventory) out.push(`| ${i.atom} | ${i.usedBy} | ${i.cumulativeCoverage}% | ${i.inContentKit ? 'yes' : 'no'} |`);
+  out.push('', '## Atom inventory proposal (over non-keep-code components)', '', '| Atom | Used by | Cumulative coverage | Built in the reference set |', '|---|---|---|---|');
+  for (const i of summary.inventory) out.push(`| ${i.atom} | ${i.usedBy} | ${i.cumulativeCoverage}% | ${i.inReference ? 'yes' : 'no'} |`);
   if (summary.notes.length) out.push('', '## Notes', '', ...summary.notes.map((n) => `- ${n}`));
   if (primitivesZone.length) out.push('', `Skipped zones (existing primitives / SDK plumbing / atoms): ${primitivesZone.map((p) => p.file).join(', ')}`);
   console.log(out.join('\n'));
@@ -238,9 +243,52 @@ if (asMd) {
   console.log(`${pad('COMPONENT FILE', W)}${pad('VERDICT', 20)}REASONS`);
   for (const r of results) console.log(`${pad(r.file, W)}${pad(r.verdict, 20)}${fmtReasons(r)}`);
   console.log(`\n${results.length} components: ${counts['low-code-candidate']} low-code-candidate, ${counts.partial} partial, ${counts['keep-code']} keep-code`);
-  console.log('Atom inventory (rank · atom · used by · cumulative coverage · in Content Kit):');
-  summary.inventory.forEach((i, n) => console.log(`  ${n + 1}. ${pad(i.atom, 22)}${pad(i.usedBy, 4)}${pad(i.cumulativeCoverage + '%', 6)}${i.inContentKit ? 'kit' : 'author it'}`));
+  console.log('Atom inventory (rank · atom · used by · cumulative coverage · reference):');
+  summary.inventory.forEach((i, n) => console.log(`  ${n + 1}. ${pad(i.atom, 22)}${pad(i.usedBy, 4)}${pad(i.cumulativeCoverage + '%', 6)}${i.inReference ? 'adopt' : 'see reference'}`));
   for (const n of summary.notes) console.log(`NOTE: ${n}`);
+}
+// ---------- plan (analyse → build hand-off) ----------
+// Signal → limit id in design-library-atomic-reference (references/limits.md). Costs are not blockers.
+const LIMIT_OF = {
+  'data-fetching': 'L2', 'server-component-async': 'L2', 'server-action': 'L2', 'personalize-analytics': 'L2',
+  'client-state': 'L3', 'event-handler': 'L3', 'browser-api': 'L3', router: 'L3', 'third-party-widget': 'L3',
+  form: 'L9', placeholder: 'L11', 'list-over-datasource': 'L1', 'i18n-dictionary': 'L6',
+  'structured-data': 'L12', 'route-context-fields': 'L13',
+};
+const COST_OF = { 'editing-branch': 'editing placeholders are lost (L4: fields edit in the side panel)', 'large-jsx': 'large markup: check it is one component, not several', 'delegates-markup': 'markup lives in a helper: read it before deciding', 'local-helper-logic': 'logic in a local helper: read it before deciding' };
+// Scanner primitive → reference atom (status from the reference set).
+function planFor(r) {
+  const limits = [...new Set(r.reasons.map((x) => LIMIT_OF[x.name]).filter(Boolean))].sort();
+  const costs = [...new Set(r.reasons.map((x) => COST_OF[x.name]).filter(Boolean))];
+  const atoms = [...new Set(Object.keys(r.prims).flatMap((p) => ATOM_OF[p] ?? []))];
+  return {
+    component: r.component, file: r.file, scannerVerdict: r.verdict, verdict: r.verdict, reviewed: false,
+    limits, costs, atoms, missingAtoms: atoms.filter((a) => REFERENCE[a] !== 'built'),
+    fields: r.fields, variants: r.variants, notes: '',
+  };
+}
+if (planOut) {
+  const components = results.map(planFor);
+  const backlog = new Map();
+  for (const c of components) if (c.verdict !== 'keep-code') for (const a of c.atoms) {
+    const b = backlog.get(a) ?? { atom: a, reference: REFERENCE[a] ?? 'not in reference', action: REFERENCE[a] === 'built' ? 'adopt' : REFERENCE[a] === 'roadmap' ? 'wait' : 'build', unlocks: [] };
+    b.unlocks.push(c.component);
+    backlog.set(a, b);
+  }
+  const plan = {
+    schema: 'atomic-plan/1', app: path.basename(path.resolve(appDir)), generated: new Date().toISOString(),
+    reference: 'design-library-atomic-reference', approved: false, approvedBy: null,
+    counts, components,
+    atomBacklog: [...backlog.values()].sort((a, b) => b.unlocks.length - a.unlocks.length),
+    limitsHit: Object.fromEntries(Object.entries(components.flatMap((c) => c.limits).reduce((m, l) => ((m[l] = (m[l] ?? 0) + 1), m), {})).sort()),
+  };
+  try {
+    fs.mkdirSync(path.dirname(path.resolve(planOut)), { recursive: true });
+    fs.writeFileSync(planOut, JSON.stringify(plan, null, 2));
+  } catch (e) {
+    console.error(`scan-atomic-candidates: cannot write ${planOut}: ${e.message}`);
+    process.exit(2);
+  }
 }
 if (jsonOut) {
   try {

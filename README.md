@@ -32,9 +32,10 @@ Skills load on their own when a request matches their description. To force one,
 | `sitecore-content-sdk` | 23 | Router-independent Content SDK work: troubleshooting, component review, layout, lists, personalization, search, consent, upgrades |
 | `sitecore-platform` | 17 | The platform itself: auth, Agent, Pages, Publishing and Sites APIs, GraphQL, Edge, CLI, serialization, languages, site templates, health check |
 | `sitecore-marketplace` | 7 | Marketplace apps: SDK references, lifecycle, extension routes, testing |
+| `sitecore-design-library` | 3 | Design Library low-code components built from atoms through the APIs (beta) |
 | `sitecore-blok` | 5 | The Blok design system: setup, components, theming, MCP |
 
-That is 85 skills. Install one router plugin, never both. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
+That is 88 skills. Install one router plugin, never both. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
 
 ## Other agents
 
@@ -67,7 +68,7 @@ This is one person's field notes, turned into skills. Use them as a well-informe
 - **Agents should verify.** Platforms change and skills go stale. Most skills say what they were measured against, and a claim is only as current as its date. Ask your agent to check the installed package types and a real response before relying on a shape.
 - **"Live-verified" means on the author's own tenants.** It does not mean every tier, region or tenant configuration.
 - **Probe-gated steps.** A step marked `[probe-gated]` or `[UNVERIFIED]` has not been confirmed: treat it as a question to test, not a fact.
-- **Installing everything does not work well.** All eight plugins list about 21,900 characters of descriptions, against Claude Code's default budget of about 8,000. Install only what the project needs.
+- **Installing everything does not work well.** All nine plugins list about 21,900 characters of descriptions, against Claude Code's default budget of about 8,000. Install only what the project needs.
 - **Some skills need more than a repository:** tenant credentials (an automation client, an Edge context id), the Marketer MCP, Node (18+ for most scripts, higher for some), the Sitecore CLI, or Playwright. Each skill's `compatibility` field says what it needs.
 
 **Tested with**, from the skills' `compatibility` fields:
@@ -88,7 +89,7 @@ This is one person's field notes, turned into skills. Use them as a well-informe
 
 ## Naming and format
 
-Plugins are named `sitecore-<area>`. Skill names carry their product as a prefix (`content-sdk-`, `content-sdk-app-router-`, `content-sdk-pages-router-`, `sitecoreai-`, `marketplace-sdk-`, `blok-`, `setup-`), so they stay readable in tools that show no plugin name. Names are unique across the repository. In Claude Code a skill also shows as `plugin:skill`, for example `sitecore-content-sdk:content-sdk-search`.
+Plugins are named `sitecore-<area>`. Skill names carry their product as a prefix (`content-sdk-`, `content-sdk-app-router-`, `content-sdk-pages-router-`, `sitecoreai-`, `marketplace-sdk-`, `design-library-`, `blok-`, `setup-`), so they stay readable in tools that show no plugin name. Names are unique across the repository. In Claude Code a skill also shows as `plugin:skill`, for example `sitecore-content-sdk:content-sdk-search`.
 
 Each skill follows the [Agent Skills specification](https://agentskills.io/specification): a folder with a `SKILL.md` (YAML frontmatter plus Markdown), and optional `references/`, `scripts/` and `assets/` folders loaded on demand.
 

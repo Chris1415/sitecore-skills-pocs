@@ -8,7 +8,7 @@
 | Content Types / Content Items API | none | the data template a Hosted component binds to | none | same |
 | Agent API v2 / Marketer MCP | none | list / detail components. `add_component_on_page` takes no rendering params, so it can place a Hosted rendering by id but cannot set a page-level `ComponentRef` | brand kits: read only | MCP OAuth / bearer |
 | Authoring GraphQL (CM) | no types | the `HostedJsonRendering` template (base `Json Rendering`) with a `ComponentRef` Single-Line Text field. On the test tenant only its Standard Values used it | none | CM JWT |
-| **MMS** `{edge}/mms/<path>` | — | read-only Document delivery. **No authoring API found** | — | the SDK sends **no auth, no context id, no query string**. Unknown paths return 404 with an empty body on both `edge-platform` and `edge` hosts |
+| **MMS** `{edge}/mms/<path>` | — | read-only Document delivery. Written through the Components API drafts | — | the SDK sends **no auth, no context id, no query string**. Unknown paths return 404 with an empty body on both `edge-platform` and `edge` hosts |
 | **Themes delivery** (undocumented, SDK-consumed) | — | — | `GET {edge-platform}/authoring/api/v1/themes/delivery/{site}/web-css?contextID=<clientContextId>` | anonymous: 404 "Authorization header is missing" (the gateway's generic answer for any `/authoring` path). Edge-admin or org bearer: empty 404, **identical for a bogus site** |
 | FEaaS Component builder (legacy) | **not atoms** | its own "low code components" and "atomic styles library" | own stylesheets REST | — |
 
@@ -23,4 +23,4 @@
 1. `GET /api/v1/components` with the environment client must return 200. The org client must return 401 (known-bad credential).
 2. `POST /api/v1/components/drafts` with `{ name, type: 'Hosted', variants: [{ name: 'Default', code: '<Heading>Probe</Heading>' }] }`. Known-bad control: `type: 'Bogus'` must return 400.
 3. `POST drafts/{id}/model-suggestion` with HTML and then with the serialized catalog. Which one yields a field model is `[UNVERIFIED]`. It may consume AI credits.
-4. `DELETE drafts/{id}`, then GET must return 404. **Never call `activation` in a probe**: it cannot be undone and leaves a content type plus a component behind.
+4. `DELETE drafts/{id}`, then GET must return 404. **Never call `activation` in a probe**: it cannot be undone by any documented call and leaves a content type plus a component behind. Removal: `design-library-atomic-lifecycle`.

@@ -5,14 +5,14 @@
     "url": "https://github.com/Chris1415"
   },
   "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "plugins": [
     {
       "name": "sitecore-guide",
       "source": "./plugins/sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
       "description": "Start here: which Sitecore plugin and skill fits a task, and how to install, update and call them. Install first, next to any other Sitecore plugin.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "category": "sitecore",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0"
@@ -22,7 +22,7 @@
       "source": "./plugins/sitecore-content-sdk-nextjs-app-router",
       "displayName": "Sitecore Content SDK - Next.js App Router",
       "description": "Content SDK skills for Next.js App Router head apps, including Content SDK Atoms (BETA). Install with 'Sitecore Content SDK - Core'.",
-      "version": "0.13.0",
+      "version": "0.13.1",
       "category": "sitecore",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0"
@@ -42,7 +42,7 @@
       "source": "./plugins/sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
       "description": "Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, upgrades. Install with a router plugin.",
-      "version": "0.20.1",
+      "version": "0.20.2",
       "category": "sitecore",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0"
@@ -63,6 +63,16 @@
       "displayName": "Sitecore Marketplace",
       "description": "Sitecore Marketplace SDK: client, xmc and ai references, app lifecycle, extension routes, testing and debugging, host-frame visual testing. Scaffolds are in sitecore-setup.",
       "version": "0.8.0",
+      "category": "sitecore",
+      "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "sitecore-design-library",
+      "source": "./plugins/sitecore-design-library",
+      "displayName": "Sitecore Design Library",
+      "description": "Design Library low-code components built from atoms by an agent, through the APIs: build, change, remove, troubleshoot. Beta.",
+      "version": "0.1.0",
       "category": "sitecore",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0"

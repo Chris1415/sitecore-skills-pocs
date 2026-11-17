@@ -2,36 +2,36 @@
 name: content-sdk-app-router-atoms
 description: "Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps."
 license: Apache-2.0
-compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261021204512 (cli 2.4.0-) and 20261104151713 (cli 2.5.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.0."
+compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261105114751 (cli 2.5.0-), earlier on 20261104151713 and 20261021204512 (cli 2.4.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.0."
 metadata:
   author: Christian Hahn
-  version: "0.4.1"
+  version: "0.4.3"
   status: beta
-  verified: "2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
+  verified: "2026-11-17: stamp 20261105114751, version and legacy bumps deployed to an editing host, Atoms panel checked in Design Studio. 2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
 ---
 
 # Content SDK Atoms (App Router) — BETA
 
-> **BETA, pre-GA, thinly documented by Sitecore.** Mostly measured on stamp `…20261021204512` (2026-10-29); capabilities, Container and Design Studio facts are from 2026-11-05; tenant facts from `…20260930142740` (2026-10-02). It churns between builds. Re-run the version gate before trusting any line below. Items marked `[UNVERIFIED]` were not reachable on the test tenant.
+> **BETA, pre-GA, thinly documented by Sitecore.** Measured on stamps from `…20261021204512` (2026-10-29) to `…20261105114751` (2026-11-16); current stamp and shared facts: the facts page of `design-library-atomic-reference`. Re-run the version gate first. `[UNVERIFIED]` = not reachable on the test tenant.
 
 ## 1. Version gate (hard rule, run first)
 
 ```sh
-npm view @sitecore-content-sdk/nextjs dist-tags   # measured on …20261021204512 and …20261104151713
+npm view @sitecore-content-sdk/nextjs dist-tags   # beta.atoms = …20261105114751 on 2026-11-17
 ```
 
 - **Atoms exist only under the `beta.atoms` dist-tag.**
   - It is not in `latest` (2.5.0) or `canary` (3.0.0-canary): neither has an atoms export in `npm view` on 2026-11-04, while `beta.atoms` does. Nor is it in `beta`.
   - `beta` is a stale July canary with no atoms. Never use it.
-- **The tag moves often: it moved three times on 2026-11-04.** On 2026-11-05 `beta.atoms` is `3.0.0-beta.atoms.20261104151713`. Upgrading from `20261021204512` took the pins and § 4's `generateMetadata` line. Re-diff with `content-sdk-upgrade-assistant` for anything newer.
-- **Exact pins only.** The scaffold pins every `@sitecore-content-sdk/*` dependency to one stamp; the package lines differ (nextjs `3.0.0-`, cli `2.4.0-`, events/personalize/analytics-core `2.2.0-`). A `^` range or a mixed stamp is unsupported.
+- **The tag moves often** (three times on 2026-11-04). An upgrade from `20261021204512` needs the pins and § 4's `generateMetadata` line; re-diff anything newer with `content-sdk-upgrade-assistant`.
+- **Exact pins only.** The scaffold pins every `@sitecore-content-sdk/*` dependency to one stamp; the package lines differ (nextjs `3.0.0-`, cli `2.5.0-` (`2.4.0-` up to `20261021204512`), events/personalize/analytics-core `2.2.0-`). A `^` range or a mixed stamp is unsupported.
 
 **Since 2026-10-21 the beta is stable 2.4.1 plus atoms**, without the 2.5.0-canary items (`references/version-matrix.md`).
 
 **When NOT to use atoms:**
 - **Production with a support expectation**, or a non-React host. The runtime is React only.
 - **The `nextjs-app-router-cache-components` template.** It returned HTTP 500 on every ComponentRef page (2026-10-02); the wrapper still does an uncached MMS fetch, so assume it still does until re-measured.
-- **Components that must pass inline-editing checks.** Pages editing inside atoms is `[UNVERIFIED]`.
+- **Components that must be edited inline.** Pages edits low-code components in the right-hand panel only (measured 2026-11-16).
 - **A component that fetches data, holds client state or renders a list over datasource children.** Atoms are leaves plus layout; see `content-sdk-atomic-design-assessment`.
 - **A production project without the user's explicit opt-in.** Use a throwaway or playground workspace.
 
@@ -42,7 +42,7 @@ npm view @sitecore-content-sdk/nextjs dist-tags   # measured on …2026102120451
 | Marketers compose new components in Design Studio from governed primitives, without a deploy per component | **Atoms + low-code** (beta). Offered under Create component in Design Studio (§ 9) |
 | Server data, ComponentQuery, GraphQL, custom data strategy | Code component (`content-sdk-app-router-component-scaffold`) |
 | Per-field inline editing an author must be able to use | Code component with SDK field components |
-| Start from Sitecore's reference atoms (Heading, Paragraph, Image, Number, Button, Container) | Content Kit registry, fixed up after install (§ 4a). Leaf atoms field-bound since 2026-10-05 |
+| Start from Sitecore's Content Kit atoms (Heading, Paragraph, Image, Number, Button, Container; the Design Library reference set builds on them) | Content Kit registry, fixed up after install (§ 4a). Leaf atoms field-bound since 2026-10-05 |
 | Write your own atom (a container, a token-governed variant) | `content-sdk-app-router-atom-create` |
 | New look for an existing rendering | Variant (`content-sdk-variants-vs-siblings`) |
 | GA support, non-React host, existing 2.4.0 app | Code component |
@@ -69,12 +69,11 @@ Details, shapes and payloads: `references/api-surface.md`, `references/design-st
 ## 4. Wiring (scaffold literally)
 
 ```sh
-npx --yes create-content-sdk-app@2.5.0-beta.atoms.20261021204512 --yes --template nextjs-app-router --destination <dir>
+npx --yes create-content-sdk-app@2.5.0-beta.atoms.20261105114751 --yes --template nextjs-app-router --destination <dir>
 ```
 
 Verify all of these exist; the stock steps are in the scaffold's own bundled atoms setup skill under `.agents/skills/`:
-- `src/atoms/index.tsx` (fixed path; the CLI accepts only `index.ts` or `index.tsx`)
-- **exactly ONE** of `src/atoms/index.ts` / `index.tsx`. Two means the lock validates one catalog and the runtime renders the other (§ 4a)
+- **exactly ONE** `src/atoms/index.ts` or `index.tsx` (the CLI accepts only those paths; the scaffold writes `.tsx`, Content Kit `.ts`). Two means the lock validates one catalog and the runtime renders the other (§ 4a)
 - `Providers.tsx` `atomsConfig={{ catalog, registry, navigate: router.push, compileCssAction: compileCssForDocumentAction }}` and `theming={scConfig.theming}` (scaffolds older than 2026-10-05 lack the `theming` line, so live theme preview silently does nothing)
 - root `instrumentation.ts` → `instrumentation-node.ts` with `await registerTailwindCssCompiler('src/app/globals.css')`
 - `next.config.ts` `serverExternalPackages: ['@tailwindcss/node']`
@@ -83,7 +82,7 @@ Verify all of these exist; the stock steps are in the scaffold's own bundled ato
 - **From `20261104121033`:** `generateMetadata({ appInputs: { [ATOMS_CATALOG_METADATA_KEY]: catalog } })` in `sitecore.cli.config.ts`, with the key from `@sitecore-content-sdk/nextjs/atoms` and `catalog` from `src/atoms`. An upgraded app without it still builds, with an empty catalog in its metadata (§ 9)
 
 **Template differences** (all three beta templates scaffold `src/atoms`):
-- **Pages Router (`--template nextjs`):** no instrumentation, no `serverExternalPackages` and no `compileCssAction`. Atoms render server-side but **unstyled**; wire the compiler by hand if you need styles.
+- **Pages Router (`--template nextjs`):** no CSS compiler wiring, so atoms render **unstyled**. Not supported.
 - **`nextjs-app-router-cache-components`:** returns 500 on ComponentRef pages. Do not use.
 
 ### 4a. Content Kit (Sitecore shadcn registry)
@@ -94,7 +93,7 @@ Verify all of these exist; the stock steps are in the scaffold's own bundled ato
 - **It writes `src/atoms/index.ts` next to the scaffold's `index.tsx`.** The CLI and tsc read `index.ts`; the bundler reads `index.tsx`. Keep exactly one (delete the empty scaffold `index.tsx`).
 - **Exclude `'src/components/atoms/**'` and `'**/*.schema.ts'` from `componentMap`.** The installer prints this; it does not do it.
 - `scripts/check-atoms-lock.mjs` fails on both layouts (two entry files, unexcluded atoms under `src/components/`).
-- **Field-bound but not SDK-rendered.** Heading expects the tag inside a Single-Line Text value (`<h2>…</h2>`); Heading and Paragraph render with `dangerouslySetInnerHTML`; Image is a plain `<img>`. Pages inline editing inside them is `[UNVERIFIED]`.
+- **Field-bound but not SDK-rendered.** Heading expects the tag inside a Single-Line Text value (`<h2>…</h2>`); Heading and Paragraph render with `dangerouslySetInnerHTML`; Image is a plain `<img>`. The reference set fixes these (`design-library-atomic-reference`).
 - **`Container` is the Kit's only atom with children** (`slots: ["default"]`). Free CSS strings, so a governed token Stack (`content-sdk-app-router-atom-create`) still has a place. Explicit-width `columns` ignore a nested Container with its own `columns`; fix in `references/content-kit.md`.
 - **Adding one atom to an existing app:** not `r/atoms.json`, which rewrites the catalog and registry. See `references/content-kit.md`.
 
@@ -104,12 +103,12 @@ Verify all of these exist; the stock steps are in the scaffold's own bundled ato
 
 - `components` **and** `actions` are both required (`actions: {}`). `Exact<>` rejects unknown keys at compile time only.
 - **Set `stylingSolution: 'tailwind'` explicitly.** The default is `'inline-css'`, whatever PR summaries say.
-- For Sitecore-bound props, use the field schemas: `textFieldSchema`, `richTextFieldSchema`, `linkFieldSchema`, `imageFieldSchema`, `dateFieldSchema`, `fileFieldSchema`. None exist for number, checkbox, multi-line text or reference fields.
+- For Sitecore-bound props, use the field schemas: `textFieldSchema`, `richTextFieldSchema`, `linkFieldSchema`, `imageFieldSchema`, `dateFieldSchema`, `fileFieldSchema`, and `numberFieldSchema` from stamp 20261103095219. None exist for checkbox, multi-line text or reference fields.
 - **Retire an atom with `legacy: true`, then run `atoms update`.**
   - `legacy` is hashed (IV-010).
   - **Never delete an atom that a Document still uses.** The render goes null with only a console line.
   - This overrides the scaffold's bundled atoms maintain skill, which says delete.
-- **Splitting the catalog across modules is fine** as long as `src/atoms/index.tsx` re-exports `catalog` and `registry` (validated).
+- **Splitting the catalog across modules is fine** as long as the one `src/atoms/index.*` re-exports `catalog` and `registry` (validated).
 - **Keep atoms out of `src/components/`, or add the folder to `componentMap.exclude`** in `sitecore.cli.config.ts` (`'src/components/atoms/**'`). Everything there is auto-registered as a rendering (`content-sdk-component-naming-traps`). Content Kit installs there by default; name clashes with `src/components/ui/*` then break the generated map at compile time.
 - **Renaming the props of an existing atom key** (e.g. the scaffold's `Heading{text}` → Content Kit's `Heading{defaultValue}`) raises only IV-010 and exits 0. Every Document using the old props renders wrong or crashes. Treat it as retire-and-add (new key), not replace.
 - **`allowedChildren` / `allowedParents` are Design Studio hints.** The runtime does not enforce them: a Paragraph inside a Button rendered `<a><p><p>`.
@@ -119,8 +118,8 @@ Verify all of these exist; the stock steps are in the scaffold's own bundled ato
 `sitecore-tools project atoms validate` **exits 0 on every lock issue** (MV-012 "lock not found" included) unless `atoms.validation.breakOnError` is true. The exceptions are MV-010 (no `src/atoms/index.ts(x)`) and MV-011 (no `catalog` export): those throw and exit 1 regardless.
 
 - Run `npm run sitecore-tools:atoms:update` after an intentional change, and commit `.sitecore/atoms.lock.json`.
-- **In CI, run `node scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind`.** It parses the codes and fails on any of them, whatever the config says. Alternatively pass `-c <config>` with a config that spreads the base and sets `breakOnError: true`.
-- **The hash cannot see** Zod check parameters (`.min/.max/.regex…`), `.meta()`, `.describe()`, `withPropMeta`, or the catalog's `stylingSolution`. Bump the atom's `version` by hand for those (that raises IV-009, and `update` accepts it). The script warns when such a line changed since the last lock commit without a `version` edit.
+- **In CI, run `node <this skill>/scripts/check-atoms-lock.mjs --app <head app> --fail-on-hash-blind`.** It fails on any code. Or pass `-c <config>` with a config that spreads the base and sets `breakOnError: true`.
+- **The hash cannot see** Zod check parameters (`.min/.max/.regex…`), `.meta()`, a prop's `.describe()`, `withPropMeta`, or the catalog's `stylingSolution`. Bump the atom's `version` by hand for those (that raises IV-009, and `update` accepts it). The script warns when such a line changed since the last lock commit without a `version` edit.
 - **Hashed** (IV-010): new props, types, enum values, defaults, `description`, `allowedParents/Children`, `legacy`.
 
 Full code table: `references/api-surface.md` § CLI codes.
@@ -138,11 +137,11 @@ Full code table: `references/api-surface.md` § CLI codes.
 - **`compileCssForDocumentAction` is a public Server Action.**
   - Its id ships in the client bundle, and an anonymous POST returns compiled CSS. Each new class set costs a compile.
   - It is only needed in Design Library editing. Rate-limit it or gate it on draft mode before exposing the app.
-- **Vercel / editing-host viability** (native oxide binary, file tracing of `globals.css`) is `[UNVERIFIED]`. The Windows lockfile does list `@tailwindcss/oxide-linux-x64-gnu`.
+- **The editing host** compiles document classes at runtime (deployed and rendering, 2026-11-16). **Vercel** (native oxide binary, file tracing of `globals.css`) is `[UNVERIFIED]`. The Windows lockfile does list `@tailwindcss/oxide-linux-x64-gnu`.
 
 ## 8. Debugging a low-code component that renders nothing
 
-Run `node scripts/probe-mms.mjs --context-id <preview ctx> --site <site> --route </path>`, or pass `--layout-file`. It finds every ComponentRef rendering, picks the path the way the SDK does, fetches it, and judges the response against the beta parser.
+Run `node <this skill>/scripts/probe-mms.mjs --context-id <preview ctx> --site <site> --route </path>`, or pass `--layout-file`. It finds every ComponentRef rendering, picks the path the way the SDK does, fetches it, and judges the response against the beta parser.
 
 | Symptom | Cause | Signal |
 |---|---|---|
@@ -158,8 +157,10 @@ Run `node scripts/probe-mms.mjs --context-id <preview ctx> --site <site> --route
 | Lock green but `No renderer for component type: X` | two `src/atoms/index.*` files: the bundler loads `.tsx`, the CLI `.ts` | server log |
 | Null render persists after MMS is fixed | SSG cached the null render (`s-maxage=31536000`) | `x-nextjs-cache: HIT`; revalidate or rebuild |
 | Values authored into a Document's `state.fields` never show | the wrapper overwrites `state.fields` / `state.params` with the rendering's (#654) | bind to datasource fields instead |
-| Kit atoms import `"/lib/atoms-utils"` (absolute path) | Content Kit installed without `components.json` | `grep -rn 'from "/' src`; fix to `@/lib/atoms-utils` |
 | Design Studio shows nothing | catalog missing → `atoms:error {type:'atoms-missing'}` | see `references/design-studio-bridge.md` |
+| Nothing renders, probe clean, layout has `isContentResolved: false` | internal General Link without an item id | link to an item on this site, or external |
+
+Still empty, or a Studio problem: `design-library-atomic-troubleshooting`.
 
 - To dump the raw layout `params`, use `content-sdk-debug-layout-probe`.
 - **Prove a fix with `next build && next start`, never `next dev`.**
@@ -177,25 +178,24 @@ Run `node scripts/probe-mms.mjs --context-id <preview ctx> --site <site> --route
 - **Any library session posts the catalog** when one is configured.
 - **Theme preview** (#642): Design Studio or Pages posts `theme-update {message:{css}}`; in editing mode with `theming.mode !== 'none'` the app injects `<style id="sitecore-theme-preview">` last in `<head>`. Needs the Providers `theming` prop.
 - **Editing chromes:** `<code type="text/sitecore" chrometype="atom" class="scpm">` per atom, in edit mode only.
-- **Where to find it.** In Design Studio, Studio → **Create component** opens the builder with Layers, Selected Atom and an Atoms panel listing the catalog (seen 2026-11-05, stamp `20261021204512`, custom atoms included). An existing code component opens without it, so do not judge availability from that.
+- **Where to find it.** In Design Studio, Studio → **Create component** opens the builder with Layers, Selected Atom and an Atoms panel listing the catalog (seen 2026-11-05 on stamp `20261021204512` and 2026-11-16 on `20261105114751`). An existing component opens without it. It is the only atom list in SitecoreAI; `legacy` does not hide an atom.
 - **The editing host log cannot confirm this.** It records problems such as unknown components, not healthy sessions, so `mode: library` entries do not mean low-code is off.
 - **Which tenants have the builder, and how it is switched on, is `[UNVERIFIED]`.**
 - **Capabilities (from `20261104121033`).** The build writes `capabilities.designLibrary.atoms.metadata.catalog` into `.sitecore/metadata.json`, and `/api/editing/config` returns it (measured locally). Whether Design Studio reads it is `[UNVERIFIED]`: the panel listed the atoms on a stamp without it.
 
 ## 10. Backend surfaces and open items
 
-- **No API that creates atoms, Documents or theme tokens is known.** Who writes MMS is `[UNVERIFIED]` (`references/design-studio-bridge.md`).
+- **The Components API writes Documents** (`PATCH /components/drafts/{id}`, measured 2026-11-05), so an agent can build without the UI: `design-library-atomic-build`. No API creates atoms or theme tokens.
   - The Components API (GA) has `type: Hosted` drafts with variant `code` (example `<Button>Click</Button>`) and `model-suggestion {atoms: string}`.
   - Activation is **one-way**, and the API needs an **environment** automation client (an org client gets 401).
-  - `theming.mode: 'site'` adds a `<link>` to `{edge}/authoring/api/v1/themes/delivery/{site}/web-css?contextID=…` and the body class `sc-ds-theme`. That endpoint returned 404 for anonymous and bearer calls on the test tenant (2026-10-02). The SDK only delivers theme CSS; it does not author or store tokens.
-  - See `references/apis-and-theming.md`. **FEaaS "low code components" are a different system.**
+  - Theme delivery (`theming.mode: 'site'`, its CSS endpoint, what the SDK does and does not do): `references/apis-and-theming.md`. **FEaaS "low code components" are a different system.**
+- **Measured 2026-11-16:** in Pages, a low-code component's fields edit in the right-hand panel, not inline.
 - **Open `[UNVERIFIED]` items:**
   - which tenants have the low-code builder, and what switches it on
-  - the real MMS content type and cache headers, and whether Document edits revalidate pages (the fetch carries no `sc:*` tag). A null render is cached for a year (§ 8)
-  - Pages inline editing inside atoms
+  - whether Document edits revalidate pages (the fetch carries no `sc:*` tag). MMS serves `text/plain`, `max-age=86400`. A null render is cached for a year (§ 8)
   - theme delivery
   - deploy-time CSS
   - the model-suggestion payload
 
 Version history and the dated matrix: `references/version-matrix.md`. Content Kit inventory and install recipe: `references/content-kit.md`.
-Writing an atom: `content-sdk-app-router-atom-create`. Which existing components to move to atoms: `content-sdk-atomic-design-assessment`.
+Low-code components through the APIs: the `design-library-atomic-*` skills. Writing an atom: `content-sdk-app-router-atom-create`. Which existing components to move to atoms: `content-sdk-atomic-design-assessment`.
