@@ -5,9 +5,9 @@ license: Apache-2.0
 compatibility: "Any Content SDK Next.js head app (the scan is read-only, Node 18+). Building needs @sitecore-content-sdk/nextjs beta.atoms on an App Router app; see content-sdk-app-router-atoms."
 metadata:
   author: Christian Hahn
-  version: "0.3.1"
+  version: "0.4.0"
   status: beta
-  verified: "2026-11-16: --plan run on Sitecore kit-nextjs-skate-park (13 files) and kit-nextjs-article-starter (98): article starter 14 / 7 / 77 as in the manual inventory, every partial and keep-code verdict carries limit ids. 2026-11-17: re-run with the Text atom, same verdicts, Text adopted for 9 components; scanner tests 9/9. Low-code components built from atoms on a SitecoreAI test environment."
+  verified: "2026-11-18: rules re-tuned on a 31-file brand app (scanner 4 candidates, a read found 3; the 4th reads page fields), re-run on two more brand apps and four Sitecore kits. kit-nextjs-article-starter moved from 14 / 7 / 77 to 12 / 30 / 56: 21 files no longer inherit a hard signal from a sibling export of a shared helper (Flex's placeholder, Icon's state), spot-checked in the source; scanner tests 17/17, the 8 new ones fail on 0.3.1 except one false-positive guard. 2026-11-16: --plan run on Sitecore kit-nextjs-skate-park (13 files) and kit-nextjs-article-starter (98): article starter 14 / 7 / 77 as in the manual inventory, every partial and keep-code verdict carries limit ids. 2026-11-17: re-run with the Text atom, same verdicts, Text adopted for 9 components; scanner tests 9/9. Low-code components built from atoms on a SitecoreAI test environment."
 ---
 
 # Atomic Design assessment: analyse, approve, build
@@ -34,17 +34,25 @@ node <this skill>/scripts/scan-atomic-candidates.mjs --app <head-app-dir> --md >
 node <this skill>/scripts/scan-atomic-candidates.mjs --app <head-app-dir> --plan atomic-plan.json
 ```
 
-The scanner reads `src/components/**`, honours `componentMap.exclude`, follows local imports one level, and rates each file:
+The scanner reads `src/components/**`, honours `componentMap.exclude`, follows local imports one level (for a named import, the module minus its other exports), and rates each file:
 
 | Verdict | Meaning | Typical members |
 |---|---|---|
 | `low-code-candidate` | Only authored fields, static markup, param or variant styling | Content block, rich text, simple promo, CTA, quote, stat |
-| `partial` | A low-code core plus something a document cannot do (a list, structured data, page fields) | Card lists, promo with JSON-LD |
-| `keep-code` | Fetching, client state, handlers, forms, placeholders | Navigation, search, forms, splitters, header and footer |
+| `partial` | A low-code core plus something a document cannot do: a list (also over a constant in code), integrated-GraphQL fields, reference or droplist fields, a fixed value list, content kept in code, structured data, page fields | Card lists, FAQ, a footer built from a nav array, promo with JSON-LD |
+| `keep-code` | Fetching (including GraphQL roots other than the datasource), client state, handlers, forms, placeholders, SVG computed from data | Navigation, search, forms, splitters, charts, header |
+
+An editing branch (`isEditing`, empty-field placeholders) is listed as a cost, not counted toward the verdict: every low-code component loses inline editing (L4).
 
 `--plan` writes, per component: the scanner's verdict, the **limit ids** that caused it, the costs (editing placeholders lost, large markup), the reference atoms it needs and which of those are not built yet. It adds an **atom backlog**: each atom with `adopt` (built in the reference: copy its source), `build` (proposed in the reference, or a custom extension) or `wait` (on the Sitecore roadmap), and the components it unlocks. The plan starts `"approved": false`.
 
-**It is a triage aid.** Regex, not a TypeScript parse; logic two imports deep is invisible; a shared helper with `useState` taints every importer; variant files count as separate components; Button and Link cannot be told apart, so both are listed.
+**It is a triage aid, and it errs towards `partial`.** On a 31-file brand app it rated 4 candidates where a read found 3. Known blind spots:
+- **Page-item fields:** a component without a datasource that reads the page's own fields looks like a candidate (L13). Check every candidate's rendering for a datasource.
+- **Logic two imports deep** is invisible.
+- **A client helper** (`'use client'` in an imported module) is only a cost line: read it, since it may do work no atom does, such as rewriting links per locale.
+- **Button and Link** cannot be told apart, so both are listed.
+
+A file such as `Card.Rack.tsx` is counted as a file of the `Card` component: the summary gives files and components.
 
 ## 2. Review every non-keep-code verdict
 
@@ -79,7 +87,7 @@ Write `atomic-design-assessment.md` next to the plan:
 6. **Costs and risks:** beta pins, authoring changes (L4), the lock gate in CI, runtime CSS on the host, one-way activation (L7).
 7. **Recommendation:** go, pilot or not now.
 
-**Stop here until the plan is approved.** Set `"approved": true` and `"approvedBy"` only on the owner's word.
+**Stop here until the plan is approved.** Set `"approved": true` and `"approvedBy"` only on the owner's word. A request that already says "and set the atoms up" approves trying the atoms in a branch or a copy, not the plan: build them there, leave `approved: false`, and say so in the report.
 
 ## 5. Build (approved plans only)
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms.20261105114751 on SitecoreAI with Design Studio low-code, App Router head app."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
   status: beta
   verified: "2026-11-16: every step below was walked on a SitecoreAI test environment: atoms deployed, components built in Design Studio and through the APIs, placed in Pages, rendered on the editing host and in a production build."
 ---
@@ -57,7 +57,7 @@ Two things trip people up:
 ## The usual journeys
 
 - **New to atoms:** this page, wire the app for `beta.atoms` (`content-sdk-app-router-atoms`), adopt the reference atoms, then build one component (`design-library-atomic-build`).
-- **Existing head app:** assessment (analyse, then the owner approves the plan) → move the app to `beta.atoms` and wire it (`content-sdk-app-router-atoms`) → adopt reference atoms, atom-create only for approved extensions, validate → convert the candidates one by one.
+- **Existing head app:** assessment (analyse, then the owner approves the plan) → move the app to `beta.atoms` and wire it (`content-sdk-app-router-atoms`, which has a retrofit guide for apps not scaffolded on `beta.atoms`) → adopt reference atoms, atom-create only for approved extensions, validate → convert the candidates one by one. **Fewer than about 5 confirmed candidates after reading them means "not now"**: the beta upgrade, CI and governance need volume. Lists over child items are the usual blocker; the Repeater on Sitecore's roadmap is what would change the answer.
 - **Existing atoms:** review → for each differing atom, adopt (additive change) or migrate (breaking change, or early free-text Content Kit) → validate with `--diff`.
 - **Day to day:** validate in CI on every change to `src/atoms` or `src/components/atoms`.
 

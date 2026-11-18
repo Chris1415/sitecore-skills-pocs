@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, measured on stamp 20261105114751 with the reference atoms. Node 18+; tsx and zod 4 in the head app for check-atoms (git for --diff against a ref); check-against-contract needs only Node."
 metadata:
   author: Christian Hahn
-  version: "0.3.2"
+  version: "0.3.3"
   status: beta
   verified: "2026-11-16: self-test proves each rule can fail (41 checks); on one head app it found the same issues as a manual audit, classified a real atom migration as additive, caught a removed prop, a narrowed enum and a removed atom from a snapshot, and 8 of 8 published documents validated. 2026-11-17: check-against-contract self-test 22/22; run over every atomic skill it found 11 faults in 3 examples, all fixed."
 ---
@@ -22,7 +22,7 @@ Three things go wrong with atoms, and none of them shows up in the SDK's own che
 
 ## Run it
 
-From the head app folder (it imports `src/atoms/catalog.ts`):
+From the head app folder (it imports `src/atoms/catalog.ts`). Without `tsx` in the app, `npm install -D tsx` first: a bare `npx tsx` may fetch a copy that cannot resolve the app's own `zod`.
 
 ```sh
 npx tsx <skill>/scripts/check-atoms.mts --self-test                 # once: proves every rule can fail
@@ -46,7 +46,7 @@ It checks the same document faults by prop type and enum values rather than full
 
 | Option | Effect |
 |---|---|
-| `--diff <ref or file>` | compares the catalog with a git ref (files are read with `git show`, nothing is checked out) or a snapshot file |
+| `--diff <ref or file>` | compares the catalog with a git ref (files are read with `git show`, nothing is checked out) or a snapshot file of the same app. Not for the reference contract: an atom you did not adopt would show as removed; use `design-library-atomic-review` for that |
 | `--snapshot <file>` | writes the current contract, for a later `--diff` where git history is not available |
 | `--skip <list>` | turns off groups: `principles`, `structure`, `imports`, `schema` |
 | `--doc-only` | skips all four groups: documents only |

@@ -112,3 +112,100 @@ test('a plain <Text> maps to the Text atom, a tagged one to Heading, and both ar
   assert.deepEqual(plan.components[0].missingAtoms, []);
   assert.equal(plan.atomBacklog.find((b) => b.atom === 'Text').action, 'adopt');
 });
+
+// ---- 2026-11-18: rules from a real brand app, where the scanner rated 17 of 31 files candidates and a read found 3 ----
+// Files keyed by path under src/, so a test can add lib/ helpers next to components.
+const scanSrc = files => {
+  const dir = mkdtempSync(join(tmpdir(), 'scan-'));
+  for (const [n, src] of Object.entries(files)) { mkdirSync(dirname(join(dir, 'src', n)), { recursive: true }); writeFileSync(join(dir, 'src', n), src); }
+  const out = join(dir, 'o.json');
+  const plan = join(dir, 'plan.json');
+  assert.equal(run(['--app', dir, '--json', out, '--plan', plan], dir).status, 0);
+  const j = JSON.parse(readFileSync(out, 'utf8'));
+  const p = Object.fromEntries(JSON.parse(readFileSync(plan, 'utf8')).components.map(c => [c.file, c]));
+  return { c: Object.fromEntries(j.components.map(c => [c.file, c])), summary: j.summary, plan: p };
+};
+
+test('a collection read into a variable first, or typed as an item array, is a list (L1)', () => {
+  const { c, plan } = scanSrc({
+    'components/A/A.tsx': 'export const Default = ({ fields }) => { const rows = fields?.items ?? []; return <ul>{rows.map((r) => <li key={r.id}>{r.name}</li>)}</ul>; };',
+    'components/B/B.tsx': 'interface F {\n  entries?: EntryItem[];\n}\nexport const Default = ({ fields }) => <p>{String(fields)}</p>;',
+  });
+  for (const f of ['A/A.tsx', 'B/B.tsx']) { assert.equal(c[f].verdict, 'partial', f); assert.ok(plan[f].limits.includes('L1'), f); }
+});
+
+test('integrated GraphQL: the datasource shape is partial (L10), other roots are data the component asks for (L2)', () => {
+  const { c, plan } = scanSrc({
+    'components/Ds/Ds.tsx': 'export const Default = ({ fields }) => <p>{fields?.data?.datasource?.title?.jsonValue?.value}</p>;',
+    'components/Self/Self.tsx': 'export const Default = ({ fields }) => <p>{fields?.data?.self?.name}</p>;',
+  });
+  assert.equal(c['Ds/Ds.tsx'].verdict, 'partial'); assert.ok(plan['Ds/Ds.tsx'].limits.includes('L10'));
+  assert.equal(c['Self/Self.tsx'].verdict, 'keep-code'); assert.ok(plan['Self/Self.tsx'].limits.includes('L2'));
+});
+
+test('reference fields, checkboxes, droplist comparisons and own value lists are unsupported field types (L5)', () => {
+  const { c, plan } = scanSrc({
+    'components/Ref/Ref.tsx': 'export const Default = ({ fields }) => <p>{fields?.Origin?.fields?.Name?.value}</p>;',
+    'components/Chk/Chk.tsx': 'interface F { Show: Field<boolean> }\nexport const Default = ({ fields }) => <p>a</p>;',
+    'components/Drop/Drop.tsx': "export const Default = ({ fields }) => <p className={fields?.Tone?.value === 'dark' ? 'a' : 'b'}>a</p>;",
+    'components/Enum/Enum.tsx': "const VALID_SIDES = ['left', 'right'] as const;\nexport const Default = () => <p>{VALID_SIDES[0]}</p>;",
+  });
+  for (const f of ['Ref/Ref.tsx', 'Chk/Chk.tsx', 'Drop/Drop.tsx', 'Enum/Enum.tsx']) { assert.equal(c[f].verdict, 'partial', f); assert.ok(plan[f].limits.includes('L5'), f); }
+});
+
+test('a value list in a shared helper does not count against the component', () => {
+  const { c } = scanSrc({
+    'lib/anchors.ts': "export const IDS = ['a', 'b'] as const;",
+    'components/S/S.tsx': "import { IDS } from 'lib/anchors';\nexport const Default = () => <p id={IDS[0]}>a</p>;",
+  });
+  assert.ok(!names(c['S/S.tsx']).includes('enum-values'), names(c['S/S.tsx']).join(','));
+});
+
+test('a named import reads only that export of a helper, with its directives and private helpers', () => {
+  const helper = [
+    "'use client';",
+    "import { useState } from 'react';",
+    'function inner() { const [a] = useState(0); return a; }',
+    'export function usesInner() { return inner(); }',
+    'export function plain(x) { return x; }',
+    'export function stateful() { const [b] = useState(1); return b; }',
+  ].join('\n');
+  const { c } = scanSrc({
+    'lib/h.ts': helper,
+    'components/P/P.tsx': "import { plain } from 'lib/h';\nexport const Default = () => <p>{plain('a')}</p>;",
+    'components/I/I.tsx': "import { usesInner } from 'lib/h';\nexport const Default = () => <p>{usesInner()}</p>;",
+  });
+  // `stateful` is not imported, but the private `inner` stays in scope: a private helper may be used by the import.
+  assert.ok(names(c['P/P.tsx']).includes('client-directive'), 'the module directive is kept');
+  assert.ok(c['P/P.tsx'].reasons.filter(r => r.name === 'client-state').every(r => r.line === 3), 'only the private helper\'s state is seen, not the sibling export');
+  assert.equal(c['I/I.tsx'].verdict, 'keep-code');
+});
+
+test('an editing branch is a cost, not a verdict', () => {
+  const { c } = scanSrc({ 'components/E/E.tsx': "'use client';\nexport const Default = ({ page }) => <p>{page.mode.isEditing ? 'e' : 'v'}</p>;" });
+  assert.equal(c['E/E.tsx'].verdict, 'low-code-candidate', names(c['E/E.tsx']).join(','));
+});
+
+test('computed SVG is keep-code, a loop over a code constant is a list (L1), content in code is partial', () => {
+  const { c, plan } = scanSrc({
+    'components/G/G.tsx': 'export const Default = ({ pts }) => <svg><path d={pts.join(" ")} /></svg>;',
+    'components/N/N.tsx': "const NAV = [{ label: 'Home', href: '/' }];\nexport const Default = () => <ul>{NAV.map((n) => <li key={n.href}>{n.label}</li>)}</ul>;",
+    'components/M/M.tsx': "const MAIL = 'hello@example.com';\nexport const Default = () => <a href={'mailto:' + MAIL}>Mail</a>;",
+    'components/F/F.tsx': "const LABEL_FALLBACK = 'Get in touch';\nexport const Default = ({ fields }) => <p>{fields?.Label?.value || LABEL_FALLBACK}</p>;",
+  });
+  assert.equal(c['G/G.tsx'].verdict, 'keep-code');
+  assert.ok(plan['N/N.tsx'].limits.includes('L1'));
+  assert.equal(c['M/M.tsx'].verdict, 'partial');
+  assert.equal(c['F/F.tsx'].verdict, 'low-code-candidate', 'a fallback label is not content in code');
+});
+
+test('a second file of a component is not a component of its own, and coverage starts where it can', () => {
+  const { summary } = scanSrc({
+    'components/Card/Card.tsx': 'export const Default = () => <p>a</p>;',
+    'components/Card/Card.Rack.tsx': 'export const Rack = () => <p>b</p>;',
+    'components/Img/Img.tsx': 'export const Default = () => <img src="/x.png" />;',
+  });
+  assert.equal(summary.scanned, 3);
+  assert.equal(summary.components, 2);
+  assert.ok(summary.inventory[0].cumulativeCoverage > 0, JSON.stringify(summary.inventory));
+});

@@ -62,6 +62,8 @@ export function reviewSet(project: Record<string, AtomSig>, reference: Record<st
   // R1 coverage: reference atoms the project lacks.
   for (const ref of Object.keys(reference)) {
     if (project[ref]) continue;
+    if (reference[ref].legacy) continue; // a legacy reference atom is kept for old documents, not adopted
+
     const twin = names.find((n) => !reference[n] && contentFields(project[n]).join() === contentFields(reference[ref]).join() && contentFields(reference[ref]).length);
     if (twin) continue; // reported as R3 on the twin
     add(ref, 'R1', 'info', `the reference atom ${ref} is missing`, `adopt ${ref} from the reference set when a component needs it`);
@@ -136,6 +138,7 @@ async function selfTest(): Promise<number> {
   const fires = (p: Record<string, AtomSig>, rule: string, level: Level, atom?: string) => reviewSet(p, reference).some((x) => x.rule === rule && x.level === level && (!atom || x.atom === atom));
   check('the reference set reviews clean (no warnings or errors)', !reviewSet(good, reference).some((x) => x.level !== 'info'));
   check('R1 info for a missing reference atom', fires({ ...good, Link: undefined as any } && Object.fromEntries(Object.entries(good).filter(([k]) => k !== 'Link')), 'R1', 'info', 'Link'));
+  check('no R1 for a missing legacy reference atom', !reviewSet(Object.fromEntries(Object.entries(good).filter(([k]) => k !== 'Date')), { ...reference, Date: { ...reference.Date, legacy: true } }).some((x) => x.rule === 'R1' && x.atom === 'Date'));
   check('R2 error for same name, different field type', fires({ ...good, Heading: sig({ text: f('RichText') }) }, 'R2', 'error', 'Heading'));
   check('R2 warn for an atom behind the reference', fires({ ...good, Heading: sig({ text: f('Text') }) }, 'R2', 'warn', 'Heading'));
   check('R3 warn for a custom twin of a reference atom', fires({ ...good, Title: sig({ copy: f('RichText') }) }, 'R3', 'warn', 'Title'));

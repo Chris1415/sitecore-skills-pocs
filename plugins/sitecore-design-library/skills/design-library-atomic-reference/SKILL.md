@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, stamp 20261105114751. The contract file is read by design-library-atomic-validate (--diff)."
 metadata:
   author: Christian Hahn
-  version: "0.2.1"
+  version: "0.2.2"
   status: beta
   verified: "2026-11-17: every 'built' atom renders on a SitecoreAI test environment and was used by an agent-built component; the shipped source is the deployed source; each limit is marked measured, by design, or not tested."
 ---
@@ -67,5 +67,5 @@ Evidence and the probe that would move each "not tested" entry: `references/limi
 ## How the other skills use this
 
 - `content-sdk-atomic-design-assessment` rates components against the limits and plans atoms against the set.
-- `design-library-atomic-validate --diff <this skill>/assets/reference-contract.json` shows how a project's atoms differ from the reference: removed or changed props show as V1, extensions as V3.
-- Atom review and atom migration compare a project's set with this one.
+- `design-library-atomic-review` compares a project's set with this one (`--reference <this skill>/assets/reference-contract.json`): an atom left out is a note, a same-name atom with a different contract an error, a legacy atom such as Number is not expected. Atom migration moves documents onto it.
+- `design-library-atomic-validate --diff` compares a catalog with its own earlier state (a git ref or a snapshot), not with this set: against the reference contract every atom you did not adopt would show as removed.

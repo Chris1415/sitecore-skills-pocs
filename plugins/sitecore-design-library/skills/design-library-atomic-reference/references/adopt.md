@@ -16,12 +16,13 @@ Six atoms started as Sitecore's Content Kit (Apache-2.0) and were changed; five 
 
 ## 1. Prerequisites
 
-- The app is wired for atoms: exact `beta.atoms` pins, atoms excluded from the component map, `clsx` and `tailwind-merge` installed (`content-sdk-app-router-atoms`).
+- The app is wired for atoms: exact `beta.atoms` pins, atoms excluded from the component map (`content-sdk-app-router-atoms`; for an app that was not scaffolded on `beta.atoms`, its `references/retrofit.md`).
+- The atoms' imports resolve: a `"@/*": ["src/*"]` path alias in `tsconfig.json`, and `clsx@^2.1.1` and `tailwind-merge@^3` installed for `cn`. `tsx` as a dev dependency runs the validator.
 - Facts that change between stamps (stamp, lock gate, index files): `facts.md`.
 
 ## 2. Copy
 
-1. Copy the atom folders you adopt into `src/components/atoms/`, and `src/lib/atoms-utils.ts` if the app has none.
+1. Copy the atom folders you adopt into `src/components/atoms/`, and `src/lib/atoms-utils.ts` if the app has none. **A new app leaves out Number** (legacy, kept only for documents that already use it) and removes its lines from `catalog.ts`, `registry.tsx` and the barrel: 10 atoms.
 2. **Tokens:** paste `tokens.css` into the app's global stylesheet. Change the values, never the names: a theme is a different set of values.
 3. **Wiring:** a new app can take `src/atoms/*` as they are. An app with atoms already merges the entries for the adopted keys into its own `catalog.ts`, `registry.tsx` and barrel, and keeps exactly one `src/atoms/index.ts`.
 4. **Never reuse a key with a different contract.** If the app has its own `Heading` or `Button`, run `design-library-atomic-review` first: replacing it is a migration (`design-library-atomic-migrate`), not a copy.
@@ -49,7 +50,8 @@ From the app folder:
 
 ```sh
 npm run sitecore-tools:atoms:update
-npx tsx <validate skill>/scripts/check-atoms.mts --diff <this skill>/assets/reference-contract.json
+npx tsx <validate skill>/scripts/check-atoms.mts
+npx tsx <review skill>/scripts/review-atoms.mts --reference <this skill>/assets/reference-contract.json
 ```
 
-An adopted atom shows no V1 or V2. A V3 (compatible addition) is a project extension: write its reason down. Then render a document that uses every adopted atom (`content-sdk-app-router-atom-create` § 7) before deploying the editing host.
+The review compares the set with the reference: an adopted atom shows no R2, an atom you left out is only an R1 note, and Number is not listed. An R2 note that the atom "extends the reference" is a project extension: write its reason down. Do not use `check-atoms.mts --diff` against the reference contract: it compares a catalog with its own earlier state, so every atom you did not adopt shows as removed (V1). Use `--diff origin/<base>` for later changes. Then render a document that uses every adopted atom (`content-sdk-app-router-atom-create` § 7) before deploying the editing host.

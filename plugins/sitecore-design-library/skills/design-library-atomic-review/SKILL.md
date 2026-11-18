@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk beta.atoms head apps with zod 4 (tested on stamp 20261105114751 and an older 2026-09 one). Reads design-library-atomic-reference/assets/reference-contract.json."
 metadata:
   author: Christian Hahn
-  version: "0.1.1"
+  version: "0.1.2"
   status: beta
   verified: "2026-11-16: self-test 11/11; a set built to the reference reviews clean; a stock early Content Kit set (5 atoms) gets 1 error and 15 warnings, each with a proposal, matching a manual read."
 ---
@@ -31,7 +31,7 @@ npx tsx <skill>/scripts/review-atoms.mts --self-test
 
 | Rule | Level | Finds | Typical proposal |
 |---|---|---|---|
-| R1 | note | a reference atom the project lacks | adopt it when a component needs it |
+| R1 | note | a reference atom the project lacks (legacy reference atoms, such as Number, are not expected) | adopt it when a component needs it |
 | R2 | error | same name as a reference atom, different prop types: agents and documents built for the reference fail on it | migrate it (`design-library-atomic-migrate`) or rename it |
 | R2 | warn | same name, missing the reference's field props, or fewer enum values | migrate, or add the props as optional |
 | R2 | note | same name, extra props | keep them only with a written reason |

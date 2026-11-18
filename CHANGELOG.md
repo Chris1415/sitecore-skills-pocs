@@ -2,7 +2,7 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
-## 0.32.0 — 2026-11-17
+## 0.32.0 — 2026-11-18
 
 ### Added
 
@@ -16,8 +16,8 @@ Marketplace versions. Each plugin and skill also carries its own version.
 ### Changed
 
 - `content-sdk-app-router-atom-create` 0.2.1: checks the reference set first; the worked example is the deployed reference Text atom (tokens, not palette colours); names the `cn` helper and tokens a new atom needs.
-- `content-sdk-app-router-atoms` 0.4.3: measured on the current stamp; inline editing measured (none); one `src/atoms/index.*` rule stated once.
-- `content-sdk-atomic-design-assessment` 0.3.1: analyse, then build after approval; `--plan` writes an atom plan with limit ids and an adopt/build/wait backlog; a plain `<Text>` maps to the Text atom.
+- `content-sdk-app-router-atoms` 0.5.0: measured on the current stamp; inline editing measured (none); one `src/atoms/index.*` rule stated once; `references/retrofit.md` adds atoms to an app that was not scaffolded on `beta.atoms`.
+- `content-sdk-atomic-design-assessment` 0.4.0: analyse, then build after approval; `--plan` writes an atom plan with limit ids and an adopt/build/wait backlog; a plain `<Text>` maps to the Text atom. The scanner now sees lists read into a variable, integrated-GraphQL and reference fields, fixed value lists, computed SVG and content kept in code; it reads only the imported part of a shared helper and counts an editing branch as a cost. On a real brand app it went from 17 candidates to 4, where a read found 3.
 - `sitecore-skills-guide` 0.1.8: points at the new plugin.
 
 ## 0.31.0 — 2026-11-05

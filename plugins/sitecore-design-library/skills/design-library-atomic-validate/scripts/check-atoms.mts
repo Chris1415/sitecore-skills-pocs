@@ -572,12 +572,14 @@ async function main(): Promise<number> {
   const snapshotOut = opt('--snapshot');
   if (snapshotOut) fs.writeFileSync(snapshotOut, JSON.stringify({ generated: new Date().toISOString(), atoms: current }, null, 2));
   const diffFrom = opt('--diff');
+  let diffSummary = '';
   if (diffFrom) {
     try {
       const before = fs.existsSync(diffFrom) ? JSON.parse(fs.readFileSync(diffFrom, 'utf8')).atoms : await signaturesAtRef(diffFrom);
       const changes = diffSignatures(before, current);
       findings.push(...changes);
-      if (!flag('--json')) console.log(changes.length ? `${changes.length} contract change(s) since ${diffFrom}` : `contract unchanged since ${diffFrom}`);
+      const breaking = changes.filter((c) => c.level === 'error').length;
+      diffSummary = changes.length ? `${changes.length} contract change(s) since ${diffFrom}, ${breaking} breaking` : `contract unchanged since ${diffFrom}`;
     } catch (err) {
       console.error(`--diff ${diffFrom}: ${(err as Error).message}`);
       return 2;
@@ -607,6 +609,8 @@ async function main(): Promise<number> {
       for (const x of f) console.log(`  ${x.level === 'error' ? '✗' : x.level === 'warn' ? '!' : 'i'} ${x.rule} ${x.message}`);
     }
     for (const d of docResults) { console.log(`document ${d.doc.split('/').slice(-3).join('/')}: ${d.faults.length ? d.faults.length + ' fault(s)' : 'valid'}${d.unchecked ? ' (no sample state: bindings not checked)' : ''}`); d.faults.forEach((f) => console.log(`  ✗ ${f}`)); }
+    // Last, so the answer to "did the contract change?" is not buried under the per-atom audit above it.
+    if (diffSummary) console.log(`\n${diffSummary}`);
   }
   const errors = findings.filter((f) => f.level === 'error').length + docResults.reduce((n, d) => n + d.faults.length, 0);
   const warns = findings.filter((f) => f.level === 'warn').length;

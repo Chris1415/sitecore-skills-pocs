@@ -2,12 +2,12 @@
 name: content-sdk-app-router-atoms
 description: "Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps."
 license: Apache-2.0
-compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261105114751 (cli 2.5.0-), earlier on 20261104151713 and 20261021204512 (cli 2.4.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.0."
+compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261105114751 (cli 2.5.0-), earlier on 20261104151713 and 20261021204512 (cli 2.4.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.1."
 metadata:
   author: Christian Hahn
-  version: "0.4.3"
+  version: "0.5.0"
   status: beta
-  verified: "2026-11-17: stamp 20261105114751, version and legacy bumps deployed to an editing host, Atoms panel checked in Design Studio. 2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
+  verified: "2026-11-18: an agent with only the skills added atoms to an existing 2.4 brand app (pins, reference atoms, lock, validators) and found no retrofit guide, now references/retrofit.md; latest 2.5.1, canary 3.0.0 still without atoms. 2026-11-17: stamp 20261105114751, version and legacy bumps deployed to an editing host, Atoms panel checked in Design Studio. 2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
 ---
 
 # Content SDK Atoms (App Router) — BETA
@@ -21,12 +21,11 @@ npm view @sitecore-content-sdk/nextjs dist-tags   # beta.atoms = …202611051147
 ```
 
 - **Atoms exist only under the `beta.atoms` dist-tag.**
-  - It is not in `latest` (2.5.0) or `canary` (3.0.0-canary): neither has an atoms export in `npm view` on 2026-11-04, while `beta.atoms` does. Nor is it in `beta`.
-  - `beta` is a stale July canary with no atoms. Never use it.
-- **The tag moves often** (three times on 2026-11-04). An upgrade from `20261021204512` needs the pins and § 4's `generateMetadata` line; re-diff anything newer with `content-sdk-upgrade-assistant`.
+  - No atoms export in `latest` (2.5.1), `canary` (3.0.0) or `beta` (a stale July canary; never use it), checked 2026-11-18.
+- **The tag moves often.** An upgrade from `20261021204512` needs the pins and § 4's `generateMetadata` line; re-diff anything newer with `content-sdk-upgrade-assistant`.
 - **Exact pins only.** The scaffold pins every `@sitecore-content-sdk/*` dependency to one stamp; the package lines differ (nextjs `3.0.0-`, cli `2.5.0-` (`2.4.0-` up to `20261021204512`), events/personalize/analytics-core `2.2.0-`). A `^` range or a mixed stamp is unsupported.
 
-**Since 2026-10-21 the beta is stable 2.4.1 plus atoms**, without the 2.5.0-canary items (`references/version-matrix.md`).
+**The beta is stable 2.4.1 plus atoms** (`references/version-matrix.md`).
 
 **When NOT to use atoms:**
 - **Production with a support expectation**, or a non-React host. The runtime is React only.
@@ -71,6 +70,8 @@ Details, shapes and payloads: `references/api-surface.md`, `references/design-st
 ```sh
 npx --yes create-content-sdk-app@2.5.0-beta.atoms.20261105114751 --yes --template nextjs-app-router --destination <dir>
 ```
+
+**An existing app:** `references/retrofit.md`, the same files step by step.
 
 Verify all of these exist; the stock steps are in the scaffold's own bundled atoms setup skill under `.agents/skills/`:
 - **exactly ONE** `src/atoms/index.ts` or `index.tsx` (the CLI accepts only those paths; the scaffold writes `.tsx`, Content Kit `.ts`). Two means the lock validates one catalog and the runtime renders the other (§ 4a)
@@ -118,6 +119,7 @@ Verify all of these exist; the stock steps are in the scaffold's own bundled ato
 `sitecore-tools project atoms validate` **exits 0 on every lock issue** (MV-012 "lock not found" included) unless `atoms.validation.breakOnError` is true. The exceptions are MV-010 (no `src/atoms/index.ts(x)`) and MV-011 (no `catalog` export): those throw and exit 1 regardless.
 
 - Run `npm run sitecore-tools:atoms:update` after an intentional change, and commit `.sitecore/atoms.lock.json`.
+- **`Unknown arguments: atoms, update`**: not the pinned beta CLI; run the npm script (`references/retrofit.md` § 10).
 - **In CI, run `node <this skill>/scripts/check-atoms-lock.mjs --app <head app> --fail-on-hash-blind`.** It fails on any code. Or pass `-c <config>` with a config that spreads the base and sets `breakOnError: true`.
 - **The hash cannot see** Zod check parameters (`.min/.max/.regex…`), `.meta()`, a prop's `.describe()`, `withPropMeta`, or the catalog's `stylingSolution`. Bump the atom's `version` by hand for those (that raises IV-009, and `update` accepts it). The script warns when such a line changed since the last lock commit without a `version` edit.
 - **Hashed** (IV-010): new props, types, enum values, defaults, `description`, `allowedParents/Children`, `legacy`.
