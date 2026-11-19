@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk beta.atoms head apps with zod 4 (tested on stamp 20261105114751 and an older 2026-09 one). Reads design-library-atomic-reference/assets/reference-contract.json."
 metadata:
   author: Christian Hahn
-  version: "0.1.2"
+  version: "0.1.3"
   status: beta
   verified: "2026-11-16: self-test 11/11; a set built to the reference reviews clean; a stock early Content Kit set (5 atoms) gets 1 error and 15 warnings, each with a proposal, matching a manual read."
 ---

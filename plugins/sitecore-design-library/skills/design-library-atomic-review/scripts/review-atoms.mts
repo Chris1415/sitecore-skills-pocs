@@ -174,6 +174,8 @@ async function main(): Promise<number> {
     const order = { error: 0, warn: 1, info: 2 };
     for (const x of [...findings].sort((a, b) => order[a.level] - order[b.level] || a.rule.localeCompare(b.rule)))
       console.log(`${x.level === 'error' ? '✗' : x.level === 'warn' ? '!' : 'i'} ${x.rule} ${x.atom}: ${x.message}\n    → ${x.proposal}`);
+    const n = (l: Level) => findings.filter((x) => x.level === l).length;
+    console.log(findings.length ? `${n('error')} error(s), ${n('warn')} warning(s), ${n('info')} note(s)` : 'no findings: the set matches the reference');
   }
   const errors = findings.filter((f) => f.level === 'error').length;
   const warns = findings.filter((f) => f.level === 'warn').length;

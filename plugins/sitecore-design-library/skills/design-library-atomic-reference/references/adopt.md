@@ -22,8 +22,8 @@ Six atoms started as Sitecore's Content Kit (Apache-2.0) and were changed; five 
 
 ## 2. Copy
 
-1. Copy the atom folders you adopt into `src/components/atoms/`, and `src/lib/atoms-utils.ts` if the app has none. **A new app leaves out Number** (legacy, kept only for documents that already use it) and removes its lines from `catalog.ts`, `registry.tsx` and the barrel: 10 atoms.
-2. **Tokens:** paste `tokens.css` into the app's global stylesheet. Change the values, never the names: a theme is a different set of values.
+1. Copy only the atom folders you adopt into `src/components/atoms/`, and `src/lib/atoms-utils.ts` if the app has none. **An app without atoms so far, new or retrofitted, leaves out Number** (legacy, kept only for documents that already use it) and removes its lines from `catalog.ts`, `registry.tsx` and the barrel: 10 atoms.
+2. **Tokens:** paste `tokens.css` into the stylesheet the runtime CSS compiler reads (`registerTailwindCssCompiler('src/app/globals.css')` in `instrumentation-node.ts`). Change the values, never the names: a theme is a different set of values.
 3. **Wiring:** a new app can take `src/atoms/*` as they are. An app with atoms already merges the entries for the adopted keys into its own `catalog.ts`, `registry.tsx` and barrel, and keeps exactly one `src/atoms/index.ts`.
 4. **Never reuse a key with a different contract.** If the app has its own `Heading` or `Button`, run `design-library-atomic-review` first: replacing it is a migration (`design-library-atomic-migrate`), not a copy.
 

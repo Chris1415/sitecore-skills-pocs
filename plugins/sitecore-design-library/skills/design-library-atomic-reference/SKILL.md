@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, stamp 20261105114751. The contract file is read by design-library-atomic-validate (--diff)."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
   status: beta
   verified: "2026-11-17: every 'built' atom renders on a SitecoreAI test environment and was used by an agent-built component; the shipped source is the deployed source; each limit is marked measured, by design, or not tested."
 ---

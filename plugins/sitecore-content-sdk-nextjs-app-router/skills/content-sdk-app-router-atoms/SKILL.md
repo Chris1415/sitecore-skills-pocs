@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261105114751 (cli 2.5.0-), earlier on 20261104151713 and 20261021204512 (cli 2.4.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.1."
 metadata:
   author: Christian Hahn
-  version: "0.5.0"
+  version: "0.5.1"
   status: beta
   verified: "2026-11-18: an agent with only the skills added atoms to an existing 2.4 brand app (pins, reference atoms, lock, validators) and found no retrofit guide, now references/retrofit.md; latest 2.5.1, canary 3.0.0 still without atoms. 2026-11-17: stamp 20261105114751, version and legacy bumps deployed to an editing host, Atoms panel checked in Design Studio. 2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
 ---

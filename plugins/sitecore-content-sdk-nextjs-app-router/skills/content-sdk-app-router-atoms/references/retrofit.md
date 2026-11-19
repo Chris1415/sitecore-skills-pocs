@@ -4,14 +4,17 @@ For an app that was not scaffolded from a `beta.atoms` template. A new app shoul
 
 ## 1. Pins
 
-Set **every** `@sitecore-content-sdk/*` package in `package.json` to the exact `beta.atoms` pin from § 1 of the skill (no `^`). On `20261105114751`:
+Set **every** `@sitecore-content-sdk/*` package the app has in `package.json` to the exact `beta.atoms` pin from § 1 of the skill (no `^`). The packages are on different version lines with one stamp. On `20261105114751`:
 
 ```json
 "@sitecore-content-sdk/nextjs": "3.0.0-beta.atoms.20261105114751",
+"@sitecore-content-sdk/cli": "2.5.0-beta.atoms.20261105114751",
 "@sitecore-content-sdk/events": "2.2.0-beta.atoms.20261105114751",
 "@sitecore-content-sdk/personalize": "2.2.0-beta.atoms.20261105114751",
-"@sitecore-content-sdk/cli": "2.5.0-beta.atoms.20261105114751"
+"@sitecore-content-sdk/analytics-core": "2.2.0-beta.atoms.20261105114751"
 ```
+
+A package not listed here: `npm view @sitecore-content-sdk/<name> dist-tags` and take its `beta.atoms` value.
 
 Then `npm install` once, and check that `npm ls @sitecore-content-sdk/nextjs @sitecore-content-sdk/cli` shows one stamp. Run one install at a time: two overlapping installs can leave `node_modules` half-written.
 
@@ -70,23 +73,34 @@ Merge it into the existing config object; keep the app's other settings.
 
 ## 7. `Providers.tsx`
 
-Add `theming` and `atomsConfig` to the existing `SitecoreProvider`:
+Add `theming` and `atomsConfig` to the existing `SitecoreProvider`. The router hook goes inside the component, before `return`:
 
 ```tsx
 'use client';
 import { compileCssForDocumentAction } from '@sitecore-content-sdk/nextjs/server-actions';
 import { catalog, registry } from 'src/atoms';
 import { useRouter } from 'next/navigation';
-// …
-const router = useRouter();
-<SitecoreProvider
-  /* the app's existing props: api, componentMap, page, loadImportMap … */
-  theming={scConfig.theming}
-  atomsConfig={{ catalog, registry, navigate: router.push, compileCssAction: compileCssForDocumentAction }}
->
+// plus the app's existing imports: SitecoreProvider, Page, scConfig …
+
+export default function Providers({ children, page }: { children: React.ReactNode; page: Page }) {
+  const router = useRouter();
+  return (
+    <SitecoreProvider
+      /* the app's existing props: api, componentMap, page, loadImportMap … */
+      theming={scConfig.theming}
+      atomsConfig={{ catalog, registry, navigate: router.push, compileCssAction: compileCssForDocumentAction }}
+    >
+      {children}
+    </SitecoreProvider>
+  );
+}
 ```
 
+`scConfig.theming` is undefined when `sitecore.config.ts` sets no `theming`; that type-checks and only turns off live theme preview.
+
 ## 8. `sitecore.cli.config.ts`
+
+Merge into the blocks the app already has; do not replace them:
 
 ```ts
 import { ATOMS_CATALOG_METADATA_KEY } from '@sitecore-content-sdk/nextjs/atoms';
@@ -121,11 +135,13 @@ Put `sitecore-tools:atoms:validate` first in `build` and `dev`, as the scaffold 
 !.sitecore/atoms.lock.json
 ```
 
+The `!` line must come after the line that ignores `.sitecore/`. Ignoring the folder itself (`.sitecore/` rather than `.sitecore/*`) cannot be undone by any `!` line below it.
+
 ## 10. First lock and checks
 
 ```sh
 npm run sitecore-tools:atoms:update        # writes .sitecore/atoms.lock.json
-node <this skill>/scripts/check-atoms-lock.mjs --fail-on-hash-blind
+node <this skill>/scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind
 ```
 
 - **`Unknown arguments: atoms, update`** means the `sitecore-tools` that ran is not the pinned beta CLI (an older global one, or `npx` resolving another version). Check `npm ls @sitecore-content-sdk/cli` and run it through the npm script, not a bare `npx`.
