@@ -58,6 +58,7 @@ A json-render 0.20 **flat** Spec plus `name`:
 ```
 
 - State at render = `{ ...doc.state, fields: <rendering datasource fields>, params: <rendering params> }`; bind with `$state`, `$cond`, `$template`, `$bindState`, `$item` (json-render README).
+- Element fields next to `props` (documented 2026-11-19): `repeat: { statePath, key? }` renders the children once per array item (`$item`, `$index` inside), `visible` a condition, `on` event → action, `watch` state path → action. Built-in actions: `setState`, `pushState`, `removeState`, `validateForm`. Measured: `repeat` over a Multilist renders on a tenant, `visible` locally (`design-library-atomic-reference`, lists page).
 - `extractDocumentClasses` walks `doc.elements[*].props.className` only — classes elsewhere are never compiled.
 - The nested `root: { id, type, children: [...] }` shape in the repo's `test-data/atom-component-layouts.ts` is stale; it renders nothing.
 

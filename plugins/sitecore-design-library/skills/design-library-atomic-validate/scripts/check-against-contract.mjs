@@ -17,17 +17,40 @@ const PALETTE =
   /\b(?:bg|text|border|ring|fill|stroke|from|to|via|outline|divide|placeholder|shadow|accent|caret|decoration)-(?:zinc|slate|gray|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(?:-\d{2,3})?\b/g;
 
 const isBinding = (v) => v && typeof v === 'object' && !Array.isArray(v) && typeof v.$state === 'string';
+const isItem = (v) => v && typeof v === 'object' && !Array.isArray(v) && (typeof v.$item === 'string' || '$index' in v);
 const typeOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
 
 /** Pure: faults of one document against atom signatures ({ Atom: { slots, props: { p: { type, optional, field?, values? } } } }). */
 export function contractFaults(doc, atoms) {
   const faults = [];
-  const read = (p) => p.split('/').filter(Boolean).reduce((o, k) => o?.[k], doc?.state);
-  if (!doc?.elements?.[doc?.root]) faults.push(`root "${doc?.root}" is not an element`);
-  for (const [key, el] of Object.entries(doc?.elements ?? {})) {
+  const at = (o, p) => p.split('/').filter(Boolean).reduce((x, k) => x?.[k], o);
+  const read = (p) => at(doc?.state, p);
+  const elements = doc?.elements ?? {};
+  // `repeat` renders an element's children once per item of a state array; inside, `$item` reads the current item.
+  const parent = {};
+  for (const [k, el] of Object.entries(elements)) for (const c of el.children ?? []) parent[c] = k;
+  const repeatOf = (key) => {
+    const seen = new Set([key]);
+    for (let p = parent[key]; p && !seen.has(p); p = parent[p]) { if (elements[p]?.repeat) return p; seen.add(p); }
+  };
+  const sampleItem = (key, depth = 0) => {
+    const r = repeatOf(key);
+    if (!r || depth > 16) return undefined;
+    const sp = elements[r].repeat.statePath;
+    const list = typeof sp === 'string' ? read(sp) : sp && typeof sp.$item === 'string' ? at(sampleItem(r, depth + 1), sp.$item) : undefined;
+    return Array.isArray(list) ? list[0] : undefined;
+  };
+  if (!elements[doc?.root]) faults.push(`root "${doc?.root}" is not an element`);
+  for (const [key, el] of Object.entries(elements)) {
     const sig = atoms[el.type];
     if (!sig) { faults.push(`${key}: unknown atom "${el.type}"`); continue; }
     if (sig.legacy) faults.push(`${key} (${el.type}): atom is legacy; use its replacement`);
+    if (el.repeat) {
+      const sp = el.repeat.statePath;
+      if (!(el.children ?? []).length) faults.push(`${key} (${el.type}): has "repeat" but no child to repeat`);
+      if (sp && typeof sp === 'object' && !repeatOf(key)) faults.push(`${key} (${el.type}): repeat.statePath uses $item outside another repeat`);
+      if (doc.state && typeof sp === 'string' && !Array.isArray(read(sp))) faults.push(`${key} (${el.type}): repeat.statePath ${sp} is not an array in state`);
+    }
     const props = el.props ?? {};
     for (const [name, v] of Object.entries(props)) {
       const p = sig.props[name];
@@ -35,6 +58,12 @@ export function contractFaults(doc, atoms) {
       if (name === 'className') faults.push(`${key} (${el.type}): className blanks the Design Studio canvas; use the atom's props`);
       if (isBinding(v)) {
         if (doc.state && read(v.$state) === undefined) faults.push(`${key} (${el.type}): ${v.$state} has no value in state`);
+        continue;
+      }
+      if (isItem(v)) {
+        if (!repeatOf(key)) faults.push(`${key} (${el.type}): ${name} reads $item/$index outside a repeat`);
+        const item = sampleItem(key);
+        if (item !== undefined && typeof v.$item === 'string' && v.$item !== '' && at(item, v.$item) === undefined) faults.push(`${key} (${el.type}): $item ${v.$item} has no value in the first repeated item`);
         continue;
       }
       if (p.field) { faults.push(`${key} (${el.type}): ${name} is a ${p.field} field; bind it with {"$state": "/fields/<Field>"}`); continue; }
@@ -110,6 +139,17 @@ function selfTest() {
     ['bad root', (d) => { d.root = 'x'; }, /root/],
   ];
   for (const [label, fn, re] of cases) check(`${label} is a fault`, mut(fn).some((f) => re.test(f)));
+  const list = { root: 's', elements: { s: { type: 'Stack', props: {}, repeat: { statePath: '/fields/Cards', key: 'id' }, children: ['h'] }, h: { type: 'Heading', props: { text: { $item: 'fields/Title' } }, children: [] } }, state: { fields: { Cards: [{ id: 'a', fields: { Title: { value: 'A' } } }] } } };
+  check('a repeat with $item rows passes', contractFaults(list, atoms).length === 0);
+  const lmut = (fn) => { const d = structuredClone(list); fn(d); return contractFaults(d, atoms); };
+  const listCases = [
+    ['$item outside a repeat', (d) => { delete d.elements.s.repeat; }, /outside a repeat/],
+    ['$item path missing in the item', (d) => { d.elements.h.props.text = { $item: 'fields/Titel' }; }, /first repeated item/],
+    ['repeat over a non-array', (d) => { d.state.fields.Cards = { value: 'x' }; }, /not an array/],
+    ['repeat without a child', (d) => { d.elements.s.children = []; d.elements.h = { type: 'Stack', props: {}, children: [] }; }, /no child to repeat/],
+    ['nested $item statePath outside a repeat', (d) => { d.elements.s.repeat.statePath = { $item: 'fields/x' }; }, /outside another repeat/],
+  ];
+  for (const [label, fn, re] of listCases) check(`${label} is a fault`, lmut(fn).some((f) => re.test(f)));
   const noState = structuredClone(good); delete noState.state;
   check('a document without state skips the binding values', contractFaults(noState, atoms).length === 0);
   check('palette class is a code fault', codeFaults('const T = { info: "bg-sky-50" };').length === 1);

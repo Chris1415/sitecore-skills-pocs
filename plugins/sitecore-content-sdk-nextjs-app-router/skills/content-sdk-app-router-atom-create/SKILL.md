@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms.20261105114751, App Router template, wired per content-sdk-app-router-atoms. Not in the latest stable release. Node 18+ for scripts/."
 metadata:
   author: Christian Hahn
-  version: "0.2.1"
+  version: "0.2.2"
   status: beta
   verified: "2026-11-17: the worked example is the reference Text atom, deployed to a SitecoreAI test environment's editing host and used by an agent-built component that renders on a page; its code passes check-atoms. 2026-10-29: a Stack atom written, locked, evolved and rendered in five documents via a mock component store."
 ---
@@ -35,7 +35,8 @@ A gap in an existing atom is usually a new **enum value**, not a new atom. A sec
 | renders one authored value (text, rich text, number, image, link, date, file) | **leaf atom**, bound through a field schema |
 | arranges other atoms (stack, columns) | **container atom** with `slots` |
 | has a closed set of looks (size, tone, emphasis) | **one atom with an enum prop**, never one atom per look |
-| fetches data, holds state across interactions, reads `useSitecore`, renders a list of datasource children, personalizes | **code component**, not an atom (`content-sdk-app-router-component-scaffold`) |
+| fetches data, holds state across interactions, reads `useSitecore`, personalizes | **code component**, not an atom (`content-sdk-app-router-component-scaffold`) |
+| repeats something per item (cards, links, rows) | **not an atom**: the document's `repeat` field on a Stack or Container (the lists page of `design-library-atomic-reference`) |
 | is a whole section (hero, card, CTA band) | **not an atom**: compose it as a document from atoms |
 
 Keep the set small: **8–15 atoms** covers most marketing pages. Every atom is API surface you version forever (§ 6).
@@ -168,7 +169,7 @@ The scaffold's bundled atoms-maintain skill (under `.agents/skills/`) says "dele
 5. Assert: `data-slot="<name>"` present per expected instance; every document class in the page's `<style>`; the atom's own classes in the build CSS; an empty field renders nothing.
 6. Keep the fixture folder **outside `src/`** (Tailwind would otherwise compile the document classes at build time and hide a runtime-compiler failure).
 
-Document shape: `{ "root": "<id>", "elements": { "<id>": { "type": "<AtomKey>", "props": {...}, "children": ["<id>", ...] } }, "state": {...} }`. On a page, the rendering's fields replace `state.fields`.
+Document shape: `{ "root": "<id>", "elements": { "<id>": { "type": "<AtomKey>", "props": {...}, "children": ["<id>", ...] } }, "state": {...} }`. On a page, the rendering's fields replace `state.fields`. Next to `props` an element can carry `repeat`, `visible`, `on` and `watch`; the runtime applies them before the atom runs, so an atom needs no code for lists or conditional display. `on` fires only for an atom that calls `emit('<event>')` from its renderer (`({ props, emit }) => …`); the reference atoms emit nothing. Changes to `actions` do not change the lock, so `atoms validate` does not catch them.
 
 After the editing host is deployed, open Studio → **Create component** and check the atom is in the Atoms panel.
 

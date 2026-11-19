@@ -369,21 +369,52 @@ export function diffSignatures(before: Record<string, AtomSig>, after: Record<st
 /** Pure: validates one low-code document against the atom definitions. */
 export function documentFaults(doc: any, defs: Record<string, any>): string[] {
   const faults: string[] = [];
-  const read = (p: string) => p.split('/').filter(Boolean).reduce((o: any, k) => o?.[k], doc?.state);
-  const resolve = (v: any) => (v && typeof v === 'object' && !Array.isArray(v) && '$state' in v ? read(v.$state) : v);
-  if (!doc?.elements?.[doc?.root]) faults.push(`root "${doc?.root}" is not an element`);
-  for (const [key, el] of Object.entries<any>(doc?.elements ?? {})) {
+  const at = (o: any, p: string) => p.split('/').filter(Boolean).reduce((x: any, k) => x?.[k], o);
+  const read = (p: string) => at(doc?.state, p);
+  const elements = doc?.elements ?? {};
+  // `repeat` renders an element's children once per item of a state array; inside, `$item` reads the current item.
+  const parent: Record<string, string> = {};
+  for (const [k, el] of Object.entries<any>(elements)) for (const c of el.children ?? []) parent[c] = k;
+  const repeatOf = (key: string): string | undefined => {
+    const seen = new Set([key]);
+    for (let p = parent[key]; p && !seen.has(p); p = parent[p]) { if (elements[p]?.repeat) return p; seen.add(p); }
+  };
+  const isItem = (v: any) => v && typeof v === 'object' && !Array.isArray(v) && ('$item' in v || '$index' in v);
+  // The first item of the nearest repeat's array in the sample state: what `$item` is checked against.
+  const sampleItem = (key: string, depth = 0): any => {
+    const r = repeatOf(key);
+    if (!r || depth > 16) return undefined;
+    const sp = elements[r].repeat.statePath;
+    const list = typeof sp === 'string' ? read(sp) : sp && '$item' in sp ? at(sampleItem(r, depth + 1), sp.$item) : undefined;
+    return Array.isArray(list) ? list[0] : undefined;
+  };
+  if (!elements[doc?.root]) faults.push(`root "${doc?.root}" is not an element`);
+  for (const [key, el] of Object.entries<any>(elements)) {
     const def = defs[el.type];
     if (!def) { faults.push(`${key}: unknown atom "${el.type}"`); continue; }
+    if (el.repeat) {
+      const sp = el.repeat.statePath;
+      if (!(el.children ?? []).length) faults.push(`${key} (${el.type}): has "repeat" but no child to repeat`);
+      if (sp && typeof sp === 'object' && '$item' in sp && !repeatOf(key)) faults.push(`${key} (${el.type}): repeat.statePath uses $item outside another repeat`);
+      if (doc?.state && typeof sp === 'string' && !Array.isArray(read(sp))) faults.push(`${key} (${el.type}): repeat.statePath ${sp} is not an array in state`);
+    }
     const raw = el.props ?? {};
+    const item = sampleItem(key);
     for (const name of Object.keys(raw)) {
       if (def.props.shape && !(name in def.props.shape)) faults.push(`${key} (${el.type}): unknown prop "${name}"`);
       if (name === 'className' && raw[name]) faults.push(`${key} (${el.type}): uses className, which blanks the Design Studio canvas; use the atom's props`);
       const v = raw[name];
       if (doc?.state && v && typeof v === 'object' && '$state' in v && read(v.$state) === undefined) faults.push(`${key} (${el.type}): ${v.$state} has no value in state`);
+      if (isItem(v) && !repeatOf(key)) faults.push(`${key} (${el.type}): ${name} reads $item/$index outside a repeat`);
+      if (item !== undefined && v && typeof v === 'object' && '$item' in v && v.$item !== '' && at(item, v.$item) === undefined) faults.push(`${key} (${el.type}): $item ${v.$item} has no value in the first repeated item`);
     }
-    // A document without sample state (a template, a mock) cannot have its bindings checked: skip those props.
-    const unchecked = new Set(doc?.state ? [] : Object.keys(raw).filter((n) => raw[n] && typeof raw[n] === 'object' && '$state' in raw[n]));
+    const resolve = (v: any) => {
+      if (v && typeof v === 'object' && !Array.isArray(v) && '$state' in v) return read(v.$state);
+      if (isItem(v)) return '$index' in v ? 0 : v.$item === '' ? item : at(item, v.$item);
+      return v;
+    };
+    // Bindings without sample state (a template, a mock, an empty list) cannot be checked: skip those props.
+    const unchecked = new Set(Object.keys(raw).filter((n) => raw[n] && typeof raw[n] === 'object' && (('$state' in raw[n] && !doc?.state) || (isItem(raw[n]) && item === undefined))));
     const parsed = def.props.safeParse(Object.fromEntries(Object.entries(raw).map(([n, v]) => [n, resolve(v)])));
     if (!parsed.success) for (const i of parsed.error.issues) if (!unchecked.has(String(i.path[0]))) faults.push(`${key} (${el.type}): ${i.path.join('.') || '(props)'} ${i.message}`);
     if ((el.children ?? []).length && !(def.slots ?? []).length) faults.push(`${key} (${el.type}): has children but the atom has no slot`);
@@ -503,6 +534,19 @@ async function selfTest(): Promise<number> {
     ['children without slot', { ...good, elements: { r: { type: 'Heading', props: { text: { $state: '/fields/t' } }, children: ['r'] } } }],
   ];
   for (const [name, doc] of docCases) check(`document: ${name} is caught`, documentFaults(doc, defs).length > 0);
+  const listDefs = { Heading: clean, Box: { props: z.object({}), slots: ['default'] } };
+  const row = (titlePath: string) => ({ type: 'Heading', props: { text: { $item: titlePath } } });
+  const list = (extra: any = {}) => ({ root: 'l', state: { fields: { Cards: [{ id: 'a', fields: { t: { value: 'A' } } }] } }, elements: { l: { type: 'Box', props: {}, repeat: { statePath: '/fields/Cards', key: 'id' }, children: ['r'] }, r: row('fields/t') }, ...extra });
+  check('a repeat over a state array with $item rows passes', documentFaults(list(), listDefs).length === 0);
+  check('a repeat with an empty list skips the $item check', documentFaults({ ...list(), state: { fields: { Cards: [] } } }, listDefs).length === 0);
+  const listCases: [string, any][] = [
+    ['$item outside a repeat', { root: 'r', elements: { r: row('fields/t') } }],
+    ['$item with no value in the item', { ...list(), elements: { ...list().elements, r: row('fields/none') } }],
+    ['repeat over a non-array', { ...list(), state: { fields: { Cards: { value: 'x' } } } }],
+    ['repeat without a child', { ...list(), elements: { l: { ...list().elements.l, children: [] } } }],
+    ['nested $item statePath outside a repeat', { ...list(), elements: { l: { ...list().elements.l, repeat: { statePath: { $item: 'fields/x' } } }, r: row('fields/t') } }],
+  ];
+  for (const [name, doc] of listCases) check(`document: ${name} is caught`, documentFaults(doc, listDefs).length > 0);
   const rows = catalogRows({ Heading: clean, Old: { ...clean, legacy: true, description: 'Typography: <b>old</b>.' } });
   check('catalog lists every atom with its category, version and enum values', rows.length === 2 && rows[0].category === 'Typography' && rows[0].version === '1.0.0' && rows[0].props.some((p) => (p.values?.length ?? 0) > 0));
   check('catalog flags legacy atoms and escapes HTML', rows[1].legacy && catalogPage(rows, 'html').includes('&lt;b&gt;old') && !catalogPage(rows, 'html').includes('<b>old') && catalogPage(rows, 'md').includes('**legacy**'));

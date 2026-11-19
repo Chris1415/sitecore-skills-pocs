@@ -126,12 +126,28 @@ const scanSrc = files => {
   return { c: Object.fromEntries(j.components.map(c => [c.file, c])), summary: j.summary, plan: p };
 };
 
-test('a collection read into a variable first, or typed as an item array, is a list (L1)', () => {
+test('a collection read into a variable first, or typed as an item array, is a list (L1): a cost, since repeat renders it', () => {
   const { c, plan } = scanSrc({
     'components/A/A.tsx': 'export const Default = ({ fields }) => { const rows = fields?.items ?? []; return <ul>{rows.map((r) => <li key={r.id}>{r.name}</li>)}</ul>; };',
     'components/B/B.tsx': 'interface F {\n  entries?: EntryItem[];\n}\nexport const Default = ({ fields }) => <p>{String(fields)}</p>;',
+    'components/C/C.tsx': "'use client';\nexport const Default = ({ fields }) => <ul>{fields.items.map((r) => <li key={r.id}>{r.name}</li>)}</ul>;",
   });
-  for (const f of ['A/A.tsx', 'B/B.tsx']) { assert.equal(c[f].verdict, 'partial', f); assert.ok(plan[f].limits.includes('L1'), f); }
+  for (const f of ['A/A.tsx', 'B/B.tsx']) {
+    assert.equal(c[f].verdict, 'low-code-candidate', f);
+    assert.ok(plan[f].limits.includes('L1'), f);
+    assert.ok(plan[f].costs.some((x) => /repeat/.test(x)), `${f} names the list cost`);
+  }
+  assert.equal(c['C/C.tsx'].verdict, 'partial', 'a list plus another compromise is partial');
+});
+
+test('a list grouped or sorted in code, and a native <details>, stay partial', () => {
+  const { c, plan } = scanSrc({
+    'components/G/G.tsx': "import { groupBySeason } from '@/lib/journal';\nexport const Default = ({ fields }) => { const entries = fields?.items ?? []; return <div>{groupBySeason(entries).map((g) => <p key={g.k}>{g.k}</p>)}</div>; };",
+    'components/S/S.tsx': 'export const Default = ({ fields }) => { const items = [...(fields?.items ?? [])]; return <ul>{items.sort((a, b) => a.n - b.n).map((r) => <li key={r.id}>{r.name}</li>)}</ul>; };',
+    'components/D/D.tsx': 'export const Default = ({ fields }) => <ul>{(fields?.items ?? []).map((r) => <details key={r.id}><summary>{r.name}</summary></details>)}</ul>;',
+  });
+  for (const f of ['G/G.tsx', 'S/S.tsx', 'D/D.tsx']) assert.equal(c[f].verdict, 'partial', f);
+  assert.ok(plan['D/D.tsx'].limits.includes('L3'), 'details needs the Accordion item atom');
 });
 
 test('integrated GraphQL: the datasource shape is partial (L10), other roots are data the component asks for (L2)', () => {

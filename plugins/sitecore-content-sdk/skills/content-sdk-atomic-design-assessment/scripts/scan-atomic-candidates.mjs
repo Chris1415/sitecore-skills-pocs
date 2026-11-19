@@ -98,7 +98,7 @@ function exportsOf(src, names) {
 
 // ---------- signals ----------
 // hard = the low-code runtime cannot express it; wrap = needs a thin code wrapper around a low-code
-// core (lists, JSON-LD, route-context fields); soft = only with a compromise (editing branches, i18n, logic).
+// core (JSON-LD, route-context fields); soft = only with a compromise (editing branches, i18n, logic, lists).
 const SIGNALS = [
   ['hard', 'data-fetching', /\b(?:fetch\s*\(|gql`)|\b(?:useSWR|useQuery|graphql|getComponentData|ComponentQuery|GraphQLRequestClient|createGraphQLClient|getStaticProps|getServerSideProps|axios)\b/],
   ['hard', 'server-component-async', /export\s+(?:default\s+)?async\s+function|export\s+const\s+\w+\s*=\s*async\b|^\s*const\s+\w+\s*=\s*async\s*\(\s*\{?\s*(fields|rendering|params)/m],
@@ -114,9 +114,14 @@ const SIGNALS = [
   ['hard', 'computed-graphics', /<(path|polyline|polygon|circle|ellipse|line|rect)\b[^>]*\s(d|points|cx|cy|x1|y1|x2|y2)=\{/],
   // A loop over content kept in code (`PRIMARY_NAV.map(...)`): a list, and not authorable.
   ['wrap', 'list-in-code', /\b[A-Z][A-Z0-9_]{2,}\??\.map\s*\(/],
-  ['wrap', 'list-over-datasource', /\b(fields|children|results|items|rendering\.fields|datasource|targetItems?)\??\.[\w?.]*\.map\s*\(|\.(results|children|items|targetItems)\??\.map\s*\(/],
+  // A list over datasource items: the document's `repeat` renders it (L1, measured 2026-11-19); what remains is the data model.
+  ['soft', 'list-over-datasource', /\b(fields|children|results|items|rendering\.fields|datasource|targetItems?)\??\.[\w?.]*\.map\s*\(|\.(results|children|items|targetItems)\??\.map\s*\(/],
+  // `repeat` keeps the author's order: a list grouped or sorted in code cannot be a document.
+  ['wrap', 'derived-list', /\b(?:groupBy\w*|sortBy\w*|Object\.groupBy)\s*\(|\b(?:entries|items|rows|results|list)\??\.(?:sort|reduce)\s*\(/],
+  // Native disclosure needs the Accordion item atom, which the reference only proposes.
+  ['wrap', 'disclosure', /<details\b/],
   // A collection read into a variable first (`const rows = fields?.items ?? []; rows.map(...)`) or a field typed as an item array.
-  ['wrap', 'list-over-datasource', /\bfields\??\.(items|children|results|targetItems)\b|\btargetItems\b|^\s*\w+\??\s*:\s*(?:Array<[A-Z]\w*>|[A-Z]\w*\[\])\s*;/m],
+  ['soft', 'list-over-datasource', /\bfields\??\.(items|children|results|targetItems)\b|\btargetItems\b|^\s*\w+\??\s*:\s*(?:Array<[A-Z]\w*>|[A-Z]\w*\[\])\s*;/m],
   // Integrated GraphQL (ComponentQuery): fields arrive as fields.data.<root>.<Field>.jsonValue, not /fields/<Field>.
   ['wrap', 'component-query', /\bfields\??\.data\??\.datasource\b|\bjsonValue\b/],
   // Roots other than the datasource (the page item, siblings, a search) are data the component asks for.
@@ -256,8 +261,8 @@ while (left.size) {
   inventory.push({ atom: best, usedBy: freq[best], cumulativeCoverage: pool.length ? Math.round((bestCov / pool.length) * 100) : 0 });
 }
 const ranked = inventory.map((i) => i.atom);
-const ATOM_OF = { Heading: ['Heading'], Text: ['Text'], Paragraph: ['Paragraph'], Image: ['Image'], 'Button/Link': ['Button', 'Link'], Date: ['Date'], 'Media(video/iframe)': ['Video'], List: [], 'Stack(container)': ['Stack'] };
-const REFERENCE = { Heading: 'built', Text: 'built', Paragraph: 'built', Date: 'built', Image: 'built', Icon: 'built', Video: 'proposed', Button: 'built', Link: 'built', Stack: 'built', Container: 'built', 'Accordion item': 'proposed', Number: 'built', Repeater: 'roadmap' };
+const ATOM_OF = { Heading: ['Heading'], Text: ['Text'], Paragraph: ['Paragraph'], Image: ['Image'], 'Button/Link': ['Button', 'Link'], Date: ['Date'], 'Media(video/iframe)': ['Video'], List: ['Stack'], 'Stack(container)': ['Stack'] }; // a list is a Stack with the document's repeat
+const REFERENCE = { Heading: 'built', Text: 'built', Paragraph: 'built', Date: 'built', Image: 'built', Icon: 'built', Video: 'proposed', Button: 'built', Link: 'built', Stack: 'built', Container: 'built', 'Accordion item': 'proposed', Number: 'built' };
 // A primitive is covered when every atom it maps to is built in the reference set (design-library-atomic-reference).
 const inReference = (prim) => { const atoms = ATOM_OF[prim] ?? []; return atoms.length > 0 && atoms.every((a) => REFERENCE[a] === 'built'); };
 const summary = {
@@ -312,11 +317,11 @@ if (asMd) {
 const LIMIT_OF = {
   'data-fetching': 'L2', 'server-component-async': 'L2', 'server-action': 'L2', 'personalize-analytics': 'L2',
   'client-state': 'L3', 'event-handler': 'L3', 'browser-api': 'L3', router: 'L3', 'third-party-widget': 'L3',
-  form: 'L9', placeholder: 'L11', 'list-over-datasource': 'L1', 'i18n-dictionary': 'L6',
+  form: 'L9', placeholder: 'L11', 'list-over-datasource': 'L1', 'derived-list': 'L1', disclosure: 'L3', 'i18n-dictionary': 'L6',
   'structured-data': 'L12', 'route-context-fields': 'L13',
   'component-query': 'L10', 'component-query-data': 'L2', 'unsupported-field-type': 'L5', 'enum-values': 'L5', 'list-in-code': 'L1',
 };
-const COST_OF = { 'client-directive': 'a client component (its own or a helper\'s) may do work no atom does, such as rewriting links per locale: read it', 'computed-graphics': 'graphics computed from data (SVG): no atom draws them; keep as code or export a static image', 'content-in-code': 'content kept in code: make it a field first, or authors cannot change it', 'rendering-params': 'rendering parameters: check each one maps to an atom prop or a field','editing-branch': 'editing placeholders are lost (L4: fields edit in the side panel)', 'large-jsx': 'large markup: check it is one component, not several', 'delegates-markup': 'markup lives in a helper: read it before deciding', 'local-helper-logic': 'logic in a local helper: read it before deciding' };
+const COST_OF = { 'list-over-datasource': 'a list: rebuild it with the document\'s repeat; Multilist rows convert as they are, child-item rows need the children resolver on the new rendering (undocumented, and it drops the parent\'s own fields) or a move to a Multilist', 'client-directive': 'a client component (its own or a helper\'s) may do work no atom does, such as rewriting links per locale: read it', 'computed-graphics': 'graphics computed from data (SVG): no atom draws them; keep as code or export a static image', 'content-in-code': 'content kept in code: make it a field first, or authors cannot change it', 'rendering-params': 'rendering parameters: check each one maps to an atom prop or a field','editing-branch': 'editing placeholders are lost (L4: fields edit in the side panel)', 'large-jsx': 'large markup: check it is one component, not several', 'delegates-markup': 'markup lives in a helper: read it before deciding', 'local-helper-logic': 'logic in a local helper: read it before deciding' };
 // Scanner primitive → reference atom (status from the reference set).
 function planFor(r) {
   const limits = [...new Set(r.reasons.map((x) => LIMIT_OF[x.name]).filter(Boolean))].sort();
@@ -332,7 +337,7 @@ if (planOut) {
   const components = results.map(planFor);
   const backlog = new Map();
   for (const c of components) if (c.verdict !== 'keep-code') for (const a of c.atoms) {
-    const b = backlog.get(a) ?? { atom: a, reference: REFERENCE[a] ?? 'not in reference', action: REFERENCE[a] === 'built' ? 'adopt' : REFERENCE[a] === 'roadmap' ? 'wait' : 'build', unlocks: [] };
+    const b = backlog.get(a) ?? { atom: a, reference: REFERENCE[a] ?? 'not in reference', action: REFERENCE[a] === 'built' ? 'adopt' : 'build', unlocks: [] };
     b.unlocks.push(c.component);
     backlog.set(a, b);
   }

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, measured on stamp 20261104151713. Environment automation client with Authoring GraphQL access."
 metadata:
   author: Christian Hahn
-  version: "0.1.0"
+  version: "0.1.1"
   status: beta
   verified: "2026-11-05: change route seen working in Design Studio and on a live-context render; delete route on a throwaway component; one environment."
 ---
@@ -14,7 +14,7 @@ metadata:
 
 **Everything here is an `[UNDOCUMENTED]` workaround** (U2–U4 on the reference skill's facts page). Locking is by design: Sitecore's [Activate a component](https://doc.sitecore.com/sai/en/users/sitecoreai/design-components/design-studio/activate-a-component.html) page says the name and section cannot change after activation, activated variants cannot be removed, and deleting one means asking a developer. The public API has no route for changing a layout or deleting. These routes worked on one environment on one day, and could stop working. Prefer building a new component when that is cheap. Use a test environment first.
 
-**The documented option is a new variant.** The docs describe saving a new variant of an active component, and Studio shows Create new variant. That route was not tried for low-code components, and it adds a variant rather than changing the existing one. Try it before these workarounds.
+**The documented option is a new variant.** Design Studio's "Create variant" on an active component, then "**Save variant** to save the variant of an active component, or **Activate** to activate the component and its new variant" ([Generate variants of a component with AI](https://doc.sitecore.com/sai/en/users/sitecoreai/design-components/design-studio/generate-variants-of-a-component-with-ai.html)). In the activation dialog, "draft variants that are not activated are automatically deleted": tick every variant to keep. How a page picks a variant is documented too: `ComponentRef` holds `|`-separated document paths, the last path segment is the variant name, and the `fieldNames` rendering parameter selects one, falling back to `default`. It adds a variant rather than changing the existing one, and whether it writes `ComponentRef` for a low-code component is not yet measured. Check the render too: on stamp 20261105114751 the SDK reads lower-case `fieldNames` while Sitecore delivers `FieldNames`, so a saved second variant may still render the default. Try it before these workarounds.
 
 ## What the documented API does not do
 
@@ -41,7 +41,7 @@ What a page and Studio read is the rendering item's `ComponentRef`.
 5. **Delete the helper draft:** `DELETE /components/drafts/{draftId}`. Its document stays served.
 6. **Republish** before expecting the change on live, since the path travels in the layout.
 
-Changing a field set is not covered: the document can only bind fields the template has. Adding a field means changing the content type as well, and that was not tested.
+Changing a field set is not covered: the document can only bind fields the template has. Adding a field means changing the content type as well. The docs say Design Studio's Configuration mode changes the content model of an active component and saves it at once ("Model a component in Design Studio"), and the Content Types API manages fields; neither was tried on a low-code component.
 
 ## Why a new path every time
 

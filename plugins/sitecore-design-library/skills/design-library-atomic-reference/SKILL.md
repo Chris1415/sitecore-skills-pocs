@@ -5,9 +5,9 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, stamp 20261105114751. The contract file is read by design-library-atomic-validate (--diff)."
 metadata:
   author: Christian Hahn
-  version: "0.2.3"
+  version: "0.3.0"
   status: beta
-  verified: "2026-11-17: every 'built' atom renders on a SitecoreAI test environment and was used by an agent-built component; the shipped source is the deployed source; each limit is marked measured, by design, or not tested."
+  verified: "2026-11-19: L1 lists re-measured: a Multilist list rendered through `repeat` on a SitecoreAI test environment (activation created the Multilist field, the editing host rendered every row); children resolver shape captured on preview; facts cross-checked against the Sitecore docs published that day. 2026-11-17: every 'built' atom renders on a SitecoreAI test environment and was used by an agent-built component; the shipped source is the deployed source; each limit is marked measured, by design, or not tested."
 ---
 
 # The reference atom set and the limits of low-code
@@ -34,7 +34,7 @@ Two questions come up in every atomic design conversation, and both need a fixed
 | Accordion item | Layout | **proposed** | Disclosure on the native `<details>` element, so no React state |
 | Video | Media | **proposed** | A media file or an embed, behind a consent decision |
 | Number | Form | **legacy** since 1.1.0 (2026-11-17) | A numeric input, not a display: nothing reads its value in a low-code component. Existing documents still render; do not use it in new ones |
-| Repeater | Layout | **Sitecore roadmap** | Renders its slot once per child item. Not ours to build: plan for it |
+| Repeater | — | **not needed** | Lists are the document's `repeat` field, not an atom (L1) |
 
 Full contracts, the reasons behind each prop and what each atom is not for: `references/atom-set.md`. The machine-readable contract of the built atoms is `assets/reference-contract.json`, in the format of `design-library-atomic-validate --snapshot`. **The source of every built atom ships in `assets/atoms/`**; how to adopt it: `references/adopt.md`.
 
@@ -48,16 +48,16 @@ Facts that change between SDK stamps (stamp, lock gate, index files, Content Kit
 
 | Id | A low-code component cannot… | Status | What to do instead |
 |---|---|---|---|
-| L1 | Render a list over child items or a multilist | not available; Repeater is on the Sitecore roadmap | Keep the list as code, or build one low-code card and let a coded list place it |
+| L1 | Render a list over child items without losing the parent's fields | measured 2026-11-19: `repeat` over a **Multilist** renders on a real page; child items need the children resolver, which drops the parent's own fields | Model the rows as a Multilist (`references/lists.md`), or keep the list as code |
 | L2 | Fetch data (GraphQL, ComponentQuery, APIs) | by design: atoms are leaves or layout | Keep it code |
-| L3 | Hold client state: tabs, carousels, menus, toggles | by design; a native element (`<details>`) is the only exception, not tested yet | Keep it code |
+| L3 | Hold client state: tabs, carousels, menus, toggles | by design in the atoms; the document has `on`, `visible` and `setState`, but the reference atoms emit no events (not tested) | Keep it code; `visible` on a field value works |
 | L4 | Be edited inline in Pages | measured: fields edit in the right-hand panel only | Tell authors; it is the same for every low-code component |
-| L5 | Bind fields other than text, rich text, number, date, link, image, file | measured: the SDK ships only these field schemas (no checkbox, droplist, reference, multilist) | Keep it code, or model the value as one of the supported fields |
+| L5 | Bind fields other than text, rich text, number, date, link, image, file to an atom prop | measured: the SDK ships only these field schemas; a document can still walk a Multilist (`repeat`) or test a Checkbox (`visible`) | Model the value as a supported field, or use it through `repeat` or `visible` |
 | L6 | Show fixed UI text from the Sitecore Dictionary | not tested: no dictionary binding seen in documents | Use a field, or keep it code |
 | L7 | Be changed after activation in place | measured: activation cannot be undone; a change is a new document and a repointed rendering | `design-library-atomic-lifecycle` |
 | L8 | Personalise or vary a single atom inside the component | not tested | Personalise the whole component (it is a normal rendering) |
 | L9 | Submit a form | by design | Sitecore Forms or a coded form |
-| L10 | Read a datasource the way an integrated-GraphQL component does (`fields.data.datasource.<Field>.jsonValue`) | not tested: documents bind `/fields/<Field>` | Expect a rendering change on migration; probe before promising more |
+| L10 | Read a datasource the way an integrated-GraphQL component does (`fields.data.datasource.<Field>.jsonValue`) | partly tested: any path binds, a `repeat` over the query's `results` rendered locally; not on a tenant | Expect a rendering change on migration; probe before promising more |
 | L11 | Host placeholders for other renderings | by design: slots hold atoms, not renderings | Keep page structure (splitters, containers with placeholders) as code |
 | L12 | Emit structured data or head content (JSON-LD, meta) | not tested | Keep it in a coded wrapper or the page layout |
 | L13 | Read page (route) fields, only its own datasource | not tested: documents bind the component's `/fields` | Move the value to the datasource, or keep a coded wrapper |

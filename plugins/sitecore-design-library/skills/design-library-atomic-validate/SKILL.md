@@ -5,9 +5,9 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, measured on stamp 20261105114751 with the reference atoms. Node 18+; tsx and zod 4 in the head app for check-atoms (git for --diff against a ref); check-against-contract needs only Node."
 metadata:
   author: Christian Hahn
-  version: "0.3.3"
+  version: "0.4.0"
   status: beta
-  verified: "2026-11-16: self-test proves each rule can fail (41 checks); on one head app it found the same issues as a manual audit, classified a real atom migration as additive, caught a removed prop, a narrowed enum and a removed atom from a snapshot, and 8 of 8 published documents validated. 2026-11-17: check-against-contract self-test 22/22; run over every atomic skill it found 11 faults in 3 examples, all fixed."
+  verified: "2026-11-19: documents with `repeat` and `$item` (lists) are checked in both validators; before, an `$item` typo passed as valid; self-tests 7 and 5 new cases. 2026-11-16: self-test proves each rule can fail (41 checks); on one head app it found the same issues as a manual audit, classified a real atom migration as additive, caught a removed prop, a narrowed enum and a removed atom from a snapshot, and 8 of 8 published documents validated. 2026-11-17: check-against-contract self-test 22/22; run over every atomic skill it found 11 faults in 3 examples, all fixed."
 ---
 
 # Validate atoms and low-code documents
@@ -102,7 +102,7 @@ Extra libraries are allowed per project in `atoms-check.json` at the app root, e
 | V2 | error | the contract changed but the atom's version did not |
 | V3 | note | compatible: optional prop or enum value added, new atom, marked legacy |
 
-**Documents** (`--doc`), each an error: unknown atom, unknown prop, schema failure per atom, a binding with no value in state, children without a slot, missing child, `className` in use (it blanks Studio's canvas), plus the SDK's structural check. This is the one document validator; `design-library-atomic-build` and `-convert` call it.
+**Documents** (`--doc`), each an error: unknown atom, unknown prop, schema failure per atom, a binding with no value in state, children without a slot, missing child, a `repeat` without a child or over a non-array, `$item`/`$index` outside a `repeat`, an `$item` path the first sample row lacks, `className` in use (it blanks Studio's canvas), plus the SDK's structural check. This is the one document validator; `design-library-atomic-build` and `-convert` call it.
 
 ## How to read the result
 

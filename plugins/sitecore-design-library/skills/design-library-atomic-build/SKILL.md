@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, measured on stamps 20261104151713 (Content Kit atoms) and 20261105114751 (reference atoms). Environment automation client. Node 18+; tsx in the head app for validation."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
   status: beta
   verified: "2026-11-05: built end to end by an automation client on one environment; opened in Design Studio, rendered through the editing path, published, and rendered by next build + next start on the live context. 2026-11-16: a converted CTA band built on the reference atoms the same way, placed and rendered. No Vercel deployment."
 ---
@@ -23,7 +23,7 @@ An agent can do what Design Studio's Create component does, using REST only. The
 
 ## Recipe
 
-**Two calls here are undocumented by Sitecore** (step 7 is U2 and step 9 is U1 on the reference skill's facts page): they can change without notice. Base: `https://edge-platform.sitecorecloud.io/authoring/api/v1`. Exact payloads: `references/api-recipe.md`. Site and page ids come from the Sites API (`sitecoreai-sites`). A full example document (a CTA band): `references/props-and-fields.md`; `renderingHost` for the draft: `references/api-recipe.md`.
+**Two calls here are undocumented by Sitecore** (step 7 is U2 and step 9 is U1 on the reference skill's facts page): they can change without notice. The rest is in Sitecore's [Components API reference](https://api-docs.sitecore.com/sai/components-api). Base: `https://edge-platform.sitecorecloud.io/authoring/api/v1`. The draft API stores any field type string without checking it; a Multilist field survives activation as a real Multilist (lists: the reference skill's lists page). Exact payloads: `references/api-recipe.md`. Site and page ids come from the Sites API (`sitecoreai-sites`). A full example document (a CTA band): `references/props-and-fields.md`; `renderingHost` for the draft: `references/api-recipe.md`.
 
 1. **Read the atoms** from `src/atoms/catalog.ts` and each atom's schema. No API lists them: the catalog reaches Studio by `postMessage` from the editing host.
 2. **Write the document.** A JSON tree of `{ root, elements, state }`. Bind content with `{ "$state": "/fields/<field>" }`. Prop and field formats: `references/props-and-fields.md`.

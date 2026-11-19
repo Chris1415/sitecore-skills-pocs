@@ -2,7 +2,7 @@
 
 The one place for facts that change between SDK stamps, and for the words the atomic skills use. When another atomic skill disagrees with this page, this page wins and the other skill has a bug.
 
-**Last checked: 2026-11-17** on a SitecoreAI test environment with an App Router head app.
+**Last checked: 2026-11-19** on a SitecoreAI test environment with an App Router head app, and against the Sitecore docs published that day.
 
 ## The SDK
 
@@ -49,7 +49,27 @@ Sitecore does not document these. They worked on one test environment and can ch
 | U3 | `updateItem` on the rendering's `ComponentRef` field | Authoring GraphQL (documented API, undocumented use) | Changing the layout of an activated component (`design-library-atomic-lifecycle`) | Build a new component and swap it on every page |
 | U4 | `deleteItem` on the items activation creates, in order | Authoring GraphQL (documented API, undocumented use) | Removing an activated component (`design-library-atomic-lifecycle`) | A developer deletes them by hand |
 
-The rest of the build path is documented: the Components API drafts, activation and categories, the Agent API, the Sites API and the Publishing API.
+What the Sitecore docs of 2026-11-19 say about them:
+- **U1, U2:** nothing. The docs say only that visualization data sources "are stored in a dedicated folder in the backend", and name no store URL.
+- **U3:** half. How the rendering picks a variant is documented: `ComponentRef` holds `|`-separated document paths, the last path segment is the variant name, and the `fieldNames` parameter selects one, falling back to `default`. Writing `ComponentRef` yourself is not. Measured on this stamp: the SDK reads lower-case `fieldNames` while Sitecore delivers `FieldNames`, so a second variant may never be selected (`content-sdk-app-router-atoms`, API surface).
+- **U4:** confirmed as a gap: "activated variants cannot be removed from Design Studio. To delete an activated component, contact a developer for assistance."
+
+The rest of the build path is documented: the Components API ([public reference](https://api-docs.sitecore.com/sai/components-api): drafts, activation, categories, `PATCH /components/{id}`, component and variant metadata), the Agent API, the Sites API and the Publishing API. Its `DELETE` exists for drafts only.
+
+## What the Sitecore docs say (2026-11-19)
+
+Atoms and themes were announced on 2026-11-19 ("Meet atoms and themes" in the SitecoreAI changelog) as **Early Access**, "intended for testing in non-production environments", installed with `npx create-content-sdk-app@beta.atoms`. The facts below are from those pages; anything measured is marked.
+
+- **Prerequisites:** a SitecoreAI environment "with Sitecore Stream enabled"; Design Studio needs Content SDK 1.1.0 or later; **activation needs Content SDK 2.3** ("If you are using an earlier version, you must save the component and variants instead").
+- **Variants in Design Studio:** "Create variant" on the component tab (AI prompts, up to 5 queued, up to three images of 20 MB or less; Admin or Advanced roles). "Click **Save variant** to save the variant of an active component, or **Activate** to activate the component and its new variant." In the activation dialog, "draft variants that are not activated are automatically deleted": select every variant to keep. The name and the section cannot change after activation.
+- **States:** only Draft and Active; versioning and custom permissions are "planned for future development cycles". "There is currently no defined path for moving themes or components built in Design Studio between environments."
+- **Document runtime:** element fields `on`, `visible`, `repeat` and `watch` sit next to `props`; `$state`, `$item` and `$index` read values; built-in actions `setState`, `pushState`, `removeState` and `validateForm` need no catalog entry. Lists: `lists.md`.
+- **Lock file:** "checks component definitions, not action definitions. An action-only edit doesn't fail `atoms validate`." Metadata validation does not check rendering.
+- **Styling:** `stylingSolution` is `tailwind` or `inline-css` (default `inline-css`). A custom compiler can be set with `setAtomsCssCompiler` from `@sitecore-content-sdk/core` (the docs call their example illustrative). The Pages Router starter has no CSS compiler.
+- **Themes:** site theming is `defineConfig({ theming: { mode: 'site' } })`, with the body class `sc-ds-theme`; the theme stylesheet is served from `{edge}/authoring/api/v1/themes/delivery/{siteName}/web-css?contextID={clientContextId}`. A design schema is imported as DTCG 2025.10 JSON ("Figma and Token Studio exports are not supported"), one per rendering host; saving and publishing a theme are separate actions; in Early Access a theme applies to a whole site. Details: `content-sdk-app-router-atoms`.
+- **Content Kit starters:** Button, Heading, Image, Container, Number, Paragraph (the six this skill builds on).
+- **Content model in Design Studio:** the field picker offers Text (short, long), Rich text, Number (number, integer), Boolean, Date time, Link (general link, droplink, droptree), Media (image, file) and Select (checklist, droplist, multilist, multilist with search, multiroot treelist, treelist). Per the docs, "configuration changes made to active components are automatically saved and instantly reflected", and fields can be added to an existing component's model; not measured for a low-code component. Fields can also be managed through the [Content Types API](https://api-docs.sitecore.com/sai/content-types-api).
+- **"Repeater" in the Sitecore docs** ("Set a repeater for an array") is the older Component builder (FEaaS), not atoms. Atoms use the document's `repeat`.
 
 ## Design Studio
 

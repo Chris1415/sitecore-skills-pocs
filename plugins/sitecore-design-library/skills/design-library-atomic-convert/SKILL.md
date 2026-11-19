@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 3.0.0-beta.atoms, stamp 20261105114751, on SitecoreAI with Design Studio low-code. Builds through design-library-atomic-build."
 metadata:
   author: Christian Hahn
-  version: "0.1.1"
+  version: "0.1.2"
   status: beta
   verified: "2026-11-16: a coded CTA band (eyebrow, headline, rich text body, two links) converted to a low-code component with the same field names, built and activated through the APIs in 14 s, rendered with the same structure at 1280 and 390 px, no overflow, no console errors."
 ---
@@ -32,6 +32,8 @@ Write a mapping table before anything else. One row per authored field and per p
 | `.reveal`, `.magnetic` motion | — | **Lost:** no motion atom |
 | Locale-prefixing link wrapper | — | **Lost:** check links in every language |
 | `showText` / `isEditing` placeholders | — | **Lost:** authors edit in the side panel (L4) |
+
+A list (`fields.Cards.map`, `fields.items.map`) becomes a Stack or Container with `repeat` and `$item` bindings (the reference skill's lists page). Rows from a Multilist keep their data model; child-item rows need the children resolver on the new rendering, or a move to a Multilist. A `{field.value && …}` guard becomes `visible` on the element.
 
 Rules for the mapping:
 - **Keep the field names and types.** The new datasource template then has the same fields, so content moves 1:1 and the code still reads the same way to developers.

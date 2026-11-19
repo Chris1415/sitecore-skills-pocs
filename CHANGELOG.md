@@ -2,22 +2,22 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
-## 0.32.0 — 2026-11-18
+## 0.32.0 — 2026-11-19
 
 ### Added
 
-- `sitecore-design-library` 0.1.0, a new plugin for atoms and Design Library low-code components. Beta, measured on one SitecoreAI test environment.
+- `sitecore-design-library` 0.1.0, a new plugin for atoms and Design Library low-code components. Beta, measured on one SitecoreAI test environment, cross-checked against Sitecore's atoms documentation published on 2026-11-19 (Early Access).
   - `design-library-atomic-overview`: how an atom travels from code to the page, and which skill fits which job.
-  - `design-library-atomic-reference`: the reference atom set with its source and contract, the limits L1–L13, and one facts page (current stamp, lock behaviour, file rules, terms) that the other atomic skills defer to.
+  - `design-library-atomic-reference`: the reference atom set with its source and contract, the limits L1–L13, and one facts page (current stamp, lock behaviour, file rules, terms, what the Sitecore docs say) that the other atomic skills defer to. `references/lists.md`: lists through the document's `repeat`, proven on a tenant over a Multilist; no Repeater atom is needed.
   - `design-library-atomic-validate`: atom principles, wiring, imports, schema, breaking changes and documents; `check-against-contract.mjs` checks documents and Markdown examples without a head app, and a test keeps every atomic skill example passing. `check-atoms.mts --catalog` writes a read-only overview of every atom, which Design Studio does not offer.
   - `design-library-atomic-review`, `-migrate`, `-convert`: judge an atom set, move custom atoms and their documents to the reference, convert one coded component.
   - `design-library-atomic-build`, `-lifecycle`, `-troubleshooting`: build through the APIs, change or remove an activated component (undocumented workarounds, marked so), fix what misbehaves.
 
 ### Changed
 
-- `content-sdk-app-router-atom-create` 0.2.1: checks the reference set first; the worked example is the deployed reference Text atom (tokens, not palette colours); names the `cn` helper and tokens a new atom needs.
-- `content-sdk-app-router-atoms` 0.5.1: measured on the current stamp; inline editing measured (none); one `src/atoms/index.*` rule stated once; `references/retrofit.md` adds atoms to an app that was not scaffolded on `beta.atoms` (followed end to end by an agent with only the skills, no scaffold copy).
-- `content-sdk-atomic-design-assessment` 0.4.0: analyse, then build after approval; `--plan` writes an atom plan with limit ids and an adopt/build/wait backlog; a plain `<Text>` maps to the Text atom. The scanner now sees lists read into a variable, integrated-GraphQL and reference fields, fixed value lists, computed SVG and content kept in code; it reads only the imported part of a shared helper and counts an editing branch as a cost. On a real brand app it went from 17 candidates to 4, where a read found 3.
+- `content-sdk-app-router-atom-create` 0.2.2: checks the reference set first; the worked example is the deployed reference Text atom (tokens, not palette colours); names the `cn` helper and tokens a new atom needs. A repeated thing is the document's `repeat`, not an atom; `on` needs an atom that calls `emit`.
+- `content-sdk-app-router-atoms` 0.5.2: measured on the current stamp; inline editing measured (none); one `src/atoms/index.*` rule stated once; `references/retrofit.md` adds atoms to an app that was not scaffolded on `beta.atoms` (followed end to end by an agent with only the skills, no scaffold copy). The element fields `repeat`, `visible`, `on`, `watch` and the built-in actions; the documented theme authoring flow (theme delivery still 404 on the test tenant).
+- `content-sdk-atomic-design-assessment` 0.5.0: analyse, then build after approval; `--plan` writes an atom plan with limit ids and an adopt/build backlog; a plain `<Text>` maps to the Text atom. The scanner sees lists read into a variable, integrated-GraphQL and reference fields, fixed value lists, computed SVG and content kept in code; it reads only the imported part of a shared helper and counts an editing branch as a cost. A plain list over datasource items is a cost, not a blocker, since `repeat` renders it; a list grouped or sorted in code and a `<details>` disclosure stay partial. On a real brand app: 9 candidates of 31 files.
 - `sitecore-skills-guide` 0.1.8: points at the new plugin.
 
 ## 0.31.0 — 2026-11-05

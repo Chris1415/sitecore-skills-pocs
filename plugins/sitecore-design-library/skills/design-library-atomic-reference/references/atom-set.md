@@ -54,7 +54,7 @@ Each entry: the contract (props, `?` = optional), why it is shaped that way, and
 **Accordion item** *(proposed)* — slot `default`; `summary: Text`, `open?`
 - On native `<details>`/`<summary>`, so it is interactive without React state (A1). Test accessibility and the editing canvas before adopting.
 
-**Repeater** *(Sitecore roadmap)* — renders its slot once per child item. The single biggest unlock for list components (limit L1). Do not build a home-made one: plan components so that a Repeater can wrap them later.
+**Repeater** *(not needed)* — lists are the document's `repeat` field on any slot atom (Stack, Container), not an atom: `references/lists.md`. Do not build a home-made Repeater atom.
 
 ## Form
 
