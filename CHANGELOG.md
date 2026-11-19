@@ -2,6 +2,16 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.32.0 — 2026-11-19
+
+### Added
+
+- `sitecore-migration` 0.1.0-pre (prerelease): the `migration-assessment` skill, a read-only assessment of an existing site before a migration. It fingerprints the source by asking, detecting and confirming, maps it to proven, documented and open variations, and reports what migrates and what is manual or services work. It states no hours, cost, effort or size.
+
+### Changed
+
+- `sitecore-skills-guide` 0.1.8: the catalog lists the new plugin.
+
 ## 0.31.0 — 2026-11-05
 
 ### Changed

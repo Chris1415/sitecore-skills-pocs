@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.7",
+          "version": "0.1.8",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -659,6 +659,21 @@
           "license": "Apache-2.0",
           "version": "0.5.2",
           "path": "plugins/sitecore-setup/skills/setup-scaffold"
+        }
+      ]
+    },
+    {
+      "name": "sitecore-migration",
+      "displayName": "Sitecore Migration (prerelease)",
+      "version": "0.1.0-pre",
+      "license": "Apache-2.0",
+      "skills": [
+        {
+          "name": "migration-assessment",
+          "description": "Honest, read-only migration assessment of an existing site: fingerprint the source (ask, detect, confirm), report what has a proven path and what is manual work, no estimates. Use when sizing or scoping a migration. Not the migration itself.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-migration/skills/migration-assessment"
         }
       ]
     }
