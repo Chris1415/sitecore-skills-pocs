@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -402,7 +402,7 @@
     {
       "name": "sitecore-platform",
       "displayName": "Sitecore Platform (SitecoreAI)",
-      "version": "0.22.0",
+      "version": "0.22.1",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -465,7 +465,7 @@
           "name": "sitecoreai-health-check",
           "description": "Read-only health check of a SitecoreAI environment and its sites: tenant binding, Edge routes, broken links, missing templates, logs, delivery, P0-P3 report. Use for 'is this site healthy?'. Not fixes, publishing or writes.",
           "license": "Apache-2.0",
-          "version": "0.2.8",
+          "version": "0.2.9",
           "path": "plugins/sitecore-platform/skills/sitecoreai-health-check"
         },
         {

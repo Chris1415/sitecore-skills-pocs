@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-    "version": "0.32.0"
+    "version": "0.32.1"
   },
   "plugins": [
     {
@@ -47,7 +47,7 @@
     {
       "name": "sitecore-platform",
       "description": "Working on the SitecoreAI platform itself: OAuth auth, Agent, Pages, Publishing and Sites APIs, GraphQL schemas, Edge (admin webhooks, GraphQL capture), Sitecore CLI and serialization, search sources, languages, personalization, site templates, Marketer MCP page composition, brand voice and a read-only health check.",
-      "version": "0.22.0",
+      "version": "0.22.1",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
