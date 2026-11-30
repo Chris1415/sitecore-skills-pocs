@@ -1,7 +1,7 @@
 {
   "name": "sitecore-guide",
   "description": "Start here: which Sitecore plugin and skill fits a task, and how to install, update and call them. Install first, next to any other Sitecore plugin.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Christian Hahn"
   },

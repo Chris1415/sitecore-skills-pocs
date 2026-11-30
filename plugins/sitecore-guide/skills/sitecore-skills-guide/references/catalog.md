@@ -1,6 +1,6 @@
 # Sitecore skills catalog
 
-Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 8 plugins, 85 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
+Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 86 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
 
 ## Sitecore Guide - Start here (`sitecore-guide`)
 
@@ -158,3 +158,13 @@ Install in Claude Code: `/plugin install sitecore-setup@sitecore-skills-pocs`
 | `setup-marketplace-client-side` | Scaffolds a Sitecore Marketplace client-side app: shadcn quickstart, layout flatten, lint fixes, Vitest, store template, Local Network Access headers, optional OAuth proxy for REST calls. Use after setup-scaffold picked client-side. |
 | `setup-marketplace-full-stack` | Scaffolds a Sitecore Marketplace full-stack app with Auth0 PKCE: API routes, SSR, server-side SDK calls for the logged-in user, HTTPS, CSP and env vars. Use after setup-scaffold picked full-stack. Not server-to-server proxies. |
 | `setup-scaffold` | Decision tree for a new Sitecore app: Content SDK head app, Marketplace client-side (optional OAuth proxy) or Marketplace full-stack, SDK-first. Use for any new Content SDK, SitecoreAI or Marketplace project. Never in an existing project. |
+
+## Sitecore Migration (prerelease) (`sitecore-migration`)
+
+Prerelease. Read-only migration assessment of an existing site: fingerprint the source, map it to proven, documented and open variations, report what migrates and what is manual work. No estimates.
+
+Install in Claude Code: `/plugin install sitecore-migration@sitecore-skills-pocs`
+
+| Skill | What it covers and when to use it |
+|---|---|
+| `migration-assessment` | Honest, read-only migration assessment of an existing site: fingerprint the source (ask, detect, confirm), report what has a proven path and what is manual work, no estimates. Use when sizing or scoping a migration. Not the migration itself. |

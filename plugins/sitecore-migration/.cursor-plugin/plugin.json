@@ -1,0 +1,17 @@
+{
+  "name": "sitecore-migration",
+  "description": "Prerelease. Read-only migration assessment of an existing site: fingerprint the source, map it to proven, documented and open variations, and report what migrates and what is manual or services work. No estimates.",
+  "version": "0.1.0-pre",
+  "author": {
+    "name": "Christian Hahn"
+  },
+  "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
+  "repository": "https://github.com/Chris1415/sitecore-skills-pocs",
+  "license": "Apache-2.0",
+  "keywords": [
+    "sitecore",
+    "migration",
+    "assessment",
+    "sitecoreai"
+  ]
+}

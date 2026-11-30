@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-    "version": "0.31.0"
+    "version": "0.32.0"
   },
   "plugins": [
     {
       "name": "sitecore-guide",
       "description": "Start here: which Sitecore plugin and skill fits a task, and how to install, update and call them. Install first, next to any other Sitecore plugin.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -79,6 +79,15 @@
       "license": "Apache-2.0",
       "category": "sitecore",
       "source": "plugins/sitecore-setup"
+    },
+    {
+      "name": "sitecore-migration",
+      "description": "Prerelease. Read-only migration assessment of an existing site: fingerprint the source, map it to proven, documented and open variations, report what migrates and what is manual work. No estimates.",
+      "version": "0.1.0-pre",
+      "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
+      "license": "Apache-2.0",
+      "category": "sitecore",
+      "source": "plugins/sitecore-migration"
     }
   ]
 }
