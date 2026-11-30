@@ -27,7 +27,7 @@ const LICENSES = new Set(['Apache-2.0', 'UNLICENSED']);
 const PREFIX = {
   'sitecore-content-sdk-nextjs-app-router': 'content-sdk-app-router-', 'sitecore-content-sdk-nextjs-pages-router': 'content-sdk-pages-router-',
   'sitecore-content-sdk': 'content-sdk-', 'sitecore-platform': 'sitecoreai-', 'sitecore-marketplace': 'marketplace-sdk-',
-  'sitecore-blok': 'blok-', 'sitecore-setup': 'setup-', 'sitecore-guide': 'sitecore-skills-',
+  'sitecore-blok': 'blok-', 'sitecore-setup': 'setup-', 'sitecore-guide': 'sitecore-skills-', 'sitecore-design-library': 'design-library-',
 };
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const XML_RE = /<[^>]+>/;

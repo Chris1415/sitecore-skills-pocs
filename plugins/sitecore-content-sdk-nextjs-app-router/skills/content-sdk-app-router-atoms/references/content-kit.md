@@ -42,7 +42,7 @@ Every leaf atom has an optional `className` and `slots: []`. No cva variants, no
 5. Delete the scaffold's empty `src/atoms/index.tsx`. Keep exactly one `src/atoms/index.*`. Merge any atoms you already had into `catalog.ts` / `registry.tsx`; never reuse a key with new props while Documents use the old ones.
 6. Add `'src/components/atoms/**'` and `'**/*.schema.ts'` to `componentMap.exclude` in `sitecore.cli.config.ts`.
 7. Keep the scaffold's `Providers.tsx` (`navigate`, `compileCssAction`, `theming`); `@/atoms` and `src/atoms` resolve to the same entry.
-8. `npm run sitecore-tools:atoms:update`, commit `.sitecore/atoms.lock.json`, then `node scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind`.
+8. `npm run sitecore-tools:atoms:update`, commit `.sitecore/atoms.lock.json`, then `node <atoms skill>/scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind`.
 9. Use the Kit's `Container`, or add a governed token Stack when composers should only pick from a scale (`content-sdk-app-router-atom-create`).
 10. Prove it with `next build && next start` and a Document per atom.
 
@@ -52,7 +52,7 @@ Every leaf atom has an optional `className` and `slots: []`. No cva variants, no
 
 1. Read `r/<atom>.component.json` and write each entry of `files[]` to its `target`, relative to the app root. This leaves `package.json` alone; check `dependencies` and `registryDependencies` for anything new. The files import `@/lib/atoms-utils`, so the app needs that file and the `"@/*": ["src/*"]` alias.
 2. Add the import and the entry to `src/atoms/catalog.ts`, the render to `src/atoms/registry.tsx` (Container forwards `children`), and the export to `src/components/atoms/index.ts`.
-3. Run `npm run sitecore-tools:atoms:update`, `node scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind`, `tsc`, then `next build && next start` with a Document using the atom.
+3. Run `npm run sitecore-tools:atoms:update`, `node <atoms skill>/scripts/check-atoms-lock.mjs --app . --fail-on-hash-blind`, `tsc`, then `next build && next start` with a Document using the atom.
 
 ## Container defects (Kit code of 2026-11-05)
 

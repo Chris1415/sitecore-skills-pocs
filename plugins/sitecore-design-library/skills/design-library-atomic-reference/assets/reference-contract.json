@@ -1,0 +1,425 @@
+{
+  "generated": "2026-11-17T10:50:19.685Z",
+  "atoms": {
+    "Button": {
+      "version": "1.2.0",
+      "slots": [],
+      "props": {
+        "link": {
+          "type": "object",
+          "optional": false,
+          "field": "Link"
+        },
+        "variant": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "ghost",
+            "inverse",
+            "outline-inverse",
+            "primary",
+            "secondary"
+          ]
+        },
+        "accessibleName": {
+          "type": "object",
+          "optional": true,
+          "field": "Text"
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        },
+        "placeHolderText": {
+          "type": "string",
+          "optional": true
+        },
+        "ariaLabel": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Heading": {
+      "version": "1.1.0",
+      "slots": [],
+      "props": {
+        "text": {
+          "type": "object",
+          "optional": false,
+          "field": "Text"
+        },
+        "level": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "2xl",
+            "lg",
+            "md",
+            "sm",
+            "xl"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "brand",
+            "default",
+            "inverse",
+            "muted"
+          ]
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Paragraph": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "richText": {
+          "type": "object",
+          "optional": false,
+          "field": "RichText"
+        },
+        "size": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "lg",
+            "md",
+            "sm"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "default",
+            "inverse",
+            "muted"
+          ]
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Image": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "image": {
+          "type": "object",
+          "optional": false,
+          "field": "Image"
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Number": {
+      "version": "1.1.0",
+      "legacy": true,
+      "slots": [],
+      "props": {
+        "value": {
+          "type": "number",
+          "optional": true
+        },
+        "label": {
+          "type": "object",
+          "optional": false,
+          "field": "Text"
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        },
+        "min": {
+          "type": "number",
+          "optional": true
+        },
+        "max": {
+          "type": "number",
+          "optional": true
+        },
+        "decimalsAllowed": {
+          "type": "boolean",
+          "optional": true
+        }
+      }
+    },
+    "Stack": {
+      "version": "1.1.1",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "direction": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "column",
+            "row"
+          ]
+        },
+        "gap": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "lg",
+            "md",
+            "none",
+            "sm",
+            "xl"
+          ]
+        },
+        "align": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "center",
+            "end",
+            "start",
+            "stretch"
+          ]
+        },
+        "justify": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "between",
+            "center",
+            "end",
+            "start"
+          ]
+        },
+        "padding": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "lg",
+            "md",
+            "none",
+            "sm",
+            "xl"
+          ]
+        },
+        "wrap": {
+          "type": "boolean",
+          "optional": true
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Container": {
+      "version": "1.0.0",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "breakpoints": {
+          "type": "array",
+          "optional": true
+        }
+      }
+    },
+    "Icon": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "name": {
+          "type": "enum",
+          "optional": false,
+          "values": [
+            "arrow-left",
+            "arrow-right",
+            "calendar",
+            "check",
+            "clock",
+            "download",
+            "external",
+            "info",
+            "mail",
+            "map-pin",
+            "plus",
+            "star"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "lg",
+            "md",
+            "sm",
+            "xl"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "brand",
+            "default",
+            "inverse",
+            "muted"
+          ]
+        },
+        "label": {
+          "type": "object",
+          "optional": true,
+          "field": "Text"
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Date": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "date": {
+          "type": "object",
+          "optional": false,
+          "field": "Date"
+        },
+        "format": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "full",
+            "long",
+            "medium",
+            "short"
+          ]
+        },
+        "showTime": {
+          "type": "boolean",
+          "optional": true
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "default",
+            "muted"
+          ]
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Link": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "link": {
+          "type": "object",
+          "optional": false,
+          "field": "Link"
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "brand",
+            "default",
+            "inverse",
+            "muted"
+          ]
+        },
+        "underline": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "always",
+            "hover",
+            "none"
+          ]
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    },
+    "Text": {
+      "version": "1.0.0",
+      "slots": [],
+      "props": {
+        "text": {
+          "type": "object",
+          "optional": false,
+          "field": "Text"
+        },
+        "as": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "p",
+            "span",
+            "strong"
+          ]
+        },
+        "size": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "lg",
+            "md",
+            "sm"
+          ]
+        },
+        "tone": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "brand",
+            "default",
+            "inverse",
+            "muted"
+          ]
+        },
+        "transform": {
+          "type": "enum",
+          "optional": true,
+          "values": [
+            "none",
+            "uppercase"
+          ]
+        },
+        "className": {
+          "type": "string",
+          "optional": true
+        }
+      }
+    }
+  }
+}

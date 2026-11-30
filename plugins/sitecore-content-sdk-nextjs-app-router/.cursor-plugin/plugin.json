@@ -1,7 +1,7 @@
 {
   "name": "sitecore-content-sdk-nextjs-app-router",
   "description": "Content SDK skills for Next.js App Router head apps, including Content SDK Atoms (BETA). Install with 'Sitecore Content SDK - Core'.",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "author": {
     "name": "Christian Hahn"
   },
