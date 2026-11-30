@@ -45,7 +45,7 @@ Related: a proxy that sets a cookie on every response makes every server action 
 ## 5. Platform side of the 404
 
 - **LIVE Edge `errorHandling`** is projected once per site in the Site Grouping language, while PREVIEW resolves per request (the usual preview-versus-live divergence). A 404 page that exists only in a non-default language is never returned on LIVE. Fix order (measured): give the 404 page a version in the site language (copy its `__Final Renderings`: the new version came back empty), publish it, **then** republish the site's Settings + Site Grouping items. Within about 2 minutes every language resolved its own version. Republishing without the site-language version changes nothing. The settings republish reported 82 `additionalItemsSent` with children and related off: expect a wider scope than requested.
-- **Template `global-error.tsx`** is `'use client'` and imports the server `Layout`. The build fails (Turbopack: inline `'use cache'` in a Client Component) as soon as any component reachable from `Layout` imports a `'use cache'` helper, for example a footer reading the dictionary. Use a client-safe error layout there.
+- **`global-error.tsx` in older templates** (measured on 2.4.0) was `'use client'` and imported the server `Layout`; current templates render through `src/Layout.client.tsx` instead (checked 2026-11-30). In an app scaffolded from an older template: The build fails (Turbopack: inline `'use cache'` in a Client Component) as soon as any component reachable from `Layout` imports a `'use cache'` helper, for example a footer reading the dictionary. Use a client-safe error layout there.
 
 ## 6. Smaller traps from the same migration
 
