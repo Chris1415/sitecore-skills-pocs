@@ -9,6 +9,27 @@ Marketplace versions. Each plugin and skill also carries its own version.
 - `sitecore-content-sdk-angular` 0.1.0: the 18 official Angular template skills of `@sitecore-content-sdk/angular` 1.x (Angular 21), ported from Sitecore/content-sdk at commit `d354022e` as `content-sdk-angular-*`. Each folds the template docs it links to into its own body. The Angular docs run multisite before bot tracking, the Next.js templates the reverse; the skills state the Angular order as upstream gives it.
 - `sitecore-skills-guide` 0.3.2: names the Angular plugin for an Angular head app.
 
+## 0.31.2 — 2026-11-30
+
+### Changed
+
+Brought in what the official `create-content-sdk-app` template skills and docs say that these skills lacked, each checked against `@sitecore-content-sdk/nextjs` 2.5.1 and the templates on `Sitecore/content-sdk` dev (`d354022e`).
+
+- **llms.txt** in both `sitemap-robots` skills: the route handler (`createLlmsTxtRouteHandler`, Pages Router `LlmsTxtMiddleware`), the rewrite, and that the SDK only serves content managed in SitecoreAI.
+- **Cache Components** in the App Router skills: the cache helpers for page and dictionary reads, `BUILD_VALIDATION_SITE` instead of `[]`, never `use cache` around preview, `force-dynamic` not needed, a recipe for adding a cache helper, `/api/revalidate` kept out of the proxy matcher, the dictionary cache kept off.
+- **App Router routing:** the segment layout with `setCachedPageParams`, no `headers()` in the segment not-found, `global-error` through `Layout.client.tsx`; `sites.json` comes from `generateSites` and gets a default site only when configured.
+- New stop conditions: unsanitized external HTML in `RichText`, client-side fetching of page data, browser-only behaviour unclear, renaming a variant without the Sitecore item; serializable props.
+
+### Fixed
+
+- App Router preview: the plain template reads preview data with `client.getPreviewData(await headers())`; only the Cache Components template passes `searchParams`. The skills said `searchParams` for both.
+- App Router `generateStaticParams`: the plain template returns `[]` when it does not generate paths. The skill said to return a default param.
+- `content-sdk-app-router-cache-components-and-osr`: the `global-error.tsx` build trap applies to older templates only.
+- `content-sdk-debug-layout-probe`: the preview read names both template forms.
+- `content-sdk-upgrade-assistant`: the root `CHANGELOG.md` ends at 2.1.0, but each package keeps a current one.
+- `content-sdk-pages-router-component-scaffold`: one package for the props types.
+- `content-sdk-pages-router-route-configuration`: the template `404.tsx` fetches Sitecore error content only when `generateStaticPaths` is on.
+
 ## 0.31.1 — 2026-11-30
 
 ### Fixed

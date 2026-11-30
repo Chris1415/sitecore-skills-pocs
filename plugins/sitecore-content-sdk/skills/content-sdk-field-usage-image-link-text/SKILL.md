@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.7.3"
+  version: "0.7.4"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-field-usage-image-link-text
@@ -43,6 +43,7 @@ Use SDK field components to render Sitecore fields with proper validation and fa
 - Stop if the field structure (name or type) is unknown; suggest checking the layout/data shape or asking the user.
 - Do not assume field names (e.g. "title") without confirmation when the template might use different names.
 - Do not commit or log raw field values that might contain PII or secrets.
+- Stop before rendering HTML from an untrusted or external source in a `RichText` field, or bypassing the SDK field components for it, without sanitizing it.
 
 ## References
 
