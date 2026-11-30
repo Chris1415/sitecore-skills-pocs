@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.4.0 (content 2.3.0), Next.js 16 App Router, next-intl 4. Measured 2026-10-02 on next 16.3.8 + next-intl 4.14.8. The Pages Router (next-localization, native Next i18n, no LocaleProxy) is out of scope. scripts/check-locale-drift.mjs: Node 18+, no dependencies."
 metadata:
   author: Christian Hahn
-  version: "0.6.3"
+  version: "0.6.5"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-dictionary-and-i18n
@@ -86,6 +86,7 @@ The finding is reported `WAIVED` (exit 0) only while `file` matches `pattern` AN
 - Server component: `const t = await getTranslations(site)`.
 - Client component: `const t = useTranslations(site)` under `<NextIntlClientProvider>`.
 - **Porting trap (starter kits):** `useTranslations()` + `t('KEY') || ''` assumes a flat shape. Against the template it renders the **key** (`KEY`), never `''` [measured]. Either namespace every call or flatten in `request.ts` (`messages = await client.getDictionary(...)`) and change every call site at once.
+- **Cache Components template:** `src/i18n/request.ts` reads the dictionary through `getSitecoreDictionary` (tag `sc:dict:<site>:<locale>`), and the SDK in-process dictionary cache stays off (`dictionary.caching.enabled: false`).
 - Alternative for chrome labels: read `client.getDictionary({site, locale})` once per request through React `cache()` into a typed label map with code defaults. One shipped multilingual app chose this after `getMessages()` inside renderings produced a host-only 500 on every 404 page (2026-09).
 - `setRequestLocale` must run before any next-intl API in the render. Do not fetch the dictionary twice (layout and page).
 

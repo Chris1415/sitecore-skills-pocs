@@ -2,10 +2,10 @@
 name: content-sdk-upgrade-assistant
 description: "Upgrades @sitecore-content-sdk packages by cross-checking release notes, the what's-new matrix and a diff of clean reference apps against this app. Use when moving to a newer SDK version or verifying an upgrade. Not first-time scaffolding."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, Node 18+ with npx and registry access (the script scaffolds reference apps), and a SitecoreAI Edge endpoint with valid Edge context values for the post-upgrade editing/preview check."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), Node 20.9+ (Next.js 16) with npx and registry access (the script scaffolds reference apps), and a SitecoreAI Edge endpoint with valid Edge context values for the post-upgrade editing/preview check."
 metadata:
   author: Sitecore
-  version: "0.6.6"
+  version: "0.6.8"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-upgrade-assistant
@@ -52,7 +52,7 @@ Upgrade `@sitecore-content-sdk/*` packages safely. The procedure is the same for
 ## Hard Rules
 
 - **Never derive the target shape from memory or from the release notes alone.** Run the script; the scaffold is the reference (the CLI is run literally, the reference is never hand-written). If `npx` cannot reach the registry the upgrade is blocked, not estimated.
-- **`CHANGELOG.md` is not the changelog.** It ends at 2.1.0. Citing it as read for any version ≥ 2.2 is a false claim of having read the notes — the per-package GitHub Releases are the record.
+- **The root `CHANGELOG.md` is not the changelog.** It ends at 2.1.0. Each package keeps its own, current one (for example `packages/nextjs/CHANGELOG.md`, at 2.5.1 on 2026-11-30); read that or the GitHub Release. Citing it as read for any version ≥ 2.2 is a false claim of having read the notes — the per-package GitHub Releases are the record.
 - **CLI versions are not SDK versions.** There is no `create-content-sdk-app@2.2.1`; `2.3.0`/`2.3.1`/`2.3.2` all pin `^2.3.0`, `2.4.0` pins `^2.4.0`. The script resolves *from* as the newest stable CLI release whose template pins the app's installed **minor** (falling back to the highest release at or below it) and WARNs when the resolved reference does not pin the app's minor — pass `--from` explicitly then. Read the version from `package-lock.json`, never the `^` range.
 - **Search rides on `nextjs`:** 2.3 adds facet + locale, 2.4 adds suggest + more-like-this. `upgrade-surface.mjs` does not diff the search API; read `packages/search/CHANGELOG.md` (`content-sdk-search`).
 - **`3.0.0-beta.atoms` is a sideways move, not an upgrade:** since the `20261021204512` stamp it is stable 2.4.1 plus atoms (earlier stamps forked pre-2.3 `dev` and lacked the 2.3/2.4 features), without the 2.5.0-canary changes. Moving onto it means exact beta pins on the whole app (`content-sdk-app-router-atoms`).

@@ -1,7 +1,7 @@
 {
   "name": "sitecore-content-sdk-nextjs-pages-router",
   "description": "Content SDK skills for Next.js Pages Router head apps. Install with 'Sitecore Content SDK - Core'.",
-  "version": "0.7.0",
+  "version": "0.7.2",
   "author": {
     "name": "Christian Hahn"
   },

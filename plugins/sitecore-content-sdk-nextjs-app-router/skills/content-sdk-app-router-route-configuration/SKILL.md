@@ -2,10 +2,10 @@
 name: content-sdk-app-router-route-configuration
 description: "Routing and layout in a Content SDK App Router app: the catch-all [site]/[locale]/[[...path]] page, setRequestLocale, placeholders, root layout. Use when changing routes, fixing 404s or the layout. Not the proxy chain."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Sitecore
-  version: "0.4.7"
+  version: "0.4.9"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-route-configuration
@@ -33,7 +33,9 @@ Single catch-all route and layout hierarchy. Site and locale are **in the path**
 - **Locale for next-intl:** Call `setRequestLocale(\`${site}_${locale}\`)` at the **top** of the page so next-intl and `src/i18n/request.ts` see the correct locale. Do not omit when adding new page branches.
 - **Layout hierarchy:** `app/layout.tsx` → `app/[site]/layout.tsx` (Bootstrap with `siteName={site}` and `draftMode()`) → page. Do not put site/locale-specific data fetching in the root layout.
 - Placeholders are rendered by the layout (e.g. Placeholder component); do not change placeholder names or structure without aligning with Sitecore layout definition.
-- **Missing language version = 404, per site and locale** (measured 2026-10-02): `getPage` returns null, there is no default-language fallback. A locale segment mid-path (`/Coverage/de-DE/x`) makes `Coverage` the `[locale]`, the not-found page asks Edge for `errorHandling(language:"Coverage")`, gets null and throws a **500**. Language model: `content-sdk-app-router-dictionary-and-i18n`.
+- **Missing language version = 404, per site and locale** (measured 2026-10-02): `getPage` returns null, there is no default-language fallback. A locale segment mid-path (`/Products/de-DE/x`) makes `Products` the `[locale]`, the not-found page asks Edge for `errorHandling(language:"Products")`, gets null and throws a **500**. Language model: `content-sdk-app-router-dictionary-and-i18n`.
+- **Segment layout:** `src/app/[site]/[locale]/[[...path]]/layout.tsx` calls `setCachedPageParams({ locale, site })` (from `@sitecore-content-sdk/nextjs`), so the segment `not-found.tsx` knows site and locale without request APIs. Do not call `headers()` in the segment not-found: it opts the route out of static rendering.
+- **Root not-found and global error:** `src/app/not-found.tsx` falls back to the configured default site and language; `src/app/global-error.tsx` is a Client Component that renders through `src/Layout.client.tsx` (client map only). Never import the server `src/Layout.tsx` there.
 - **Not-found:** `src/app/[site]/[locale]/[[...path]]/not-found.tsx`. For Sitecore-driven 404 use `getCachedPageParams()` from `@sitecore-content-sdk/nextjs` for site/locale, then `client.getErrorPage(ErrorPage.NotFound, { site, locale })`.
 
 ## Stop Conditions

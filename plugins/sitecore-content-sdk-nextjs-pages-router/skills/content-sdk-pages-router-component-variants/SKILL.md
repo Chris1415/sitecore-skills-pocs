@@ -2,10 +2,10 @@
 name: content-sdk-pages-router-component-variants
 description: "Implements component variants: different renderings or data-driven variants of the same component type. Pages Router: register in .sitecore/component-map.ts; getComponentData resolves props. Use when one component has multiple presentations."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.2"
+  version: "0.6.4"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-component-variants
@@ -66,6 +66,7 @@ Resolution: `FieldNames: "Card"` → `component.Card`; empty / missing / `"Defau
 - Stop if the variant model (one registration vs many) is unclear; ask or follow the app's existing pattern.
 - Do not add new component map entries without ensuring layout and editing can provide the corresponding data.
 - Do not assume variant field names (e.g. "variant," "style") without checking the layout definition.
+- Stop before renaming a variant export: the name must match the Headless Variant item in Sitecore, so the rename needs the Sitecore change too.
 
 ## References
 

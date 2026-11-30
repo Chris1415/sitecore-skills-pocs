@@ -18,20 +18,20 @@ Source: `@sitecore-content-sdk/nextjs/dist/esm/proxy/locale-proxy.js` (2.4.0).
 |---|---|---|
 | `/` | 200 | en |
 | `/de-DE` | 200 | de-DE, `<html lang="de-DE">` with the locale root layout |
-| `/de-DE/Coverage` | 200 | de-DE |
+| `/de-DE/Products` | 200 | de-DE |
 | `/de-de/` | 308 → `/de-de` | trailing-slash redirect |
-| `/de-de/Coverage` | 404 | not matched (case) → rewritten under en |
+| `/de-de/Products` | 404 | not matched (case) → rewritten under en |
 | `/fr/about` | 404 | unlisted → `/en/fr/about` |
-| `/Coverage/de-DE/x` | **500** | see below |
+| `/Products/de-DE/x` | **500** | see below |
 | `/Help/en/About` | **500** | same mechanism with the default locale |
 | `/file.txt` | 404 | dot-skip, root not-found |
 | `/de-DE/NoSuchPage` | 404 | normal |
-| `/de-DE/Coverage/Life` (no de-DE version) | 404 | missing version |
-| `/en/Coverage` | 200 | duplicate of `/Coverage` |
+| `/de-DE/Products/Details` (no de-DE version) | 404 | missing version |
+| `/en/Products` | 200 | duplicate of `/Products` |
 
 ## Why mid-path locales are a 500
 
-`/Coverage/de-DE/x` matches `/de-DE/`, so LocaleProxy does not rewrite. Multisite produces `/<site>/Coverage/de-DE/x`, so `[locale]=Coverage`, `path=['de-DE','x']`. `getPage` → null → `notFound()` → `[[...path]]/not-found.tsx` → `client.getErrorPage(NotFound, {site, locale:'Coverage'})` → Edge `siteInfo.errorHandling(language:"Coverage")` = `null` (a valid language returns an object with empty paths) → the error-pages service dereferences `errorHandling.notFoundPage` → `TypeError` → HTTP 500.
+`/Products/de-DE/x` matches `/de-DE/`, so LocaleProxy does not rewrite. Multisite produces `/<site>/Products/de-DE/x`, so `[locale]=Products`, `path=['de-DE','x']`. `getPage` → null → `notFound()` → `[[...path]]/not-found.tsx` → `client.getErrorPage(NotFound, {site, locale:'Products'})` → Edge `siteInfo.errorHandling(language:"Products")` = `null` (a valid language returns an object with empty paths) → the error-pages service dereferences `errorHandling.notFoundPage` → `TypeError` → HTTP 500.
 
 Mitigation: in the not-found page, use the default locale when `locale` is not in `routing.locales`; or check `hasLocale(routing.locales, locale)` at the top of the page and serve the default-locale 404 early.
 

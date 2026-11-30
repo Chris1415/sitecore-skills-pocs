@@ -4,7 +4,7 @@ description: "Start here for Sitecore skills: which plugin and skill fit a task 
 license: Apache-2.0
 metadata:
   author: Christian Hahn
-  version: "0.1.7"
+  version: "0.1.10"
 ---
 
 # Sitecore skills: start here
@@ -22,11 +22,12 @@ Look at the project before answering: `package.json`, the folder layout, and any
 | A new Sitecore project (nothing scaffolded yet) | empty folder, or the user says "new" | `sitecore-setup`, then the plugin for what gets scaffolded |
 | A Content SDK head app on the Next.js **App Router** | `src/app/` exists, `@sitecore-content-sdk/nextjs` in `package.json` | `sitecore-content-sdk-nextjs-app-router` + `sitecore-content-sdk` |
 | A Content SDK head app on the Next.js **Pages Router** | `src/pages/`, no `src/app/` | `sitecore-content-sdk-nextjs-pages-router` + `sitecore-content-sdk` |
+| A Content SDK head app on **Angular** | `angular.json`, `@sitecore-content-sdk/angular` in `package.json` | `sitecore-content-sdk-angular` + `sitecore-content-sdk` |
 | Work on the SitecoreAI platform itself (APIs, CLI, serialization, publishing, Edge, languages, site templates) | Sitecore CLI, `sitecore.json`, REST/GraphQL calls to the tenant | `sitecore-platform` |
 | A Marketplace app (extension inside SitecoreAI) | `@sitecore-marketplace-sdk/*` | `sitecore-marketplace` (+ `sitecore-blok` for the UI) |
 | UI built with the Blok design system | `@sitecore/blok` or Blok components | `sitecore-blok` |
 
-- **Never install both router plugins.** They cover the same topics for different routers, and the wrong one gives wrong code.
+- **Never install two head-app plugins (App Router, Pages Router, Angular).** They cover the same topics for different frameworks, and the wrong one gives wrong code.
 - **Install only what the project needs.** Every installed skill costs listing space, and in a large install the skills listed last lose their descriptions (they can still be called by name).
 
 ## 2. Install, update and call a skill

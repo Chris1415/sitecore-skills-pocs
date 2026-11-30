@@ -2,10 +2,10 @@
 name: content-sdk-site-setup-and-env
 description: "Site and environment configuration for a Content SDK app: sitecore.config.ts, environment variables, default site and language, personalize and analytics settings. Use when configuring the app or env vars. Not proxy or tracking code."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Sitecore
-  version: "0.6.3"
+  version: "0.6.5"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-site-setup-and-env
@@ -35,6 +35,8 @@ Central config in sitecore.config.ts; all secrets and environment-specific value
 - Never commit `.env` or `.env.local`; they are gitignored. Example files are the source of truth for which vars exist.
 - `defaultLanguage` resolves config → `NEXT_PUBLIC_DEFAULT_LANGUAGE` → `en`.
 - Locale/i18n wiring is router-specific and out of scope here: App Router uses next-intl (`src/i18n/routing.ts` + `request.ts`) and `[site]/[locale]` route segments; Pages Router uses the `i18n` block (`locales`, `defaultLocale`) in `next.config.js` with per-request `context.locale`. For that, use `content-sdk-app-router-dictionary-and-i18n` or `content-sdk-pages-router-dictionary-and-i18n` (and the matching route-configuration skill).
+
+- **App Router with Cache Components:** keep the SDK in-process dictionary cache disabled (`dictionary: { caching: { enabled: false } }`), because it outlives the cache tags (`content-sdk-app-router-cache-components-and-osr`). `SITECORE_REVALIDATE_SECRET` is documented in the `.env.*.example` files.
 
 ## Personalization and analytics settings
 

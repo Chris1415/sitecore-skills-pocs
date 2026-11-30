@@ -1,11 +1,11 @@
 ---
 name: content-sdk-app-router-sitemap-robots
-description: "Sitemap and robots.txt in a Content SDK App Router app: route handlers, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled."
+description: "Sitemap, robots.txt and llms.txt in a Content SDK App Router app: route handlers, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.5"
+  version: "0.6.7"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-sitemap-robots
@@ -14,11 +14,11 @@ metadata:
 
 # Content SDK Sitemap and Robots (App Router)
 
-Sitemap and robots.txt are served via **route handlers** and rewrites. Use the SDK route handler helpers and sites from .sitecore/sites.json.
+Sitemap, robots.txt and llms.txt are served via **route handlers** and rewrites. Use the SDK route handler helpers and sites from .sitecore/sites.json.
 
 ## When to use
 
-- User asks to add or change sitemap or robots.txt.
+- User asks to add or change sitemap, robots.txt or llms.txt.
 - Task involves SEO, sitemap.xml, or robots route.
 - User mentions "sitemap," "robots," "SEO," or "rewrites."
 
@@ -43,9 +43,9 @@ query RobotsQuery($siteName: String!) {
 Two consequences worth internalising:
 
 - **The SDK's `if (!robotsContent)` branch is unreachable in practice.** It exists to return a 404 when Edge yields nothing, but Edge never yields nothing — it always composes a document. The field is the only control surface, so "we didn't configure it" and "we blocked all crawlers" are the same state.
-- **A publish IS required — and the reasoning that said otherwise is the trap worth learning.** This bullet previously claimed no publish was needed, on the evidence that preview and live returned byte-identical `siteInfo.robots` across six sites. The observation was correct; the inference was not. They were identical because **every one of those sites had an empty field, so both contexts were serving the same composed default**. Identical-when-broken tells you nothing about identical-when-fixed. Re-measured 2026-08-14 immediately after writing the field: preview returned `Allow: /` while live still returned `Disallow: /`. The write lands on master, preview Edge follows within seconds, and **live Edge does not move until the Settings item is published**. This field *is* subject to the usual preview/live divergence.
+- **A publish is required.** Preview and live return the same `siteInfo.robots` only while the field is empty, because both serve the same composed default; that equality says nothing about an authored value. Measured 2026-08-14 right after writing the field: preview returned `Allow: /` while live still returned `Disallow: /`. The write lands on master, preview Edge follows within seconds, and **live Edge does not change until the Settings item is published**. This field is subject to the usual preview/live divergence.
 
-  So **verify against the live Edge context, never preview** — a preview-side check will pass while the public site stays blocked. That is not hypothetical: a fix committed on this evidence read as done for a full day while the live site remained excluded from search.
+  So **verify against the live Edge context, never preview**: a preview-side check passes while the public site stays blocked.
 
 The default you almost always want:
 
@@ -60,9 +60,10 @@ Allow: /
 
 ## Hard Rules
 
-- **Sitemap:** `src/app/api/sitemap/route.ts` — use `createSitemapRouteHandler({ client, sites })`. Export `{ GET }`. Use `sites` from `.sitecore/sites.json`. Set `export const dynamic = 'force-dynamic'` if the handler relies on request.
+- **Sitemap:** `src/app/api/sitemap/route.ts` — use `createSitemapRouteHandler({ client, sites })`. Export `{ GET }`. Use `sites` from `.sitecore/sites.json`. Set `export const dynamic = 'force-dynamic'` if the handler relies on request (plain template; not needed with `cacheComponents`).
+- **llms.txt:** `src/app/api/llms-txt/route.ts` — use `createLlmsTxtRouteHandler({ client, sites })` from `@sitecore-content-sdk/nextjs/route-handler`, with a rewrite from `/llms.txt`; the plain template sets `export const dynamic = 'force-dynamic'` because it reads request headers. The content is managed in SitecoreAI; the SDK only serves it (no authoring UI, no generation).
 - **Robots:** `src/app/api/robots/route.ts` — use `createRobotsRouteHandler({ client, sites })`. Same pattern.
-- **Rewrites:** In `next.config.ts`, add rewrites for `/sitemap*.xml` and `/robots.txt` to these route handlers. Use `locale: false` so they are not localized.
+- **Rewrites:** In `next.config.ts`, add rewrites for `/sitemap*.xml`, `/robots.txt` and `/llms.txt` to these route handlers. Use `locale: false` so they are not localized.
 - Use the same SitecoreClient instance as the rest of the app; do not create a dedicated client for sitemap/robots.
 - Avoid hardcoding the site list; use .sitecore/sites.json.
 - **Sitemaps are resolved by host only** (no locale in the cache key). A single-language sitemap carries no `xhtml:link` although `xmlns:xhtml` is declared, and `<loc>` uses the **CM host** when the site has no target hostname (measured 2026-10-02). hreflang in the sitemap depends on the site's alternate-links setting (open). Multi-language SEO: `content-sdk-app-router-dictionary-and-i18n`.

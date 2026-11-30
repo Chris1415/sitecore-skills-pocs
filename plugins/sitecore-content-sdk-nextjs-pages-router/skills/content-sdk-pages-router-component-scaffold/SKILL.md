@@ -2,10 +2,10 @@
 name: content-sdk-pages-router-component-scaffold
 description: "Creates a new Sitecore component in a Content SDK Pages Router app: file layout, props interface, src/components/ placement, generated component map. Use when adding or scaffolding a component. Not App Router."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.3"
+  version: "0.6.5"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-component-scaffold
@@ -70,7 +70,7 @@ Props are resolved by `getComponentData(page.layout, context, components)` in th
 ## Hard Rules
 
 - Place components under `src/components/`. Use existing folder conventions.
-- Define a props interface with the component's fields (e.g. `fields: { title: Field; ... }`) and any params. Use types from `@sitecore-content-sdk/react` or the app's types.
+- Define a props interface with the component's fields (e.g. `fields: { title: Field; ... }`) and any params. Use types from `@sitecore-content-sdk/nextjs` (as in the example above) or the app's types.
 - Export a single default component; one component per file unless the app pattern differs.
 - Prefer `npm run sitecore-tools:generate-map` over hand-editing the map; register manually only when the generator cannot handle the change, and expect the next `dev`/`build` to overwrite it.
 - The component is not done until it **appears in `.sitecore/component-map.ts` after regeneration** (see the `content-sdk-pages-router-component-registration` skill). Pages Router has a single map, used by getComponentData and the editing API routes.
@@ -78,6 +78,7 @@ Props are resolved by `getComponentData(page.layout, context, components)` in th
 ## Stop Conditions
 
 - Do not create components in `.next/`, `node_modules/`, or build output.
+- Stop if it is unclear whether the component needs browser-only behaviour (state, effects, event handlers); ask before choosing.
 
 ## References
 
