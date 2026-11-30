@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.7"
+  version: "0.6.8"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-editing-safe-rendering
@@ -14,7 +14,7 @@ metadata:
 
 # Content SDK Editing-Safe Rendering (App Router)
 
-Ensure components behave correctly in SitecoreAI editing, preview, and design library. This app uses **draftMode()** and **searchParams** for editing data.
+Ensure components behave correctly in SitecoreAI editing, preview, and design library. This app uses **draftMode()** for editing data: the plain template reads it from the request headers, the Cache Components template from **searchParams**.
 
 ## When to use
 
@@ -26,11 +26,11 @@ Ensure components behave correctly in SitecoreAI editing, preview, and design li
 
 ## How to perform
 
-- In the page or layout: call `draftMode()`; when enabled, read editing params from searchParams, use `isDesignLibraryPreviewData(editingParams)` to choose getDesignLibraryData vs getPreview; otherwise use getPage. Editing routes: config route uses `createEditingConfigRouteHandler`, render route uses `createEditingRenderRouteHandlers`; set `dynamic = 'force-dynamic'` on both.
+- In the page or layout: call `draftMode()`; when enabled, get the preview data (plain template: `client.getPreviewData(await headers())`; Cache Components: `await searchParams`), use `isDesignLibraryPreviewData(...)` to choose getDesignLibraryData vs getPreview; otherwise use getPage. Editing routes: config route uses `createEditingConfigRouteHandler`, render route uses `createEditingRenderRouteHandlers`; set `dynamic = 'force-dynamic'` on both in the plain template; with `cacheComponents` the segment config is not needed.
 
 ## Hard Rules
 
-- Use `draftMode()` in Server Components (e.g. in the page or [site] layout). When `draft.isEnabled`, get editing params from **searchParams** and use `isDesignLibraryPreviewData(editingParams)` to distinguish: if true, use `client.getDesignLibraryData(editingParams)`; otherwise use `client.getPreview(editingParams)`. When not in draft mode, use `getPage(path ?? [], { site, locale })`.
+- Use `draftMode()` in Server Components (e.g. in the page or [site] layout). When `draft.isEnabled`, the plain template calls `client.getPreviewData(await headers())` and passes the result to `isDesignLibraryPreviewData`, `client.getDesignLibraryData` or `client.getPreview`; the Cache Components template passes `await searchParams` to the same calls instead (create-content-sdk-app templates, checked 2026-11-30). Use `isDesignLibraryPreviewData(...)` to distinguish: if true, use `client.getDesignLibraryData(editingParams)`; otherwise use `client.getPreview(editingParams)`. When not in draft mode, use `getPage(path ?? [], { site, locale })`.
 - Do not assume editing/preview context in components that might run in static or non-editing contexts; guard on `draftMode()`.
 - Editing API routes: `src/app/api/editing/config/route.ts` uses `createEditingConfigRouteHandler({ components, clientComponents, metadata })` (import from `.sitecore/component-map`, `.sitecore/component-map.client`, `.sitecore/metadata.json`). `src/app/api/editing/render/route.ts` uses `createEditingRenderRouteHandlers({})`. Set `export const dynamic = 'force-dynamic'` on both. Do not duplicate client creation; config and render routes use the same component maps as the app.
 - Never commit editing secrets; use environment variables and document in .env.example only.
@@ -97,6 +97,7 @@ Image/Link fields already use `{ jsonValue }` (already editable). **When a Shape
 ## Stop Conditions
 
 - Stop and clarify if the issue is preview vs design library vs published; behavior differs.
+- Never wrap preview or design library reads in `'use cache'` (Cache Components): editing must always see the current draft.
 - Do not change proxy or middleware order to "fix" editing; editing is driven by API routes and draft/preview data.
 - Do not recommend disabling secret validation without explicit user request and warning.
 
