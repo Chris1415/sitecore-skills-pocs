@@ -2,10 +2,10 @@
 name: content-sdk-app-router-sitemap-robots
 description: "Sitemap and robots.txt in a Content SDK App Router app: route handlers, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.5"
+  version: "0.6.6"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-sitemap-robots
@@ -43,9 +43,9 @@ query RobotsQuery($siteName: String!) {
 Two consequences worth internalising:
 
 - **The SDK's `if (!robotsContent)` branch is unreachable in practice.** It exists to return a 404 when Edge yields nothing, but Edge never yields nothing — it always composes a document. The field is the only control surface, so "we didn't configure it" and "we blocked all crawlers" are the same state.
-- **A publish IS required — and the reasoning that said otherwise is the trap worth learning.** This bullet previously claimed no publish was needed, on the evidence that preview and live returned byte-identical `siteInfo.robots` across six sites. The observation was correct; the inference was not. They were identical because **every one of those sites had an empty field, so both contexts were serving the same composed default**. Identical-when-broken tells you nothing about identical-when-fixed. Re-measured 2026-08-14 immediately after writing the field: preview returned `Allow: /` while live still returned `Disallow: /`. The write lands on master, preview Edge follows within seconds, and **live Edge does not move until the Settings item is published**. This field *is* subject to the usual preview/live divergence.
+- **A publish is required.** Preview and live return the same `siteInfo.robots` only while the field is empty, because both serve the same composed default; that equality says nothing about an authored value. Measured 2026-08-14 right after writing the field: preview returned `Allow: /` while live still returned `Disallow: /`. The write lands on master, preview Edge follows within seconds, and **live Edge does not change until the Settings item is published**. This field is subject to the usual preview/live divergence.
 
-  So **verify against the live Edge context, never preview** — a preview-side check will pass while the public site stays blocked. That is not hypothetical: a fix committed on this evidence read as done for a full day while the live site remained excluded from search.
+  So **verify against the live Edge context, never preview**: a preview-side check passes while the public site stays blocked.
 
 The default you almost always want:
 

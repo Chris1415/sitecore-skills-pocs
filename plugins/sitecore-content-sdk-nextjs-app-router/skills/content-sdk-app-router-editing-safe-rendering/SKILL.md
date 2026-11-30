@@ -2,10 +2,10 @@
 name: content-sdk-app-router-editing-safe-rendering
 description: "Makes Content SDK App Router components work in SitecoreAI Pages editing, preview and design library: draftMode, editing data, chromes, selectable empty fields. Use when a component breaks or differs in the editor."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.6"
+  version: "0.6.7"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-editing-safe-rendering

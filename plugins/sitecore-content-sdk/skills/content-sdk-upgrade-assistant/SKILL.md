@@ -2,10 +2,10 @@
 name: content-sdk-upgrade-assistant
 description: "Upgrades @sitecore-content-sdk packages by cross-checking release notes, the what's-new matrix and a diff of clean reference apps against this app. Use when moving to a newer SDK version or verifying an upgrade. Not first-time scaffolding."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, Node 18+ with npx and registry access (the script scaffolds reference apps), and a SitecoreAI Edge endpoint with valid Edge context values for the post-upgrade editing/preview check."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), Node 20.9+ (Next.js 16) with npx and registry access (the script scaffolds reference apps), and a SitecoreAI Edge endpoint with valid Edge context values for the post-upgrade editing/preview check."
 metadata:
   author: Sitecore
-  version: "0.6.6"
+  version: "0.6.7"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-upgrade-assistant

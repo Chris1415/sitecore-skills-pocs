@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.31.0",
+  "version": "0.31.1",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.7",
+          "version": "0.1.8",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -21,7 +21,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "displayName": "Sitecore Content SDK - Next.js App Router",
-      "version": "0.13.0",
+      "version": "0.13.1",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -49,56 +49,56 @@
           "name": "content-sdk-app-router-component-data-strategy",
           "description": "How component data flows in a Content SDK App Router app: layout data from getPage, editing data, site and locale from route params, Server vs Client components, BYOC. Use when wiring component props or choosing server vs client.",
           "license": "Apache-2.0",
-          "version": "0.4.6",
+          "version": "0.4.7",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-data-strategy"
         },
         {
           "name": "content-sdk-app-router-component-level-navigation",
           "description": "Navigation via component-level GraphQL in a Content SDK App Router app: server fetches top levels, client lazy-loads deeper ones via a route handler. Use for main, footer or sidebar nav, or when the SXA nav resolver returns empty.",
           "license": "Apache-2.0",
-          "version": "0.2.2",
+          "version": "0.2.3",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-level-navigation"
         },
         {
           "name": "content-sdk-app-router-component-registration",
           "description": "Registers components in the generated Content SDK App Router component maps (.sitecore/component-map*.ts, never hand-edited). Use when adding a component, a placeholder shows the raw name, or the editor cannot find a component.",
           "license": "Apache-2.0",
-          "version": "0.6.6",
+          "version": "0.6.7",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-registration"
         },
         {
           "name": "content-sdk-app-router-component-scaffold",
           "description": "Creates a new Sitecore component in a Content SDK App Router app: file layout, props interface, src/components/ placement, Server vs Client choice. Use when asked to add, create or scaffold a component Sitecore layout renders.",
           "license": "Apache-2.0",
-          "version": "0.6.5",
+          "version": "0.6.6",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-scaffold"
         },
         {
           "name": "content-sdk-app-router-component-variants",
           "description": "Component variants in a Content SDK App Router app — one component type with several presentations, selected by rendering variant or data. Use when the user asks for variants, versions, variations or multiple renderings of one component.",
           "license": "Apache-2.0",
-          "version": "0.7.1",
+          "version": "0.7.2",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-variants"
         },
         {
           "name": "content-sdk-app-router-dictionary-and-i18n",
           "description": "Languages in a Content SDK App Router app: routing.ts locales, LocaleProxy, next-intl messages, dictionary keys, hreflang, per-locale links. Use when adding a locale or translations in the head app. Not CM languages.",
           "license": "Apache-2.0",
-          "version": "0.6.3",
+          "version": "0.6.4",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-dictionary-and-i18n"
         },
         {
           "name": "content-sdk-app-router-editing-safe-rendering",
           "description": "Makes Content SDK App Router components work in SitecoreAI Pages editing, preview and design library: draftMode, editing data, chromes, selectable empty fields. Use when a component breaks or differs in the editor.",
           "license": "Apache-2.0",
-          "version": "0.6.6",
+          "version": "0.6.7",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-editing-safe-rendering"
         },
         {
           "name": "content-sdk-app-router-graphql-data-fetching",
           "description": "Fetches page, layout and dictionary data through the Sitecore client in a Content SDK App Router app: getPage, getDictionary, getErrorPage, static params, preview data. Use when fetching page data or the Layout Service.",
           "license": "Apache-2.0",
-          "version": "0.4.5",
+          "version": "0.4.6",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-graphql-data-fetching"
         },
         {
@@ -112,7 +112,7 @@
           "name": "content-sdk-app-router-route-configuration",
           "description": "Routing and layout in a Content SDK App Router app: the catch-all [site]/[locale]/[[...path]] page, setRequestLocale, placeholders, root layout. Use when changing routes, fixing 404s or the layout. Not the proxy chain.",
           "license": "Apache-2.0",
-          "version": "0.4.7",
+          "version": "0.4.8",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-route-configuration"
         },
         {
@@ -126,7 +126,7 @@
           "name": "content-sdk-app-router-sitemap-robots",
           "description": "Sitemap and robots.txt in a Content SDK App Router app: route handlers, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled.",
           "license": "Apache-2.0",
-          "version": "0.6.5",
+          "version": "0.6.6",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-sitemap-robots"
         },
         {
@@ -140,7 +140,7 @@
           "name": "content-sdk-app-router-troubleshoot-editing",
           "description": "Troubleshoots SitecoreAI Pages editing, preview and design library in a Content SDK App Router app: draftMode, preview data, locale, component maps. Use when editing or preview is broken, chromes are missing or data is wrong.",
           "license": "Apache-2.0",
-          "version": "0.4.6",
+          "version": "0.4.7",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-troubleshoot-editing"
         }
       ]
@@ -148,84 +148,84 @@
     {
       "name": "sitecore-content-sdk-nextjs-pages-router",
       "displayName": "Sitecore Content SDK - Next.js Pages Router",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "content-sdk-pages-router-component-data-strategy",
           "description": "Component data in a Content SDK Pages Router app: getComponentData after getPage resolves component props for the layout. Use when wiring component data or BYOC in a Pages Router app. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.4.4",
+          "version": "0.4.5",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-component-data-strategy"
         },
         {
           "name": "content-sdk-pages-router-component-registration",
           "description": "Registers components in the generated .sitecore/component-map.ts of a Content SDK Pages Router app (regenerate, never hand-edit). Use when adding a component or layout or the editor cannot find one. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.6.3",
+          "version": "0.6.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-component-registration"
         },
         {
           "name": "content-sdk-pages-router-component-scaffold",
           "description": "Creates a new Sitecore component in a Content SDK Pages Router app: file layout, props interface, src/components/ placement, generated component map. Use when adding or scaffolding a component. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.6.3",
+          "version": "0.6.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-component-scaffold"
         },
         {
           "name": "content-sdk-pages-router-component-variants",
           "description": "Implements component variants: different renderings or data-driven variants of the same component type. Pages Router: register in .sitecore/component-map.ts; getComponentData resolves props. Use when one component has multiple presentations.",
           "license": "Apache-2.0",
-          "version": "0.6.2",
+          "version": "0.6.3",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-component-variants"
         },
         {
           "name": "content-sdk-pages-router-dictionary-and-i18n",
           "description": "Dictionary and i18n in a Content SDK Pages Router app: next.config i18n locales, context.locale, getDictionary after getPage. Use when adding translated content or changing locale behaviour. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.4.4",
+          "version": "0.4.5",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-dictionary-and-i18n"
         },
         {
           "name": "content-sdk-pages-router-editing-safe-rendering",
           "description": "Makes Content SDK Pages Router components work in SitecoreAI editing and preview: context.preview, previewData, getPreview, design library data. Use when fixing editor or preview behaviour. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.6.4",
+          "version": "0.6.5",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-editing-safe-rendering"
         },
         {
           "name": "content-sdk-pages-router-graphql-data-fetching",
           "description": "Fetches page, dictionary and component data in a Content SDK Pages Router app: getPage, getDictionary, getComponentData, getPagePaths for SSG. Use when fetching page or dictionary content. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.4.4",
+          "version": "0.4.5",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-graphql-data-fetching"
         },
         {
           "name": "content-sdk-pages-router-multisite-management",
-          "description": "Handles multisite: site resolution, .sitecore/sites.json, and proxy in src/proxy.ts. Pages Router proxy order is fixed: MultisiteProxy → RedirectsProxy → PersonalizeProxy. Use when working with multiple sites or hostnames.",
+          "description": "Handles multisite: site resolution, .sitecore/sites.json, and proxy in src/proxy.ts. Pages Router proxy order is fixed: Preview → BotTracking → Multisite → Redirects → Personalize. Use when working with multiple sites or hostnames.",
           "license": "Apache-2.0",
-          "version": "0.4.3",
+          "version": "0.4.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-multisite-management"
         },
         {
           "name": "content-sdk-pages-router-route-configuration",
           "description": "Routing and layout in a Content SDK Pages Router app: catch-all src/pages/[[...path]].tsx, extractPath, locale, data via getStaticProps to Layout. Use when changing routing, placeholders or layout. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.4.4",
+          "version": "0.4.5",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-route-configuration"
         },
         {
           "name": "content-sdk-pages-router-sitemap-robots",
           "description": "Sitemap and robots.txt in a Content SDK Pages Router app: API routes, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled. Not App Router.",
           "license": "Apache-2.0",
-          "version": "0.6.3",
+          "version": "0.6.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-sitemap-robots"
         },
         {
           "name": "content-sdk-pages-router-troubleshoot-editing",
           "description": "Troubleshoots SitecoreAI editing, preview, and design library for Pages Router. Check context.preview, context.previewData, and editing API routes (config, render, feaas/render). Use when editing or preview does not behave as expected.",
           "license": "Apache-2.0",
-          "version": "0.4.3",
+          "version": "0.4.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-troubleshoot-editing"
         }
       ]
@@ -233,7 +233,7 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.20.1",
+      "version": "0.20.2",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -296,7 +296,7 @@
           "name": "content-sdk-field-usage-image-link-text",
           "description": "Renders Sitecore fields with the Content SDK field components (Text, RichText, Image, Link) with guards and fallbacks. Use when rendering a title, body, image or link, or fixing empty or broken images and links.",
           "license": "Apache-2.0",
-          "version": "0.7.2",
+          "version": "0.7.3",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-field-usage-image-link-text"
         },
         {
@@ -359,7 +359,7 @@
           "name": "content-sdk-site-setup-and-env",
           "description": "Site and environment configuration for a Content SDK app: sitecore.config.ts, environment variables, default site and language, personalize and analytics settings. Use when configuring the app or env vars. Not proxy or tracking code.",
           "license": "Apache-2.0",
-          "version": "0.6.3",
+          "version": "0.6.4",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-site-setup-and-env"
         },
         {
@@ -380,7 +380,7 @@
           "name": "content-sdk-upgrade-assistant",
           "description": "Upgrades @sitecore-content-sdk packages by cross-checking release notes, the what's-new matrix and a diff of clean reference apps against this app. Use when moving to a newer SDK version or verifying an upgrade. Not first-time scaffolding.",
           "license": "Apache-2.0",
-          "version": "0.6.6",
+          "version": "0.6.7",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-upgrade-assistant"
         },
         {

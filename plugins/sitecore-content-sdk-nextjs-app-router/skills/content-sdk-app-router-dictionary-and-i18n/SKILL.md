@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.4.0 (content 2.3.0), Next.js 16 App Router, next-intl 4. Measured 2026-10-02 on next 16.3.8 + next-intl 4.14.8. The Pages Router (next-localization, native Next i18n, no LocaleProxy) is out of scope. scripts/check-locale-drift.mjs: Node 18+, no dependencies."
 metadata:
   author: Christian Hahn
-  version: "0.6.3"
+  version: "0.6.4"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-dictionary-and-i18n

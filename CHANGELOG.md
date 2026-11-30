@@ -2,6 +2,16 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.31.1 — 2026-11-30
+
+### Fixed
+
+- Content SDK skills (24 in `sitecore-content-sdk`, `-nextjs-app-router` and `-nextjs-pages-router`): `compatibility` said Next.js 13+. `@sitecore-content-sdk/*` 2.x requires Next.js 16.2+ and React 19.2+ (its peer dependencies), so the skills now say so. `content-sdk-upgrade-assistant` also needs Node 20.9+ for Next.js 16, and `content-sdk-app-router-component-level-navigation` drops the React 18+ claim.
+- `content-sdk-pages-router-multisite-management` and `-route-configuration`: the proxy chain is `PreviewProxy → BotTrackingProxy → MultisiteProxy → RedirectsProxy → PersonalizeProxy`, as in the current `nextjs` template. The skills listed only the last three.
+- `content-sdk-app-router-sitemap-robots` and `-pages-router-sitemap-robots`: the "publish is required" rule is stated directly, keeping the measured preview/live result.
+- `content-sdk-app-router-dictionary-and-i18n` and `-route-configuration`: the examples use a generic page name.
+- `content-sdk-field-usage-image-link-text`: a dated aside is dropped from the `'#'` href rule.
+
 ## 0.31.0 — 2026-11-05
 
 ### Changed

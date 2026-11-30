@@ -74,7 +74,7 @@ This is one person's field notes, turned into skills. Use them as a well-informe
 
 | Area | Versions |
 |---|---|
-| Content SDK | Mostly `@sitecore-content-sdk/nextjs` 2.4.x (2.4.0 and 2.4.1), on Next.js 16. Older skills state 2.x or Next.js 13+ as a floor. Working item-level on-demand revalidation needs the 2.5.0 line |
+| Content SDK | Mostly `@sitecore-content-sdk/nextjs` 2.4.x (2.4.0 and 2.4.1), on Next.js 16. The SDK 2.x requires Next.js 16.2+ and React 19.2+ (its peer dependencies). Working item-level on-demand revalidation needs the 2.5.0 line |
 | Content SDK Atoms (beta) | Exact pins only: `@sitecore-content-sdk/nextjs` `3.0.0-beta.atoms.20260930142740` and `create-content-sdk-app` `2.3.0-beta.atoms.20260930142740`, with Next 16.2+, React 19.2+ and Zod 4 |
 | Sitecore CLI | 4.0+ for serialization roles and excluded fields |
 | GraphQL schemas | Captured 2026-05-05 by introspecting one SitecoreAI tenant |
