@@ -1,6 +1,6 @@
 # Sitecore skills catalog
 
-Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 8 plugins, 85 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
+Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 103 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
 
 ## Sitecore Guide - Start here (`sitecore-guide`)
 
@@ -57,6 +57,33 @@ Install in Claude Code: `/plugin install sitecore-content-sdk-nextjs-pages-route
 | `content-sdk-pages-router-route-configuration` | Routing and layout in a Content SDK Pages Router app: catch-all src/pages/[[...path]].tsx, extractPath, locale, data via getStaticProps to Layout. Use when changing routing, placeholders or layout. Not App Router. |
 | `content-sdk-pages-router-sitemap-robots` | Sitemap and robots.txt in a Content SDK Pages Router app: API routes, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled. Not App Router. |
 | `content-sdk-pages-router-troubleshoot-editing` | Troubleshoots SitecoreAI editing, preview, and design library for Pages Router. Check context.preview, context.previewData, and editing API routes (config, render, feaas/render). Use when editing or preview does not behave as expected. |
+
+## Sitecore Content SDK - Angular (`sitecore-content-sdk-angular`)
+
+Content SDK skills for Angular head apps (Angular 21, SSR, loaders), ported from the official Angular template skills. Install with 'Sitecore Content SDK - Core'.
+
+Install in Claude Code: `/plugin install sitecore-content-sdk-angular@sitecore-skills-pocs`
+
+| Skill | What it covers and when to use it |
+|---|---|
+| `content-sdk-angular-component-data-strategy` | How a component gets Sitecore data in an Angular Content SDK app: placeholder inputs, route resolve data, SitecoreContextService, no component-level fetch. Use when wiring data or it is missing after navigation. Not Next.js. |
+| `content-sdk-angular-component-registration` | Registers components in .sitecore/component-map.ts and the SITECORE_COMPONENT_MAP token in an Angular Content SDK app. Use when a component shows as missing or the map changes. Not Next.js. |
+| `content-sdk-angular-component-scaffold` | Creates a standalone Sitecore component under src/app/components/ in an Angular Content SDK app: input() signals, default export, field directives. Use when adding a component. Not Next.js. |
+| `content-sdk-angular-component-variants` | Variants of one component type in an Angular Content SDK app via module exports and rendering.params, then map regeneration. Use for variants or several presentations of one component. Not Next.js. |
+| `content-sdk-angular-dictionary-and-i18n` | Locales in an Angular Content SDK app: URL segments, scLocaleMatcher, angular.locales, getLanguage, dictionary via ngx-translate. Use for locale or translation issues. Not Next.js. |
+| `content-sdk-angular-editing-safe-rendering` | Makes Angular Content SDK components work in Sitecore Pages editing, preview and Design Library: metadata mode, getEditingPreviewData, sc-editing-scripts. Use when editing breaks. Not Next.js. |
+| `content-sdk-angular-field-usage-image-link-text` | Renders Sitecore fields in Angular templates with the structural directives scText, scRichText, scImage, scLink, scRouterLink. Use for title, body, image or link fields. Not Next.js components. |
+| `content-sdk-angular-graphql-data-fetching` | Fetches page, dictionary and preview data in an Angular Content SDK app via getClient() inside loaders, never HttpClient for layout data. Use when fetching Sitecore data. Not Next.js. |
+| `content-sdk-angular-loader-authoring` | Writes Content SDK loaders for Angular in src/content-sdk/loaders/ without Angular DI: LoaderContext helpers, LOADERS registry, /_data. Use when adding or debugging a loader. Not Next.js. |
+| `content-sdk-angular-loader-cache-and-revalidation` | Server-only loader cache (unstorage, stale-while-revalidate) and POST /api/revalidate in an Angular Content SDK app. Use when content is stale after publish or tuning the cache. Not Next.js ISR. |
+| `content-sdk-angular-multisite-management` | Multisite in an Angular Content SDK app: createMultisiteMiddleware in server.ts, resolution order, .sitecore/sites.json, getSiteName in loaders. Use for sites, hosts or site config. Not Next.js proxy. |
+| `content-sdk-angular-personalization-and-analytics` | Personalize middleware, variants in loaders, SITECORE_ANALYTICS events and bot tracking in an Angular Content SDK app. Use when a variant does not show or adding events. Not Next.js. |
+| `content-sdk-angular-route-configuration` | Routing in an Angular Content SDK app: the '**' catch-all behind scLocaleMatcher in app.routes.ts, kept in sync with app.routes.server.ts. Use when changing routes or fixing 404/500 status. Not Next.js. |
+| `content-sdk-angular-site-setup-and-env` | Configuration of an Angular Content SDK app: sitecore.config.ts defineConfig, CSDK_PUBLIC_ browser vs server env, generated environment files. Use when configuring or adding env vars. Not Next.js. |
+| `content-sdk-angular-sitemap-robots` | Sitemap, robots.txt and llms.txt Express middleware in src/server.ts of an Angular Content SDK app, sites from .sitecore/sites.json. Use when configuring SEO files. Not Next.js route handlers. |
+| `content-sdk-angular-ssr-express-middleware` | The Express middleware chain in src/server.ts of an Angular Content SDK app: fixed order, shared loader cache, server-only bundle boundary. Use when adding or reordering middleware. Not Next.js proxy. |
+| `content-sdk-angular-troubleshoot-editing` | Debugs Sitecore Pages editing, preview and Design Library in an Angular Content SDK app: editing middleware order, /api/editing/config, preview payload, map keys. Use when editing breaks. Not Next.js. |
+| `content-sdk-angular-upgrade-assistant` | Upgrades @sitecore-content-sdk/angular, the CLI and Angular packages: changelog first, ng update, regenerate artifacts, SSR smoke test. Use when bumping versions. Not first-time setup, not Next.js. |
 
 ## Sitecore Content SDK - Core (`sitecore-content-sdk`)
 

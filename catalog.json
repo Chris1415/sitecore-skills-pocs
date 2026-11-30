@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.31.1",
+  "version": "0.32.0",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.8",
+          "version": "0.1.9",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -227,6 +227,140 @@
           "license": "Apache-2.0",
           "version": "0.4.4",
           "path": "plugins/sitecore-content-sdk-nextjs-pages-router/skills/content-sdk-pages-router-troubleshoot-editing"
+        }
+      ]
+    },
+    {
+      "name": "sitecore-content-sdk-angular",
+      "displayName": "Sitecore Content SDK - Angular",
+      "version": "0.1.0",
+      "license": "Apache-2.0",
+      "skills": [
+        {
+          "name": "content-sdk-angular-component-data-strategy",
+          "description": "How a component gets Sitecore data in an Angular Content SDK app: placeholder inputs, route resolve data, SitecoreContextService, no component-level fetch. Use when wiring data or it is missing after navigation. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-component-data-strategy"
+        },
+        {
+          "name": "content-sdk-angular-component-registration",
+          "description": "Registers components in .sitecore/component-map.ts and the SITECORE_COMPONENT_MAP token in an Angular Content SDK app. Use when a component shows as missing or the map changes. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-component-registration"
+        },
+        {
+          "name": "content-sdk-angular-component-scaffold",
+          "description": "Creates a standalone Sitecore component under src/app/components/ in an Angular Content SDK app: input() signals, default export, field directives. Use when adding a component. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-component-scaffold"
+        },
+        {
+          "name": "content-sdk-angular-component-variants",
+          "description": "Variants of one component type in an Angular Content SDK app via module exports and rendering.params, then map regeneration. Use for variants or several presentations of one component. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-component-variants"
+        },
+        {
+          "name": "content-sdk-angular-dictionary-and-i18n",
+          "description": "Locales in an Angular Content SDK app: URL segments, scLocaleMatcher, angular.locales, getLanguage, dictionary via ngx-translate. Use for locale or translation issues. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-dictionary-and-i18n"
+        },
+        {
+          "name": "content-sdk-angular-editing-safe-rendering",
+          "description": "Makes Angular Content SDK components work in Sitecore Pages editing, preview and Design Library: metadata mode, getEditingPreviewData, sc-editing-scripts. Use when editing breaks. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-editing-safe-rendering"
+        },
+        {
+          "name": "content-sdk-angular-field-usage-image-link-text",
+          "description": "Renders Sitecore fields in Angular templates with the structural directives scText, scRichText, scImage, scLink, scRouterLink. Use for title, body, image or link fields. Not Next.js components.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-field-usage-image-link-text"
+        },
+        {
+          "name": "content-sdk-angular-graphql-data-fetching",
+          "description": "Fetches page, dictionary and preview data in an Angular Content SDK app via getClient() inside loaders, never HttpClient for layout data. Use when fetching Sitecore data. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-graphql-data-fetching"
+        },
+        {
+          "name": "content-sdk-angular-loader-authoring",
+          "description": "Writes Content SDK loaders for Angular in src/content-sdk/loaders/ without Angular DI: LoaderContext helpers, LOADERS registry, /_data. Use when adding or debugging a loader. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-loader-authoring"
+        },
+        {
+          "name": "content-sdk-angular-loader-cache-and-revalidation",
+          "description": "Server-only loader cache (unstorage, stale-while-revalidate) and POST /api/revalidate in an Angular Content SDK app. Use when content is stale after publish or tuning the cache. Not Next.js ISR.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-loader-cache-and-revalidation"
+        },
+        {
+          "name": "content-sdk-angular-multisite-management",
+          "description": "Multisite in an Angular Content SDK app: createMultisiteMiddleware in server.ts, resolution order, .sitecore/sites.json, getSiteName in loaders. Use for sites, hosts or site config. Not Next.js proxy.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-multisite-management"
+        },
+        {
+          "name": "content-sdk-angular-personalization-and-analytics",
+          "description": "Personalize middleware, variants in loaders, SITECORE_ANALYTICS events and bot tracking in an Angular Content SDK app. Use when a variant does not show or adding events. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-personalization-and-analytics"
+        },
+        {
+          "name": "content-sdk-angular-route-configuration",
+          "description": "Routing in an Angular Content SDK app: the '**' catch-all behind scLocaleMatcher in app.routes.ts, kept in sync with app.routes.server.ts. Use when changing routes or fixing 404/500 status. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-route-configuration"
+        },
+        {
+          "name": "content-sdk-angular-site-setup-and-env",
+          "description": "Configuration of an Angular Content SDK app: sitecore.config.ts defineConfig, CSDK_PUBLIC_ browser vs server env, generated environment files. Use when configuring or adding env vars. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-site-setup-and-env"
+        },
+        {
+          "name": "content-sdk-angular-sitemap-robots",
+          "description": "Sitemap, robots.txt and llms.txt Express middleware in src/server.ts of an Angular Content SDK app, sites from .sitecore/sites.json. Use when configuring SEO files. Not Next.js route handlers.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-sitemap-robots"
+        },
+        {
+          "name": "content-sdk-angular-ssr-express-middleware",
+          "description": "The Express middleware chain in src/server.ts of an Angular Content SDK app: fixed order, shared loader cache, server-only bundle boundary. Use when adding or reordering middleware. Not Next.js proxy.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-ssr-express-middleware"
+        },
+        {
+          "name": "content-sdk-angular-troubleshoot-editing",
+          "description": "Debugs Sitecore Pages editing, preview and Design Library in an Angular Content SDK app: editing middleware order, /api/editing/config, preview payload, map keys. Use when editing breaks. Not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-troubleshoot-editing"
+        },
+        {
+          "name": "content-sdk-angular-upgrade-assistant",
+          "description": "Upgrades @sitecore-content-sdk/angular, the CLI and Angular packages: changelog first, ng update, regenerate artifacts, SSR smoke test. Use when bumping versions. Not first-time setup, not Next.js.",
+          "license": "Apache-2.0",
+          "version": "0.1.0",
+          "path": "plugins/sitecore-content-sdk-angular/skills/content-sdk-angular-upgrade-assistant"
         }
       ]
     },

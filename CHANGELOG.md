@@ -2,6 +2,13 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.32.0 — 2026-11-30
+
+### Added
+
+- `sitecore-content-sdk-angular` 0.1.0: the 18 official Angular template skills of `@sitecore-content-sdk/angular` 1.x (Angular 21), ported from Sitecore/content-sdk at commit `d354022e` as `content-sdk-angular-*`. Each folds the template docs it links to into its own body. The Angular docs run multisite before bot tracking, the Next.js templates the reverse; the skills state the Angular order as upstream gives it.
+- `sitecore-skills-guide` 0.3.2: names the Angular plugin for an Angular head app.
+
 ## 0.31.1 — 2026-11-30
 
 ### Fixed

@@ -29,12 +29,13 @@ Skills load on their own when a request matches their description. To force one,
 | `sitecore-setup` | 4 | Scaffolding a new project: the decision tree, then one scaffold per target |
 | `sitecore-content-sdk-nextjs-app-router` | 17 | Content SDK head apps on the Next.js App Router, including Atoms (beta) |
 | `sitecore-content-sdk-nextjs-pages-router` | 11 | Content SDK head apps on the Next.js Pages Router |
+| `sitecore-content-sdk-angular` | 18 | Content SDK head apps on Angular 21 with SSR, ported from the official Angular template skills |
 | `sitecore-content-sdk` | 23 | Router-independent Content SDK work: troubleshooting, component review, layout, lists, personalization, search, consent, upgrades |
 | `sitecore-platform` | 17 | The platform itself: auth, Agent, Pages, Publishing and Sites APIs, GraphQL, Edge, CLI, serialization, languages, site templates, health check |
 | `sitecore-marketplace` | 7 | Marketplace apps: SDK references, lifecycle, extension routes, testing |
 | `sitecore-blok` | 5 | The Blok design system: setup, components, theming, MCP |
 
-That is 85 skills. Install one router plugin, never both. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
+That is 103 skills. Install one head-app plugin (App Router, Pages Router or Angular), never two. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
 
 ## Other agents
 
@@ -88,7 +89,7 @@ This is one person's field notes, turned into skills. Use them as a well-informe
 
 ## Naming and format
 
-Plugins are named `sitecore-<area>`. Skill names carry their product as a prefix (`content-sdk-`, `content-sdk-app-router-`, `content-sdk-pages-router-`, `sitecoreai-`, `marketplace-sdk-`, `blok-`, `setup-`), so they stay readable in tools that show no plugin name. Names are unique across the repository. In Claude Code a skill also shows as `plugin:skill`, for example `sitecore-content-sdk:content-sdk-search`.
+Plugins are named `sitecore-<area>`. Skill names carry their product as a prefix (`content-sdk-`, `content-sdk-app-router-`, `content-sdk-pages-router-`, `content-sdk-angular-`, `sitecoreai-`, `marketplace-sdk-`, `blok-`, `setup-`), so they stay readable in tools that show no plugin name. Names are unique across the repository. In Claude Code a skill also shows as `plugin:skill`, for example `sitecore-content-sdk:content-sdk-search`.
 
 Each skill follows the [Agent Skills specification](https://agentskills.io/specification): a folder with a `SKILL.md` (YAML frontmatter plus Markdown), and optional `references/`, `scripts/` and `assets/` folders loaded on demand.
 
