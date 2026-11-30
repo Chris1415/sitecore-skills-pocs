@@ -27,7 +27,6 @@ const LICENSES = new Set(['Apache-2.0', 'UNLICENSED']);
 const PREFIX = {
   'sitecore-content-sdk-nextjs-app-router': 'content-sdk-app-router-', 'sitecore-content-sdk-nextjs-pages-router': 'content-sdk-pages-router-',
   'sitecore-content-sdk-angular': 'content-sdk-angular-',
-  'sitecore-content-sdk-angular': 'content-sdk-angular-',
   'sitecore-content-sdk': 'content-sdk-', 'sitecore-platform': 'sitecoreai-', 'sitecore-marketplace': 'marketplace-sdk-',
   'sitecore-blok': 'blok-', 'sitecore-setup': 'setup-', 'sitecore-guide': 'sitecore-skills-',
 };
