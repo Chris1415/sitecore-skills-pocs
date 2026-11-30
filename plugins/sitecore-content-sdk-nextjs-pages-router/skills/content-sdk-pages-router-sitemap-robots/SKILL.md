@@ -1,11 +1,11 @@
 ---
 name: content-sdk-pages-router-sitemap-robots
-description: "Sitemap and robots.txt in a Content SDK Pages Router app: API routes, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled. Not App Router."
+description: "Sitemap, robots.txt and llms.txt in a Content SDK Pages Router app: API routes, rewrites, and the trap that an empty RobotsContent field serves 'Disallow: /'. Use when configuring SEO or a live site is not crawled. Not App Router."
 license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Christian Hahn
-  version: "0.6.4"
+  version: "0.6.5"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-sitemap-robots
@@ -14,7 +14,7 @@ metadata:
 
 # Content SDK Sitemap and Robots (Pages Router)
 
-Sitemap and robots.txt are served via **API routes** and rewrites. Use the SDK middleware getHandler pattern and sites from .sitecore/sites.json.
+Sitemap, robots.txt and llms.txt are served via **API routes** and rewrites. Use the SDK middleware getHandler pattern and sites from .sitecore/sites.json.
 
 ## When to use
 
@@ -62,7 +62,8 @@ Allow: /
 
 - **Sitemap:** `src/pages/api/sitemap.ts` — use `new SitemapMiddleware(scClient, sites).getHandler()`. Export the handler. Use `sites` from `.sitecore/sites.json`.
 - **Robots:** `src/pages/api/robots.ts` — use `new RobotsMiddleware(scClient, sites).getHandler()`. Same pattern.
-- **Rewrites:** In `next.config.js`, add rewrites for `/robots.txt` and `/sitemap*.xml` to the corresponding API routes (e.g. `/sitemap.xml` → `/api/sitemap`).
+- **llms.txt:** `src/pages/api/llms-txt.ts` — use `new LlmsTxtMiddleware(scClient, sites).getHandler()` from `@sitecore-content-sdk/nextjs/middleware`, with a rewrite from `/llms.txt`. The content is managed in SitecoreAI; the SDK only serves it (no authoring UI, no generation).
+- **Rewrites:** In `next.config.js`, add rewrites for `/robots.txt`, `/llms.txt` and `/sitemap*.xml` to the corresponding API routes (e.g. `/sitemap.xml` → `/api/sitemap`).
 - Use the same SitecoreClient instance (e.g. from `src/lib/sitecore-client.ts`) as the rest of the app; do not create a dedicated client for sitemap/robots.
 - Avoid hardcoding the site list; use .sitecore/sites.json.
 - **Never ship a static `public/robots.txt`** — it shadows the CMS-managed `RobotsContent` field and removes robots.txt from authoring control.

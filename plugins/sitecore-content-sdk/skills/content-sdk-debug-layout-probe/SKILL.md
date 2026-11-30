@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/nextjs ≥ 2.x and a working SitecoreClient in `src/lib/sitecore-client.ts`. Tested on App Router; the same pattern works for Pages Router with minor route changes."
 metadata:
   author: Christian Hahn
-  version: "0.1.3"
+  version: "0.1.4"
 ---
 
 # Content SDK — Debug Layout Probe
@@ -72,7 +72,7 @@ A thin caption strip above the rendered component showing `componentName · vari
 ## Hard Rules
 
 - **The `layout-debug` route uses `client.getPage()` which hits Edge Delivery.** Author changes need a publish + ~30 s before they appear here. If a parameter change has "no effect," publish first and wait — don't change more things blindly.
-- **For unpublished state, use `client.getPreview(searchParams)` inside `draftMode()`** instead of `getPage`. Add a `?mode=preview` flag to the route if needed. Preview bypasses Edge.
+- **For unpublished state, use `client.getPreview(...)` inside `draftMode()`** (preview data from `client.getPreviewData(await headers())` in the plain App Router template, from `searchParams` with Cache Components) instead of `getPage`. Add a `?mode=preview` flag to the route if needed. Preview bypasses Edge.
 - **Always wrap unknown components in `ResolverProbe` before writing a real implementation.** Discover the payload shape from the live response, not from prose docs.
 - **For new content resolvers, scaffold the dummy first, add to a page, publish, capture the JSON, THEN write the real component.** The reverse loop (assume shape → write component → debug) costs 5× as much time.
 - **Remove or gate `/api/layout-debug` before production deploy.** It leaks the layout payload (incl. internal item IDs). Gate by `process.env.NODE_ENV !== 'production'` or delete before merge.

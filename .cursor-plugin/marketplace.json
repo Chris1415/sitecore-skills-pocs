@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-    "version": "0.31.1"
+    "version": "0.32.0"
   },
   "plugins": [
     {
       "name": "sitecore-guide",
       "description": "Start here: which Sitecore plugin and skill fits a task, and how to install, update and call them. Install first, next to any other Sitecore plugin.",
-      "version": "0.3.1",
+      "version": "0.3.3",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -20,7 +20,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "description": "Content SDK skills for Next.js App Router head apps, including Content SDK Atoms (BETA). Install with 'Sitecore Content SDK - Core'.",
-      "version": "0.13.1",
+      "version": "0.13.2",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -29,7 +29,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-pages-router",
       "description": "Content SDK skills for Next.js Pages Router head apps. Install with 'Sitecore Content SDK - Core'.",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -38,7 +38,7 @@
     {
       "name": "sitecore-content-sdk",
       "description": "Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, upgrades. Install with a router plugin.",
-      "version": "0.20.2",
+      "version": "0.20.3",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -79,6 +79,15 @@
       "license": "Apache-2.0",
       "category": "sitecore",
       "source": "plugins/sitecore-setup"
+    },
+    {
+      "name": "sitecore-content-sdk-angular",
+      "description": "Content SDK skills for Angular head apps (Angular 21, SSR, loaders), ported from the official Angular template skills. Install with 'Sitecore Content SDK - Core'.",
+      "version": "0.1.0",
+      "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
+      "license": "Apache-2.0",
+      "category": "sitecore",
+      "source": "plugins/sitecore-content-sdk-angular"
     }
   ]
 }

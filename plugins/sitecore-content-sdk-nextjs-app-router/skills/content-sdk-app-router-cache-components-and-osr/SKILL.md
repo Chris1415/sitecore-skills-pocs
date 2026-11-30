@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Next.js 16+ App Router with Cache Components ('use cache', cacheTag, revalidateTag) and @sitecore-content-sdk/nextjs >= 2.2.0 (working item-level OSR needs the 2.5.0 line, see Version floor). Node 18+ for scripts/revalidate-controls.mjs. The Pages Router and the plain nextjs-app-router template have no SDK OSR."
 metadata:
   author: Christian Hahn
-  version: "0.5.4"
+  version: "0.5.5"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 407173b8
   upstream_name: content-sdk-cache-components-and-osr
@@ -131,13 +131,15 @@ Treat it as a porting task, not a one-line change. Scaffold a reference app with
 2. `sitecore.config.ts`: `dictionary.caching.enabled = false` (the in-process dictionary cache outlives the tags).
 3. Add `src/lib/cache/get-sitecore-page.ts`, `get-sitecore-dictionary.ts`, `get-sitecore-error-page.ts` from the reference (each: `'use cache'` as the first statement, fetch through the single client, `cacheTag` every applicable tag).
 4. Page and `src/i18n/request.ts` read through the helpers; preview (`draftMode()`) reads stay direct.
-5. `generateStaticParams` returns the build-validation placeholder, **never `[]`** (the opposite of the plain template).
+5. `generateStaticParams` returns the build-validation placeholder, **never `[]`** (the opposite of the plain template): `{ site: BUILD_VALIDATION_SITE, locale, path: [] }` from `src/lib/sitecore-build-validation.ts`. The page and `generateMetadata` skip Edge for it (`isBuildValidationSite`, then `setCachedPageParams` and `notFound()`).
 6. Remove `export const dynamic = 'force-dynamic'` segments; wrap `cookies()` / `headers()` / `draftMode()` consumers in `<Suspense>`.
 7. Port app-specific components the template lacks (for example a partial-design dynamic placeholder).
 8. Add the route (§ 3) and `SITECORE_REVALIDATE_SECRET`; delete any hand-written revalidate route and any per-call fetch tags.
-9. Error pages: take the reference app's `not-found.tsx`, `layout.tsx` and the `setCachedPageParams` calls before every `notFound()` **verbatim**; keep the authored `/404` a normal page with `noindex` (never `notFound()` for it, never a request API in `not-found.tsx`). Two measured upstream gaps: the error render sees **empty** `getCachedPageParams()` (a non-default-locale 404 shows the default language), and the template `global-error.tsx` pulls the server `Layout` into the client graph. Accept or work around them as `references/migration-traps.md` § 1, 2, 4 and 5 describe.
+9. Error pages: take the reference app's `not-found.tsx`, `layout.tsx` and the `setCachedPageParams` calls before every `notFound()` **verbatim**; keep the authored `/404` a normal page with `noindex` (never `notFound()` for it, never a request API in `not-found.tsx`). Two upstream gaps measured on 2.4.0: the error render sees **empty** `getCachedPageParams()` (a non-default-locale 404 shows the default language), and the older templates' `global-error.tsx` pulled the server `Layout` into the client graph (current templates render through `Layout.client.tsx`). Accept or work around them as `references/migration-traps.md` § 1, 2, 4 and 5 describe.
 10. Local e2e on Windows: `experimental.isrFlushToDisk: false`, or a case-variant request half-rewrites a prerendered page on disk (§ 3 there).
 11. Prove the migration on a **Vercel Preview** with `scripts/check-served-html.mjs` before anything reaches production (Verify step 0). Every trap in `references/migration-traps.md` passed build, `next start` and a full local e2e.
+
+Adding a cache helper: [references/cache-helpers.md](references/cache-helpers.md).
 
 ## Hard rules
 
