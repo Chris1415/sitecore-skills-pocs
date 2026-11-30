@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.32.1 — 2026-11-30
+
+### Fixed
+
+- `sitecoreai-health-check` 0.2.9: neutral wording in a `crawl-live-links.mjs` comment.
+
 ## 0.32.0 — 2026-11-30
 
 ### Added
