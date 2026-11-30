@@ -2,10 +2,10 @@
 name: content-sdk-app-router-troubleshoot-editing
 description: "Troubleshoots SitecoreAI Pages editing, preview and design library in a Content SDK App Router app: draftMode, preview data, locale, component maps. Use when editing or preview is broken, chromes are missing or data is wrong."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/* packages, Next.js 13+, and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
+compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Sitecore
-  version: "0.4.6"
+  version: "0.4.7"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-troubleshoot-editing

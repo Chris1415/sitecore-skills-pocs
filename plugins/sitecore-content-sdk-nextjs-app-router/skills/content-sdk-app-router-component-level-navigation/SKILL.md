@@ -2,10 +2,10 @@
 name: content-sdk-app-router-component-level-navigation
 description: "Navigation via component-level GraphQL in a Content SDK App Router app: server fetches top levels, client lazy-loads deeper ones via a route handler. Use for main, footer or sidebar nav, or when the SXA nav resolver returns empty."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/nextjs ≥ 2.x (for SitecoreClient.getData), Next.js 13+ App Router, React 18+. Edge complexity ceiling verified empirically; per-branch fetches stay safely within limits at any depth."
+compatibility: "Requires @sitecore-content-sdk/nextjs ≥ 2.x (for SitecoreClient.getData; its peer dependencies are Next.js 16.2+ and React 19.2+), App Router. Edge complexity ceiling verified empirically; per-branch fetches stay safely within limits at any depth."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
 ---
 
 # Content SDK — Component-Level Navigation Pattern
