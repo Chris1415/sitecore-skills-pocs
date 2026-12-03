@@ -5,7 +5,7 @@
     "url": "https://github.com/Chris1415"
   },
   "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -42,7 +42,7 @@
       "source": "./plugins/sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
       "description": "Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, upgrades. Install with a router plugin.",
-      "version": "0.20.3",
+      "version": "0.21.0",
       "category": "sitecore",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0"

@@ -4,7 +4,7 @@ Evidence tags: **[documented]** by Sitecore, **[reported]** by a community sourc
 
 | Mechanism | Editable in Pages | Add / reorder rows | Limits | CM change |
 |---|---|---|---|---|
-| `ComponentQuery` (Integrated GraphQL) with `jsonValue` | Container fields yes [reported]; child-row fields yes [measured 2026-11-04, by hand in Pages] | Through Manage items on the container | One level of `children` in practice (nesting multiplies the budget); rows past `first` dropped silently; over budget → `isContentResolved: false`, no error [measured]; new rows need a page republish [documented] | Rendering `ComponentQuery`; resolver cleared |
+| `ComponentQuery` (Integrated GraphQL) with `jsonValue` | Container fields yes [reported]; child-row fields yes [measured 2026-11-04, by hand in Pages]; derived rows (`$contextItem` children, `$datasource` = section root) yes [measured 2026-12-03, by hand in Pages] | Class A: through Manage items on the container. Class B: rows are pages, added in the tree | One level of `children` in practice (nesting multiplies the budget); rows past `first` dropped silently; over budget → `isContentResolved: false`, no error [measured]; new rows need a page republish [documented] | Rendering `ComponentQuery`; resolver cleared |
 | Server-side Edge fetch (`client.getData`) | No metadata | n/a (rows authored at source) | Edge complexity per request; paging with cursor; needs caching and revalidation | None |
 | Multilist / Treelist on the datasource | Picking and ordering yes; referenced items' fields not inline [inferred] | Re-point / reorder in the picker | Referenced items arrive whole: cost grows with their fields | Field on the container template |
 | Datasource / Context Item Children Resolver | Not documented [inferred: no] | Via Manage items if the container is set up | Not supported with Edge runtime publishing; no filter or paging; drops container fields; republish needed [documented] | Rendering `Rendering Contents Resolver` |
@@ -17,6 +17,31 @@ Evidence tags: **[documented]** by Sitecore, **[reported]** by a community sourc
 - Server fetch with three `jsonValue` fields and no `url`: 20 per request resolved (measured 2026-11-03).
 - `ComponentQuery`: 4-field rows held at `first` 21, 8-field rows at 16, 9-field rows failed at 14. Separately, a query nests at most about 11 `field(...){ jsonValue }` selections in total before Edge rejects it as too deep; that is a ceiling on fields per row times nesting, independent of `first`. Full table: `sitecoreai-edge-graphql-capture` § 2b.
 - Nested `children { children }` multiplies the cost: the limit is the product of the `first` values (about 15 passes, 16 fails; § 2b). With real row counts that means one level per request; fetch deeper levels separately.
+
+## Budget (measured on the CM editing layout, 2026-12-03)
+
+The editing layout resolves the `ComponentQuery` on the CM. One level of `children(first: 20)` with `id name url { path }` plus 3-4 `jsonValue` fields resolved; `first` 25, 30 and 50 arrived with no `fields`; every nested shape tried (2 × 10, 3 × 5) failed. No error is raised in either case.
+
+## `ComponentQuery` template (class B, derived)
+
+```graphql
+query NewsListQuery($datasource: String!, $language: String!) {
+  datasource: item(path: $datasource, language: $language) {   # the section root, set as the placement's datasource
+    url { path }
+    children(first: 20) {
+      results {
+        id name url { path }
+        Title: field(name: "NewsTitle") { jsonValue }         # the ROW template's field name, aliased
+        Summary: field(name: "NewsSummary") { jsonValue }
+        Image: field(name: "NewsImage") { jsonValue }
+        NewsDate: field(name: "NewsDate") { jsonValue }
+      }
+    }
+  }
+}
+```
+
+For the page's own children use `$contextItem` instead (`contextItem: item(path: $contextItem, …)`); the component reads `fields.data.contextItem.children.results`. Sort and cap in code; skip rows without the row fields (folders).
 
 ## `ComponentQuery` template (class A)
 

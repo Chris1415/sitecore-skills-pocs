@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.33.0 — 2026-12-03
+
+### Changed
+
+- `sitecore-content-sdk` 0.21.0, `content-sdk-collection-data-model` 0.2.0: a derived list (child pages, newest news) is delivered through the rendering `ComponentQuery` within budget, so every row field is editable inline in Pages (confirmed by hand). Adds the budget measured on the CM editing layout (one level, 20 rows), that `$datasource` does not fall back to the page, that the query names the row template's fields, and a section on changing the source structure: flatten a bucketed tree and add a 301 redirect for every old URL. Drops the "Edit source" link, which does not navigate inside the Pages canvas.
+
 ## 0.32.1 — 2026-11-30
 
 ### Fixed
