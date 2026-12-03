@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -233,7 +233,7 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.20.3",
+      "version": "0.21.0",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -254,7 +254,7 @@
           "name": "content-sdk-collection-data-model",
           "description": "Picks the data model for a component that shows many items: owned rows, derived view, curated list or shared library, and how each is delivered. Use when migrating a tree-walking list or a list is not editable in Pages. Not row templates.",
           "license": "Apache-2.0",
-          "version": "0.1.4",
+          "version": "0.2.0",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-collection-data-model"
         },
         {
