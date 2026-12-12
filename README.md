@@ -30,12 +30,12 @@ Skills load on their own when a request matches their description. To force one,
 | `sitecore-content-sdk-nextjs-app-router` | 17 | Content SDK head apps on the Next.js App Router, including Atoms (beta) |
 | `sitecore-content-sdk-nextjs-pages-router` | 11 | Content SDK head apps on the Next.js Pages Router |
 | `sitecore-content-sdk-angular` | 18 | Content SDK head apps on Angular 21 with SSR, ported from the official Angular template skills |
-| `sitecore-content-sdk` | 23 | Router-independent Content SDK work: troubleshooting, component review, layout, lists, personalization, search, consent, upgrades |
+| `sitecore-content-sdk` | 24 | Router-independent Content SDK work: troubleshooting, component review, layout, lists, personalization, search, consent, upgrades |
 | `sitecore-platform` | 17 | The platform itself: auth, Agent, Pages, Publishing and Sites APIs, GraphQL, Edge, CLI, serialization, languages, site templates, health check |
 | `sitecore-marketplace` | 7 | Marketplace apps: SDK references, lifecycle, extension routes, testing |
 | `sitecore-blok` | 5 | The Blok design system: setup, components, theming, MCP |
 
-That is 103 skills. Install one head-app plugin (App Router, Pages Router or Angular), never two. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
+That is 104 skills. Install one head-app plugin (App Router, Pages Router or Angular), never two. The full list with descriptions is in [`catalog.json`](catalog.json) and in the guide's [catalog](plugins/sitecore-guide/skills/sitecore-skills-guide/references/catalog.md).
 
 ## Other agents
 
