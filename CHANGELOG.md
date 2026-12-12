@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.34.0 — 2026-12-12
+
+### Added
+
+- `sitecore-content-sdk` 0.22.0, new skill `content-sdk-layered-image` 0.1.0: a layered image (one picture delivered as depth layers that move on scroll) as an authored component. Layer rows are children of the datasource with a depth word, motion options are rendering parameters, one ComponentQuery delivers it, the stage is pinned while the visitor scrolls, the title can sit behind the subject, and Pages shows the layers side by side. With the head-app code and the rules an editor needs to replace a layer. Measured on one tenant and one App Router app; selecting a layer in the Pages canvas is not confirmed by hand yet.
+
 ## 0.33.0 — 2026-12-03
 
 ### Changed

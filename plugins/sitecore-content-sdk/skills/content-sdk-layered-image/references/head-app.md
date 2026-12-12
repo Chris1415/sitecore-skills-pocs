@@ -1,0 +1,299 @@
+# Layered image: head-app reference
+
+The code behind the rules in `SKILL.md`, as it ran on a Next.js App Router head app (measured 2026-12-12). Paths and the three colour variables are examples: fit them to the app. The 65px offset is that app's sticky header height; use your own, or 0.
+
+Five files:
+
+| File | Kind | Job |
+|---|---|---|
+| `layered-image-query.ts` | plain module | maps the ComponentQuery payload, depth words to factors, sorts rows far to near |
+| `parallax.ts` | plain module | travel maths and the scroll and pointer listeners |
+| `layer-stack.tsx` | client component | attaches `parallax.ts` to the stack, cleans up on unmount |
+| `LayeredImage.tsx` | server component | the rendering: editing tiles or the pinned stage |
+| `layered.css` | stylesheet | track, sticky stage, stacking order, editing tiles |
+
+If the app's image component needs props a Server Component cannot pass (a function or a RegExp loader), wrap it in a small client component and use that instead of `NextImage` below.
+
+## layered-image-query.ts
+
+```ts
+import type { Field, ImageField, RichTextField } from '@sitecore-content-sdk/nextjs';
+
+/** One layer row as the Integrated GraphQL ComponentQuery aliases it. */
+export interface LayerRow {
+  image?: { jsonValue?: ImageField };
+  depth?: { jsonValue?: Field<string> };
+}
+interface LayeredImageFields {
+  data?: {
+    datasource?: {
+      fallbackImage?: { jsonValue?: ImageField };
+      title?: { jsonValue?: Field<string> };
+      text?: { jsonValue?: RichTextField };
+      children?: { results?: LayerRow[] };
+    };
+  };
+}
+
+/** The query's `children(first: 8)`; rows beyond it never arrive. */
+export const LAYER_BUDGET = 8;
+
+/** How far a layer travels, 0 (still) to 1 (nearest). The author picks the word, not the number. */
+export const DEPTH = { Far: 0.15, Mid: 0.55, Near: 1 } as const;
+export type DepthName = keyof typeof DEPTH;
+
+export const layerDepth = (row: LayerRow): number => DEPTH[row.depth?.jsonValue?.value as DepthName] ?? DEPTH.Mid;
+export const layerHasImage = (row: LayerRow): boolean => !!row.image?.jsonValue?.value?.src;
+
+export function layeredImage(fields: unknown) {
+  const ds = (fields as LayeredImageFields | undefined)?.data?.datasource;
+  return {
+    fallback: ds?.fallbackImage?.jsonValue,
+    title: ds?.title?.jsonValue,
+    text: ds?.text?.jsonValue,
+    // Far to near, tree order within one depth: rows without a sort order arrive by name, not as authored.
+    rows: (ds?.children?.results ?? []).slice(0, LAYER_BUDGET).sort((a, b) => layerDepth(a) - layerDepth(b)),
+  };
+}
+```
+
+## parallax.ts
+
+```ts
+export type ParallaxTravel = { pointerX: number; pointerY: number; zoom: number; shift: number };
+export type Motion = 'both' | 'pointer' | 'scroll' | 'none';
+
+/** Travel at strength 1: pointer in px for the nearest layer; zoom and shift at the end of the pinned scroll. */
+const BASE: ParallaxTravel = { pointerX: 28, pointerY: 14, zoom: 0.45, shift: 0.1 };
+
+export const scrolls = (motion: Motion): boolean => motion === 'both' || motion === 'scroll';
+
+export function travelFor(motion: Motion, strength: number): ParallaxTravel {
+  const pointer = motion === 'both' || motion === 'pointer' ? strength : 0;
+  const scroll = scrolls(motion) ? strength : 0;
+  return { pointerX: BASE.pointerX * pointer, pointerY: BASE.pointerY * pointer, zoom: BASE.zoom * scroll, shift: BASE.shift * scroll };
+}
+
+const clamp = (n: number, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, n));
+/** How far a layer hangs below its place while the picture enters the viewport, as a share of the stage height. */
+const ENTRY = 0.05;
+
+/**
+ * Moves each child that carries `data-depth` (0 far, 1 near) with scroll and with the pointer.
+ * Scroll: `track` is the tall section the stage is pinned in; progress 0..1 over the pinned distance scales
+ * and lowers each layer by its depth, and is published as `--layered-p` on the track for the copy.
+ * Transforms are a pure function of scroll and pointer position. Holds still under reduced motion,
+ * gives no pointer motion without a fine pointer, and returns its own cleanup.
+ */
+export function attachParallax(root: HTMLElement, track: HTMLElement, { pointerX, pointerY, zoom, shift }: ParallaxTravel): () => void {
+  const layers = [...root.querySelectorAll<HTMLElement>('[data-depth]')];
+  if (!layers.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const usePointer = (pointerX !== 0 || pointerY !== 0) && matchMedia('(pointer: fine)').matches;
+  const useScroll = zoom !== 0 || shift !== 0;
+  let px = 0, py = 0, p = 0, entry = 0, stageH = 0, queued = false;
+
+  const draw = () => {
+    queued = false;
+    for (const el of layers) {
+      const d = Number(el.dataset.depth) || 0;
+      const y = -py * pointerY * d + (p * shift + entry * ENTRY) * stageH * d;
+      el.style.transform = `translate3d(${(-px * pointerX * d).toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(1 + p * zoom * d).toFixed(4)})`;
+    }
+    track.style.setProperty('--layered-p', p.toFixed(3));
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+  const onPointer = (e: PointerEvent) => {
+    const r = root.getBoundingClientRect();
+    px = clamp(((e.clientX - r.left) / r.width) * 2 - 1);
+    py = clamp(((e.clientY - r.top) / r.height) * 2 - 1);
+    ask();
+  };
+  const onScroll = () => {
+    const t = track.getBoundingClientRect();
+    stageH = root.getBoundingClientRect().height;
+    const pinned = t.height - stageH;
+    // The stage pins below the site header, so the pin starts when the track's top reaches that offset.
+    const pinTop = parseFloat(getComputedStyle(root.parentElement ?? root).top) || 0;
+    p = pinned > 1 ? clamp((pinTop - t.top) / pinned, 0, 1) : 0;
+    entry = clamp(t.top / innerHeight, 0, 1);
+    ask();
+  };
+
+  // On the window: the stack sits behind the copy and the scrim, so it never receives pointer events itself.
+  if (usePointer) addEventListener('pointermove', onPointer, { passive: true });
+  if (useScroll) { addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll); onScroll(); }
+  return () => {
+    removeEventListener('pointermove', onPointer);
+    removeEventListener('scroll', onScroll);
+    removeEventListener('resize', onScroll);
+    for (const el of layers) el.style.transform = '';
+    track.style.removeProperty('--layered-p');
+  };
+}
+```
+
+## layer-stack.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useRef, type ReactNode } from 'react';
+import { attachParallax, travelFor, type Motion } from './parallax';
+
+type Props = { motion: Motion; strength: number; label?: string; children: ReactNode };
+
+/** The layer stack. Its closest `.layered` section is the scroll track the stage is pinned in. */
+export function LayerStack({ motion, strength, label, children }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const track = ref.current?.closest<HTMLElement>('.layered');
+    if (motion === 'none' || !ref.current || !track) return;
+    return attachParallax(ref.current, track, travelFor(motion, strength));
+  }, [motion, strength]);
+  return (
+    <div ref={ref} className="layered-stack" role={label ? 'img' : undefined} aria-label={label || undefined}>
+      {children}
+    </div>
+  );
+}
+```
+
+## LayeredImage.tsx
+
+```tsx
+import { JSX } from 'react';
+import { NextImage, RichText, Text } from '@sitecore-content-sdk/nextjs';
+import { ComponentWithContextProps } from 'lib/component-props';
+import { DEPTH, layeredImage, layerDepth, layerHasImage } from 'lib/sitecore/layered-image-query';
+import { LayerStack } from 'src/ui/layered-image/layer-stack';
+import { scrolls, type Motion } from 'src/ui/layered-image/parallax';
+
+/** A 16:9 canvas cropped by object-fit: cover is wider than a portrait viewport. */
+const SIZES = '(orientation: portrait) 178vh, 100vw';
+
+const MOTION: Record<string, Motion> = { Both: 'both', Pointer: 'pointer', Scroll: 'scroll', None: 'none' };
+const STRENGTH: Record<string, { travel: number; track: string }> = {
+  Subtle: { travel: 0.55, track: 'layered--short' },
+  Normal: { travel: 1, track: 'layered--normal' },
+  Strong: { travel: 1.55, track: 'layered--long' },
+};
+
+/** One picture made of depth layers; rows are the datasource's children. */
+export const Default = ({ rendering, params, page }: ComponentWithContextProps): JSX.Element => {
+  const editing = page.mode.isEditing;
+  const { fallback, title, text, rows } = layeredImage(rendering.fields);
+  const layers = rows.filter((r) => editing || layerHasImage(r));
+  const hasFallback = !!fallback?.value?.src;
+  if (!editing && layers.length === 0 && !hasFallback) return <></>;
+
+  const copy = (editing || title?.value || text?.value) && (
+    <div className="layered-copy">
+      <Text field={title} tag="h2" />
+      <RichText field={text} />
+    </div>
+  );
+
+  // Pages: stacked layers cover each other, so only the top one could be clicked. Lay them out side by side.
+  if (editing) {
+    return (
+      <section className="layered">
+        <div className="layered-edit">
+          {layers.map((row, i) => (
+            <figure className="layered-tile" key={i}>
+              <NextImage field={row.image?.jsonValue} sizes="240px" />
+              <figcaption>
+                Layer {i + 1} · <Text field={row.depth?.jsonValue} />
+              </figcaption>
+            </figure>
+          ))}
+          <figure className="layered-tile">
+            <NextImage field={fallback} sizes="240px" />
+            <figcaption>Flat image</figcaption>
+          </figure>
+        </div>
+        {copy}
+      </section>
+    );
+  }
+
+  const motion = MOTION[params.Motion] ?? 'both';
+  // "Behind subject": the title sits between the far layers and the rest, so the nearer layers pass over it.
+  const farCount = Math.max(1, layers.filter((r) => layerDepth(r) <= DEPTH.Far).length);
+  const titleBehind = params['Title position'] === 'Behind subject' && layers.length > 1 && !!title?.value;
+  const strength = STRENGTH[params.Strength] ?? STRENGTH.Normal;
+  const alt = typeof fallback?.value?.alt === 'string' ? fallback.value.alt : '';
+  const pinned = layers.length > 0 && scrolls(motion);
+
+  return (
+    <section className={pinned ? `layered layered--track ${strength.track}` : 'layered'}>
+      <div className="layered-stage">
+        <LayerStack motion={layers.length > 0 ? motion : 'none'} strength={strength.travel} label={layers.length > 0 ? alt : undefined}>
+          {layers.length > 0 ? (
+            layers.map((row, i) => (
+              <div className="layered-layer" data-depth={layerDepth(row)} style={{ zIndex: i < farCount ? 1 : 3 }} key={i}>
+                <NextImage field={row.image?.jsonValue} sizes={SIZES} {...(i === 0 ? { preload: true, fetchPriority: 'high' } : { loading: 'eager' })} />
+              </div>
+            ))
+          ) : (
+            <div className="layered-layer">
+              <NextImage field={fallback} sizes={SIZES} preload fetchPriority="high" />
+            </div>
+          )}
+        </LayerStack>
+        {titleBehind && (
+          <div className="layered-title-back">
+            <Text field={title} tag="h2" />
+          </div>
+        )}
+        {titleBehind ? text?.value && <div className="layered-copy"><RichText field={text} /></div> : copy}
+      </div>
+    </section>
+  );
+};
+```
+
+## layered.css
+
+```css
+/* Layered image: one picture made of depth layers. The stage is the picture; copy sits over it. */
+.layered { position: relative; border-bottom: 1px solid var(--rule, #3a3f4a); }
+.layered-stage { position: relative; overflow: hidden; isolation: isolate; height: clamp(280px, 56vh, 620px); display: flex; align-items: flex-end; }
+/* Scroll motion: the section is a tall track and the stage stays pinned while the visitor scrolls through it.
+   Gated like every other motion here: without the gate the picture is one still frame of normal height. */
+@media (prefers-reduced-motion: no-preference) {
+  /* 65px is the sticky site header; the picture pins below it, not under it. */
+  .layered--track .layered-stage { position: sticky; top: 65px; height: calc(100vh - 65px); height: calc(100svh - 65px); }
+  .layered-title-back { transform: translateY(calc(var(--layered-p, 0) * -6rem)); opacity: calc(2.6 - var(--layered-p, 0) * 3); }
+  .layered--short { height: 150vh; height: 150svh; }
+  .layered--normal { height: 190vh; height: 190svh; }
+  .layered--long { height: 240vh; height: 240svh; }
+  /* The copy leaves as the visitor moves into the picture; --layered-p is the pinned scroll progress, 0 to 1. */
+  .layered--track .layered-copy { opacity: calc(1 - var(--layered-p, 0) * 2.2); transform: translateY(calc(var(--layered-p, 0) * -3rem)); }
+}
+/* Order inside the stage: far layers 1, title behind the subject 2, nearer layers 3, scrim 4, copy 5.
+   The stack has no z-index of its own, so its layers and the title share the stage's stacking context. */
+.layered-stack { position: absolute; inset: 0; }
+/* 6% overscan on every side hides a layer's cut edges while it moves. */
+.layered-layer { position: absolute; inset: -6%; will-change: transform; }
+.layered-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.layered-stage::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(180deg, oklch(0.17 0.014 255 / .05) 0%, oklch(0.17 0.014 255 / .45) 55%, var(--ink, #14171c) 98%); }
+.layered-copy { position: relative; z-index: 5; padding: 2.5rem clamp(1rem, 4vw, 3rem) 2rem; max-width: 44rem; }
+.layered-copy h2 { margin: 0 0 .5rem; }
+.layered-title-back { position: absolute; z-index: 2; inset: 36% 0 auto; text-align: center; pointer-events: none; }
+.layered-title-back h2 { margin: 0; font-size: clamp(2.6rem, 11vw, 10rem); line-height: .95; letter-spacing: .01em; text-transform: uppercase; color: var(--paper, #f3efe6); }
+/* Pages editing: every layer and the flat picture side by side, so each image field can be clicked. */
+.layered-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem) 0; }
+.layered-tile { margin: 0; }
+.layered-tile img { display: block; width: 100%; height: auto; border: 1px solid var(--rule, #3a3f4a); background: repeating-conic-gradient(oklch(0.3 0 0) 0% 25%, oklch(0.24 0 0) 0% 50%) 50% / 16px 16px; }
+.layered-tile figcaption { font-size: .8rem; padding-top: .35rem; }
+```
+
+## Tests worth having
+
+- The mapper returns rows far to near whatever order the payload has, and never more than the budget.
+- Editing mode: one tile per row plus the flat image, no stack, no track class.
+- `Title position = Behind subject` with two or more layers renders the title element between the layers; with one layer it does not.
+- Motion `None` or `Pointer`: no track class, so the section keeps its normal height.
+- `attachParallax`: a scroll sets a transform on the near layer and `--layered-p` on the track; under reduced motion it sets nothing. jsdom has no `matchMedia`: stub it.
+- A stylesheet test that the sticky rule sits inside the `no-preference` gate.
+- One fixture captured from the real preview layout, so the payload shape is not invented.

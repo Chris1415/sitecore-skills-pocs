@@ -1,0 +1,143 @@
+---
+name: content-sdk-layered-image
+description: "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows as datasource children, depth word, motion options, pinned scroll scene, Pages editing. Use for a parallax or depth hero. Not flat images."
+license: Apache-2.0
+compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
+metadata:
+  author: Christian Hahn
+  version: "0.1.0"
+---
+
+# Layered image component
+
+A layered image is **one picture delivered as several images of the same canvas**: an opaque back plate and one or more transparent cut-outs in front of it. The head app stacks them and moves each by its depth while the visitor scrolls, so the picture seems to have space in it.
+
+One image field cannot hold that. This skill is the model and the component that can, built so an editor keeps it up with plain field edits. Where the layer files come from (an image model, a designer, a photo retouch) is outside this skill: it starts at "the files exist".
+
+Measured 2026-12-12 on one SitecoreAI tenant and one App Router head app: built, authored through the Marketer MCP, published and viewed live with two scenes of three layers each.
+
+## When it is the right component
+
+| Situation | Use |
+|---|---|
+| A hero or section opener where depth is the point, and someone can supply separate layer files | this component |
+| One still image | an Image field; do not build this |
+| The whole page is one scroll-driven scene | not this. That is a page design, and it does not survive as a reusable authored component |
+| Many unrelated images in a row | a list component (`content-sdk-list-component`) |
+
+Budget: **two to five layers**. Each layer is a full-canvas image download; three is the common case.
+
+## The content model
+
+It is a **list component** (see `content-sdk-list-component` for the four legs; all four apply here): the layers are children of the datasource, so an editor adds, removes and reorders them in place.
+
+```
+Layered image                (datasource template, the container)
+  Fallback image   Image         the whole picture as one flat file
+  Title            Single-Line Text
+  Text             Rich Text
+  └─ Image layer             (child row template, 1..n)
+       Image       Image         one layer, same canvas as every other layer
+       Depth       Single-Line Text, validated ^(Far|Mid|Near)$
+
+LayeredImage Parameters      (rendering parameters template)
+  Motion           Both | Pointer | Scroll | None
+  Strength         Subtle | Normal | Strong
+  Title position   In front | Behind subject
+```
+
+Why each choice:
+
+- **Rows are children, not a Multilist.** A layer belongs to one picture. A child row is added in one action in Pages and travels with the datasource.
+- **Depth is a word, not a number.** `Far`, `Mid`, `Near` are mapped to travel factors in code (0.15, 0.55, 1). An editor cannot tune a float by eye, and a free number lets two scenes on one site move differently for no reason. A design that needs a fourth step adds a word.
+- **The fallback image is its own field on the container**, not "layer 0". It is what reduced-motion visitors, link previews and any failure see, and it is the picture's alt text. Keep it even when every layer is present.
+- **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
+- **Container template**: base templates `_HorizonDatasourceGrouping` and `_PublishingGroupingTemplate`, `__Masters` on its standard values = the row template, and the rendering's `Datasource Template` = a **branch** that ships one row (depth `Far`). Without the branch a new datasource opens empty and the editor has nothing to click.
+- **Datasource location** `page:/Data` unless the picture is shared across pages.
+
+Build it with the Authoring GraphQL recipe in `content-sdk-create-component` and the list legs in `content-sdk-list-component`. Templates and the rendering are collection-scoped; Available Renderings and the placeholder's allowed controls are per site, so register the rendering in both for each site that uses it.
+
+## Delivery: one Integrated GraphQL query
+
+Set this as the rendering's `ComponentQuery`. It returns the container fields and the rows in one call, and every value arrives as `jsonValue`, so each stays editable in Pages.
+
+```graphql
+query LayeredImageQuery($datasource: String!, $language: String!) {
+  datasource: item(path: $datasource, language: $language) {
+    fallbackImage: field(name: "Fallback image") { jsonValue }
+    title: field(name: "Title") { jsonValue }
+    text: field(name: "Text") { jsonValue }
+    children(first: 8) {
+      results {
+        image: field(name: "Image") { jsonValue }
+        depth: field(name: "Depth") { jsonValue }
+      }
+    }
+  }
+}
+```
+
+- **`first: 8` is the layer budget.** Rows beyond it never arrive; say so in the component.
+- **Sort the rows by depth in the component, far to near.** Rows created without a sort order arrive by name, not in the order they were authored (measured: three rows came back alphabetically and the picture stacked wrong). Depth is the stacking order anyway, so sorting by it removes the editor's need to care about tree order.
+- A layer row without an image is skipped outside editing and shown as an empty, selectable tile in editing.
+
+## The head app
+
+Full code for the query mapper, the motion module, the client stack, the component and the CSS: `references/head-app.md`. The rules that matter:
+
+1. **Pin, then move.** The section is a tall scroll track (about 150, 190 or 240 viewport heights for Subtle, Normal, Strong) and the stage inside it is `position: sticky`. Scroll progress `p` runs 0 to 1 over the pinned distance. A layer that only drifts while the section passes by is barely visible; a pinned stage gives the motion a whole screen of scroll to play in.
+2. **Scale and lower by depth.** Per layer: `scale(1 + p × 0.45 × strength × depth)` and a downward shift of `p × 10% of stage height × strength × depth`. The far plate nearly holds still, the near cut-out grows towards the visitor. Pointer motion (at most 28 × 14 px for the nearest layer, fine pointers only) is an extra, never the main effect: touch devices have none.
+3. **Transforms are a pure function of scroll and pointer position**, written in one `requestAnimationFrame`. No scroll library, no animation timeline, no state that can drift.
+4. **Gate all of it on `prefers-reduced-motion: no-preference`**, in CSS as well as script. Without the gate the section is one still frame of normal height. Never put the pin outside the gate: a reduced-motion visitor would scroll through an empty tall section.
+5. **Pin below a sticky site header**, not under it: the stage's `top` is the header height and its height is the viewport minus that. Read the same `top` in the progress calculation, or progress starts early.
+6. **Overscan each layer** (about 6% on every side) so a moving layer never shows its cut edge.
+7. **Listen for pointer moves on `window`.** The stack sits behind the copy and a scrim and never receives pointer events itself (measured: a listener on the stack never fired).
+8. **Server component outside, one small client component inside.** Only the stack that attaches the listeners is a client component. Keep pure helpers (`scrolls()`, travel maths) in a plain module: a function exported from a `'use client'` file cannot be called from the server component.
+9. **Image loading.** The back plate is the LCP image: preload it with high priority. The other layers load eagerly too (a late cut-out pops in over a visible plate). On a portrait screen a landscape canvas is cropped by `object-fit: cover`, so the image is wider than the viewport: use `sizes="(orientation: portrait) 178vh, 100vw"` for a 16:9 canvas, or phones get a blurred file.
+10. **Accessibility.** The stack is one image to assistive tech: `role="img"` with the fallback image's alt as the label; the layer images inside carry empty alts.
+
+### Title behind the subject
+
+`Title position = Behind subject` renders the title between the far layers and the nearer ones, so a foreground cut-out passes in front of the letters. Stacking order inside the stage: far layers 1, title 2, nearer layers 3, scrim 4, copy 5. The stack must not create its own stacking context, or the title cannot sit between its children. It needs at least two layers and a title; otherwise fall back to the title in front.
+
+### Editing in Pages
+
+Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no stack and no motion**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · Mid", "Flat image") whose depth word is the editable Text field. Measured through the editing render endpoint: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
+
+## Authoring and upkeep
+
+Through the Marketer MCP (see `sitecoreai-content-composition`): create the page, add the component (the branch creates the datasource with one row), create further `Image layer` items under the datasource, set `Image` and `Depth` on each, set `Fallback image`, `Title` and `Text` on the container. All of it worked as plain item and field writes; rendering parameters are set on the component.
+
+**Changing a picture is the editor's job and needs no developer.** The rules to hand over:
+
+- **Same canvas for every file**: identical pixel size and framing for all layers and the flat image. A layer exported at another size or crop no longer lines up.
+- **Replace one layer** by uploading the new file and pointing that row's `Image` at it (measured: a full scene swap was three row updates and one container update).
+- **Keep the flat image in step.** If a layer changes what the picture shows, upload a new flat image too. It is what a share preview and a reduced-motion visitor see.
+- **Format**: opaque plate as JPEG or WebP, cut-outs as PNG or WebP with alpha. Check that transparency survives the image optimizer of the hosting platform (measured: 79% transparent pixels before and after). A client that gets a JPEG back has no alpha.
+- **Back plate must be complete.** Where a cut-out moves, the plate behind it shows. A plate with a hole where the subject was looks broken at the first scroll.
+
+## Publishing
+
+Publish in dependency order: templates and branch, parameters template, rendering, the site's Available Renderings and placeholder settings, the media, then the page with its `Data` children. A page published before its rendering renders nothing and reports no error. A parent page marked "never publish" keeps every child off the delivery edge, whatever the publish job reports.
+
+## Verification
+
+- Edge: the page's layout holds the component with `fields.data.datasource.children.results` of the expected length, and each layer image URL answers 200.
+- Browser, desktop and phone width: the stage is sticky while its track scrolls, `p` runs 0 to 1, the nearest layer ends larger and lower than the far plate.
+- Reduced motion emulated: stage not sticky, no transforms, normal height.
+- Editing: one tile per layer plus the flat image, each selectable.
+- No console errors, and the HTML of the published page holds one layer element per row.
+
+## Stop conditions
+
+- **No separate layer files exist.** Do not fake depth by moving one flat image; build a plain image component.
+- **The layers do not share one canvas.** Fix the files first. Per-layer offset and scale fields would move the problem onto the editor for good.
+- **More than five layers are asked for.** Ask what the fifth adds; every layer is a full-canvas download.
+
+## Related
+
+- `content-sdk-list-component`: the four legs that make child rows editable in Pages.
+- `content-sdk-create-component`: creating templates and the rendering through Authoring GraphQL.
+- `content-sdk-app-router-editing-safe-rendering`: editing-mode rendering rules.
+- `content-sdk-field-usage-image-link-text`: the Image field component.
+- `sitecoreai-content-composition`: authoring the page through the Marketer MCP.

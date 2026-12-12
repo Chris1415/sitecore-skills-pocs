@@ -1,6 +1,6 @@
 # Sitecore skills catalog
 
-Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 103 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
+Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 104 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
 
 ## Sitecore Guide - Start here (`sitecore-guide`)
 
@@ -76,6 +76,7 @@ Install in Claude Code: `/plugin install sitecore-content-sdk@sitecore-skills-po
 | `content-sdk-feature-planner` | Turns a feature ask for a Content SDK head app into a Sitecore blueprint before code: page, component, setting or dictionary; content model; rendering; data; authorability. Use when a feature must become templates and files. Not implementation. |
 | `content-sdk-field-usage-image-link-text` | Renders Sitecore fields with the Content SDK field components (Text, RichText, Image, Link) with guards and fallbacks. Use when rendering a title, body, image or link, or fixing empty or broken images and links. |
 | `content-sdk-icon-chooser` | Picks a Sitecore icon for a rendering by name and purpose, probes it against the live icon server, then sets __Icon via Authoring GraphQL; blocks look-alike names that render blank. Use when scaffolding renderings or fixing blank icons. |
+| `content-sdk-layered-image` | Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows as datasource children, depth word, motion options, pinned scroll scene, Pages editing. Use for a parallax or depth hero. Not flat images. |
 | `content-sdk-layout-composition` | Authored page layout in a Content SDK head app: Container, row and column splitters, grid params, dynamic placeholders, layout policy, container-query fit tiers. Use for columns or nested layout, or a splitter renders stacked. Not variants. |
 | `content-sdk-list-component` | Decides whether a rendering is a list component and builds it so an author can add rows: datasource grouping, insert options, branch template, children-aware delivery. Use for repeating rows such as nav links, cards, stats, accordions or tabs. |
 | `content-sdk-navigation-component` | Decides how to build navigation on a Sitecore head app: derived from the content tree vs an authored link list, plus the traps that make nav fail silently. Use when adding a site nav, jump bar, footer links or breadcrumb. |
