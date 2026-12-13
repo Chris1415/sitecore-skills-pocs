@@ -23,6 +23,8 @@ import type { Field, ImageField, RichTextField } from '@sitecore-content-sdk/nex
 export interface LayerRow {
   image?: { jsonValue?: ImageField };
   depth?: { jsonValue?: Field<string> };
+  smallScreens?: { jsonValue?: Field<string> };
+  entrance?: { jsonValue?: Field<string> };
 }
 interface LayeredImageFields {
   data?: {
@@ -52,6 +54,11 @@ export const layerDepth = (row: LayerRow): number => {
   }
   return DEPTH[value as DepthName] ?? DEPTH.Mid;
 };
+/** Row options (dropdowns) to the class each one adds; an empty or unknown value adds none. */
+const FRAMING: Record<string, string> = { Left: 'layered-layer--left', Right: 'layered-layer--right' };
+const ENTRANCE: Record<string, string> = { 'Fade in': 'layered-layer--fade-in', 'Fade out': 'layered-layer--fade-out', 'Slide away': 'layered-layer--slide-away' };
+export const layerOptions = (row: LayerRow): string =>
+  [FRAMING[String(row.smallScreens?.jsonValue?.value ?? '')], ENTRANCE[String(row.entrance?.jsonValue?.value ?? '')]].filter(Boolean).join(' ');
 export const layerHasImage = (row: LayerRow): boolean => !!row.image?.jsonValue?.value?.src;
 
 export function layeredImage(fields: unknown) {
@@ -173,7 +180,7 @@ export function LayerStack({ motion, strength, label, children }: Props) {
 import { JSX } from 'react';
 import { NextImage, RichText, Text } from '@sitecore-content-sdk/nextjs';
 import { ComponentWithContextProps } from 'lib/component-props';
-import { DEPTH, layeredImage, layerDepth, layerHasImage } from 'lib/sitecore/layered-image-query';
+import { DEPTH, layeredImage, layerDepth, layerHasImage, layerOptions } from 'lib/sitecore/layered-image-query';
 import { LayerStack } from 'src/ui/layered-image/layer-stack';
 import { scrolls, type Motion } from 'src/ui/layered-image/parallax';
 
@@ -181,6 +188,7 @@ import { scrolls, type Motion } from 'src/ui/layered-image/parallax';
 const SIZES = '(orientation: portrait) 178vh, 100vw';
 
 const MOTION: Record<string, Motion> = { Both: 'both', Pointer: 'pointer', Scroll: 'scroll', None: 'none' };
+const ATMOSPHERE: Record<string, string> = { Haze: ' layered--haze', 'Focus pull': ' layered--focus-pull' };
 const STRENGTH: Record<string, { travel: number; track: string }> = {
   Subtle: { travel: 0.55, track: 'layered--short' },
   Normal: { travel: 1, track: 'layered--normal' },
@@ -232,7 +240,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
           ))}
           <figure className="layered-tile">
             <NextImage field={fallback} sizes="240px" />
-            <figcaption>Flat image</figcaption>
+            <figcaption>Flat image · optional</figcaption>
           </figure>
         </div>
         {copy}
@@ -245,16 +253,21 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
   const farCount = Math.max(1, layers.filter((r) => layerDepth(r) <= DEPTH.Far).length);
   const titleBehind = params['Title position'] === 'Behind subject' && layers.length > 1 && !!title?.value;
   const strength = STRENGTH[params.Strength] ?? STRENGTH.Normal;
-  const alt = typeof fallback?.value?.alt === 'string' ? fallback.value.alt : '';
+  // The flat image is optional. With one, its alt names the picture; without, the layers' own alts do, far to near.
+  const flatAlt = typeof fallback?.value?.alt === 'string' ? fallback.value.alt : '';
+  const layerAlts = layers.map((r) => r.image?.jsonValue?.value?.alt).filter((a): a is string => typeof a === 'string' && a.trim() !== '');
+  const alt = flatAlt || layerAlts.join(', ');
   const pinned = layers.length > 0 && scrolls(motion);
+  const atmosphere = layers.length > 1 ? (ATMOSPHERE[params.Atmosphere] ?? '') : '';
+  const layerClass = (row: (typeof layers)[number], i: number) => ['layered-layer', i < farCount && 'layered-layer--far', layerOptions(row)].filter(Boolean).join(' ');
 
   return (
-    <section className={pinned ? `layered layered--track ${strength.track}` : 'layered'}>
+    <section className={(pinned ? `layered layered--track ${strength.track}` : 'layered') + atmosphere}>
       <div className="layered-stage">
         <LayerStack motion={layers.length > 0 ? motion : 'none'} strength={strength.travel} label={layers.length > 0 ? alt : undefined}>
           {layers.length > 0 ? (
             layers.map((row, i) => (
-              <div className="layered-layer" data-depth={layerDepth(row)} style={{ zIndex: i < farCount ? 1 : 3 }} key={i}>
+              <div className={layerClass(row, i)} data-depth={layerDepth(row)} style={{ zIndex: i < farCount ? 1 : 3 }} key={i}>
                 <NextImage field={row.image?.jsonValue} sizes={SIZES} {...(i === 0 ? { preload: true, fetchPriority: 'high' } : { loading: 'eager' })} />
               </div>
             ))
@@ -292,6 +305,13 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
   .layered--normal { height: 190vh; height: 190svh; }
   .layered--long { height: 240vh; height: 240svh; }
   /* The copy leaves as the visitor moves into the picture; --layered-p is the pinned scroll progress, 0 to 1. */
+  /* Row option "Entrance". The script owns `transform`, so these use opacity and the separate `translate` property.
+     Short windows: a half-faded layer reads as a ghost. */
+  .layered--track .layered-layer--fade-in { opacity: clamp(0, calc((var(--layered-p, 0) - .2) / .2), 1); }
+  .layered--track .layered-layer--fade-out { opacity: clamp(0, calc((.6 - var(--layered-p, 0)) / .2), 1); }
+  .layered--track .layered-layer--slide-away { translate: calc(var(--layered-p, 0) * -22%) 0; opacity: clamp(0, calc((.8 - var(--layered-p, 0)) / .2), 1); }
+  /* Option "Focus pull": the far layers sharpen in three steps, not per frame (a scrolling blur repaints). */
+  .layered--focus-pull.layered--track .layered-layer--far img { filter: blur(calc(round(down, (1 - var(--layered-p, 0)) * 3, 1) * 2px)); }
   .layered--track .layered-copy { opacity: calc(1 - var(--layered-p, 0) * 2.2); transform: translateY(calc(var(--layered-p, 0) * -3rem)); }
 }
 /* Order inside the stage: far layers 1, title behind the subject 2, nearer layers 3, scrim 4, copy 5.
@@ -300,6 +320,13 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 /* 6% overscan on every side hides a layer's cut edges while it moves. */
 .layered-layer { position: absolute; inset: -6%; will-change: transform; }
 .layered-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Option "Haze": the far layers sit back, slightly soft and dim. A fixed filter, so it costs one paint. */
+.layered--haze .layered-layer--far img { filter: blur(3px) brightness(.8) saturate(.8); }
+/* Row option "Small screens": a portrait screen keeps the middle of the picture; a layer at a side is moved back in. */
+@media (orientation: portrait) {
+  .layered-layer--left img { object-position: 0% 50%; }
+  .layered-layer--right img { object-position: 100% 50%; }
+}
 .layered-stage::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(180deg, oklch(0.17 0.014 255 / .05) 0%, oklch(0.17 0.014 255 / .45) 55%, var(--ink, #14171c) 98%); }
 .layered-copy { position: relative; z-index: 5; padding: 2.5rem clamp(1rem, 4vw, 3rem) 2rem; max-width: 44rem; }
 .layered-copy h2 { margin: 0 0 .5rem; }
@@ -322,6 +349,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 - The mapper returns rows far to near whatever order the payload has, and never more than the budget.
 - Editing mode: one tile per row plus the flat image, the assembled still picture above them (only rows that have an image, far to near), no moving stack, no track class.
 - `Title position = Behind subject` with two or more layers renders the title element between the layers; with one layer it does not.
+- The row options and `Atmosphere` become classes; the defaults, an unknown value and a single layer add none.
 - Motion `None` or `Pointer`: no track class, so the section keeps its normal height.
 - `attachParallax`: a scroll sets a transform on the near layer and `--layered-p` on the track; under reduced motion it sets nothing. jsdom has no `matchMedia`: stub it.
 - A stylesheet test that the sticky rule sits inside the `no-preference` gate.
