@@ -6,7 +6,7 @@ Five files:
 
 | File | Kind | Job |
 |---|---|---|
-| `layered-image-query.ts` | plain module | maps the ComponentQuery payload, depth words to factors, sorts rows far to near |
+| `layered-image-query.ts` | plain module | maps the ComponentQuery payload, depth steps to factors, sorts rows far to near |
 | `parallax.ts` | plain module | travel maths and the scroll and pointer listeners |
 | `layer-stack.tsx` | client component | attaches `parallax.ts` to the stack, cleans up on unmount |
 | `LayeredImage.tsx` | server component | the rendering: assembled preview and editing tiles, or the pinned stage |
@@ -38,11 +38,20 @@ interface LayeredImageFields {
 /** The query's `children(first: 8)`; rows beyond it never arrive. */
 export const LAYER_BUDGET = 8;
 
-/** How far a layer travels, 0 (still) to 1 (nearest). The author picks the word, not the number. */
+/** The dropdown's steps: 1 is the farthest layer, 8 the nearest. */
+export const DEPTH_STEPS = 8;
+/** How far a layer travels, 0 (still) to 1 (nearest). The words are the first model's values and still resolve. */
 export const DEPTH = { Far: 0.15, Mid: 0.55, Near: 1 } as const;
 export type DepthName = keyof typeof DEPTH;
 
-export const layerDepth = (row: LayerRow): number => DEPTH[row.depth?.jsonValue?.value as DepthName] ?? DEPTH.Mid;
+export const layerDepth = (row: LayerRow): number => {
+  const value = String(row.depth?.jsonValue?.value ?? '').trim();
+  const step = Number(value);
+  if (value && Number.isInteger(step) && step >= 1 && step <= DEPTH_STEPS) {
+    return Math.round((DEPTH.Far + ((step - 1) / (DEPTH_STEPS - 1)) * (DEPTH.Near - DEPTH.Far)) * 100) / 100;
+  }
+  return DEPTH[value as DepthName] ?? DEPTH.Mid;
+};
 export const layerHasImage = (row: LayerRow): boolean => !!row.image?.jsonValue?.value?.src;
 
 export function layeredImage(fields: unknown) {
@@ -217,7 +226,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
             <figure className="layered-tile" key={i}>
               <NextImage field={row.image?.jsonValue} sizes="240px" />
               <figcaption>
-                Layer {i + 1} · {row.depth?.jsonValue?.value}
+                Layer {i + 1} · depth {row.depth?.jsonValue?.value}
               </figcaption>
             </figure>
           ))}
