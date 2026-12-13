@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.35.0 — 2026-12-13
+
+### Changed
+
+- `sitecore-content-sdk` 0.23.0, `content-sdk-layered-image` 0.2.0: in Pages editing the component now shows the layers assembled as one still picture above the layer tiles, so an author sees what the parts add up to. Plain images, no motion, not clickable; the fields are still edited on the tiles. Reference code and test list updated.
+
 ## 0.34.0 — 2026-12-12
 
 ### Added

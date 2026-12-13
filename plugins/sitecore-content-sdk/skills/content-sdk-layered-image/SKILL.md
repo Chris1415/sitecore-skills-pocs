@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Layered image component
@@ -102,7 +102,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 
 ### Editing in Pages
 
-Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no stack and no motion**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · Mid", "Flat image") whose depth word is the editable Text field. Measured through the editing render endpoint: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
+Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · Mid", "Flat image") whose depth word is the editable Text field. **Above the tiles show the layers assembled as one still picture**, so the author sees what the parts add up to: plain images stacked far to near, no motion, not clickable (`pointer-events: none`), sized by the first layer's own ratio. Tiles alone were not enough: the first author to open the component asked where the finished picture was (2026-12-13). Measured through the editing render endpoint: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
 
 ## Authoring and upkeep
 
@@ -125,7 +125,7 @@ Publish in dependency order: templates and branch, parameters template, renderin
 - Edge: the page's layout holds the component with `fields.data.datasource.children.results` of the expected length, and each layer image URL answers 200.
 - Browser, desktop and phone width: the stage is sticky while its track scrolls, `p` runs 0 to 1, the nearest layer ends larger and lower than the far plate.
 - Reduced motion emulated: stage not sticky, no transforms, normal height.
-- Editing: one tile per layer plus the flat image, each selectable.
+- Editing: the assembled still picture on top, then one tile per layer plus the flat image, each tile selectable.
 - No console errors, and the HTML of the published page holds one layer element per row.
 
 ## Stop conditions

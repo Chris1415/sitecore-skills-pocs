@@ -9,7 +9,7 @@ Five files:
 | `layered-image-query.ts` | plain module | maps the ComponentQuery payload, depth words to factors, sorts rows far to near |
 | `parallax.ts` | plain module | travel maths and the scroll and pointer listeners |
 | `layer-stack.tsx` | client component | attaches `parallax.ts` to the stack, cleans up on unmount |
-| `LayeredImage.tsx` | server component | the rendering: editing tiles or the pinned stage |
+| `LayeredImage.tsx` | server component | the rendering: assembled preview and editing tiles, or the pinned stage |
 | `layered.css` | stylesheet | track, sticky stage, stacking order, editing tiles |
 
 If the app's image component needs props a Server Component cannot pass (a function or a RegExp loader), wrap it in a small client component and use that instead of `NextImage` below.
@@ -195,8 +195,23 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 
   // Pages: stacked layers cover each other, so only the top one could be clicked. Lay them out side by side.
   if (editing) {
+    // The tiles show the parts; this still stack shows what they add up to. Plain images: the fields are edited on the tiles.
+    const stacked = layers.filter(layerHasImage);
+    const first = stacked[0]?.image?.jsonValue?.value;
+    const ratio = Number(first?.width) > 0 && Number(first?.height) > 0 ? `${first?.width} / ${first?.height}` : '16 / 9';
     return (
       <section className="layered">
+        {stacked.length > 0 && (
+          <figure className="layered-assembled">
+            <div className="layered-assembled-stack" style={{ aspectRatio: ratio }}>
+              {stacked.map((row, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={row.image?.jsonValue?.value?.src} alt="" key={i} />
+              ))}
+            </div>
+            <figcaption>Assembled picture · edit the layers below</figcaption>
+          </figure>
+        )}
         <div className="layered-edit">
           {layers.map((row, i) => (
             <figure className="layered-tile" key={i}>
@@ -281,6 +296,11 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 .layered-copy h2 { margin: 0 0 .5rem; }
 .layered-title-back { position: absolute; z-index: 2; inset: 36% 0 auto; text-align: center; pointer-events: none; }
 .layered-title-back h2 { margin: 0; font-size: clamp(2.6rem, 11vw, 10rem); line-height: .95; letter-spacing: .01em; text-transform: uppercase; color: var(--paper, #f3efe6); }
+/* Pages editing: the layers put together as one still picture, above the tiles. Not clickable: the tiles carry the fields. */
+.layered-assembled { margin: 0; padding: 1rem clamp(1rem, 4vw, 3rem) 0; }
+.layered-assembled-stack { position: relative; max-width: 44rem; overflow: hidden; border: 1px solid var(--rule, #3a3f4a); }
+.layered-assembled-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.layered-assembled figcaption { font-size: .8rem; padding-top: .35rem; }
 /* Pages editing: every layer and the flat picture side by side, so each image field can be clicked. */
 .layered-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem) 0; }
 .layered-tile { margin: 0; }
@@ -291,7 +311,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 ## Tests worth having
 
 - The mapper returns rows far to near whatever order the payload has, and never more than the budget.
-- Editing mode: one tile per row plus the flat image, no stack, no track class.
+- Editing mode: one tile per row plus the flat image, the assembled still picture above them (only rows that have an image, far to near), no moving stack, no track class.
 - `Title position = Behind subject` with two or more layers renders the title element between the layers; with one layer it does not.
 - Motion `None` or `Pointer`: no track class, so the section keeps its normal height.
 - `attachParallax`: a scroll sets a transform on the near layer and `--layered-p` on the track; under reduced motion it sets nothing. jsdom has no `matchMedia`: stub it.
