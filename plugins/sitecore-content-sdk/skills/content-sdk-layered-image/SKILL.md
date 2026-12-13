@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Layered image component
@@ -108,7 +108,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 
 1. **Pin, then move.** The section is a tall scroll track (about 150, 190 or 240 viewport heights for Subtle, Normal, Strong) and the stage inside it is `position: sticky`. Scroll progress `p` runs 0 to 1 over the pinned distance. A layer that only drifts while the section passes by is barely visible; a pinned stage gives the motion a whole screen of scroll to play in.
 2. **Scale and lower by depth.** Per layer: `scale(1 + p × 0.45 × strength × depth)` and a downward shift of `p × 10% of stage height × strength × depth`. The far plate nearly holds still, the near cut-out grows towards the visitor. Pointer motion (at most 28 × 14 px for the nearest layer, fine pointers only) is an extra, never the main effect: touch devices have none.
-3. **Transforms are a pure function of scroll and pointer position**, written in one `requestAnimationFrame`. No scroll library, no animation timeline, no state that can drift.
+3. **Transforms are a pure function of scroll and pointer position.** The baseline is one script that writes them in one `requestAnimationFrame`. Where the browser has scroll timelines (`@supports (animation-timeline: view())`) the stylesheet can drive the scroll part itself and the script keeps only the pointer: `references/head-app.md` § Native scroll timelines (matched the script's numbers in Chromium; Firefox and Safari not confirmed). No scroll library, no state that can drift.
 4. **Gate all of it on `prefers-reduced-motion: no-preference`**, in CSS as well as script. Without the gate the section is one still frame of normal height. Never put the pin outside the gate: a reduced-motion visitor would scroll through an empty tall section.
 5. **Pin below a sticky site header**, not under it: the stage's `top` is the header height and its height is the viewport minus that. Read the same `top` in the progress calculation, or progress starts early.
 6. **Overscan each layer** (about 6% on every side) so a moving layer never shows its cut edge.
@@ -122,6 +122,11 @@ Full code for the query mapper, the motion module, the client stack, the compone
 - **`Small screens` (row).** A portrait phone shows about a quarter of a 16:9 picture's width (measured at 390 px), so a layer that lives at a side, such as a gate or a frame, is cropped away completely. `Left` or `Right` sets that layer's `object-position` inside a portrait media query and brings it back; the other layers keep their framing. Moving a layer breaks its alignment with the plate, so it suits foreground layers.
 - **`Entrance` (row).** A layer fades in, fades out or slides away with the scroll progress. The motion script writes `transform` inline, so an added effect uses `opacity`, `translate` or `scale`, never `transform`. Keep the fade window short: a half-faded layer reads as a ghost. Scope the rules to the pinned track inside the reduced-motion gate, so every layer is fully visible when nothing moves.
 - **`Atmosphere` (placement).** `Haze` puts a fixed soft blur and dimming on the far layers: one paint, cheap. `Focus pull` sharpens the far layers as the visitor scrolls in; step the blur (three steps here) instead of following the scroll, because a blur that changes every frame repaints every frame.
+
+- **`Mood` (placement).** A colour wash over the whole picture (for example Warm dawn, Cold moonlight, Old photograph): one pseudo-element above the layers and under the scrim and copy, blended with `soft-light` or `color`. It changes a scene without new images. Not a `filter` on the stack: that creates a stacking context and the title can no longer sit between layers.
+- **`Ambient` (placement).** One loop that runs by itself (for example Drifting fog, Rain, Flickering light): one element, one keyframe animation on `transform`, `background-position` or `opacity`. A loop that starts on its own and runs over five seconds needs a pause control (WCAG 2.2.2), so it ships with a small client button; it is off under reduced motion, and a flicker stays under three changes a second (WCAG 2.3.1).
+
+Worked examples of a layer library, day against night, a personalized scene and a five-layer scene: `references/use-cases.md` § 3.
 
 ### Title behind the subject
 

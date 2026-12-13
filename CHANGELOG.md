@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.39.0 — 2026-12-13
+
+### Changed
+
+- `sitecore-content-sdk` 0.27.0, `content-sdk-layered-image` 0.7.0: two more optional placement dropdowns, `Mood` (a colour wash) and `Ambient` (a self-running loop with a pause button), with their code. The scroll motion may now run on native scroll timelines behind `@supports`, the script as fallback; matched the script in Chromium, not confirmed in Firefox or Safari. New worked examples: a layer library, day against night, a personalized scene, a five-layer scene.
+
 ## 0.38.0 — 2026-12-13
 
 ### Changed
