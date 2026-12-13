@@ -2,6 +2,13 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.37.0 — 2026-12-13
+
+### Changed
+
+- `sitecore-content-sdk` 0.25.0, `content-sdk-create-component` 0.5.4: a field or parameter with a known set of values is always a dropdown over option items, never validated text; when to pick Droplist and when Droplink.
+- `content-sdk-layered-image` 0.4.0: the three rendering options (`Motion`, `Strength`, `Title position`) are dropdowns too.
+
 ## 0.36.0 — 2026-12-13
 
 ### Changed
