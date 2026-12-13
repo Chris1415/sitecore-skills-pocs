@@ -7,6 +7,7 @@ Marketplace versions. Each plugin and skill also carries its own version.
 ### Changed
 
 - `sitecore-content-sdk` 0.24.0, `content-sdk-layered-image` 0.3.0: the layer's `Depth` is a dropdown with the steps 1 (farthest) to 8 (nearest) instead of validated text, so a wrong value cannot be typed and every layer can have its own depth. The skill also says how to change the depth scale on a live model without breaking the picture.
+- `sitecore-guide` 0.3.5, `sitecore-skills-guide` 0.1.12: catalog entry of `content-sdk-layered-image` follows its new description.
 
 ## 0.35.0 — 2026-12-13
 
