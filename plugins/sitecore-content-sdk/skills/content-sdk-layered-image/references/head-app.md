@@ -344,6 +344,91 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 .layered-tile figcaption { font-size: .8rem; padding-top: .35rem; }
 ```
 
+## Mood and Ambient
+
+Two placement dropdowns, both read as plain words from `params`. Unknown or missing values add nothing.
+
+```tsx
+const MOOD: Record<string, string> = { 'Warm dawn': ' layered--mood-dawn', 'Cold moonlight': ' layered--mood-moon', 'Old photograph': ' layered--mood-sepia' };
+// Whole class names in the map, so a check that every class used in code exists in the stylesheet can see them.
+const AMBIENT: Record<string, string> = { 'Drifting fog': 'layered-ambient--fog', Rain: 'layered-ambient--rain', 'Flickering light': 'layered-ambient--flicker' };
+// on the section: className={... + (MOOD[params.Mood] ?? '')}
+// inside the stage, after the stack: {AMBIENT[params.Ambient] && layers.length > 0 && <Ambient kind={AMBIENT[params.Ambient]} />}
+```
+
+```tsx
+'use client';
+import { useState } from 'react';
+
+/** The self-running layer of a scene and its pause button: a loop that starts by itself needs a way to stop it. */
+export function Ambient({ kind }: { kind: string }) {
+  const [paused, setPaused] = useState(false);
+  return (
+    <>
+      <div className={`layered-ambient ${kind}`} data-paused={paused || undefined} aria-hidden="true" />
+      <button type="button" className="layered-ambient-toggle" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+        {paused ? 'Play motion' : 'Pause motion'}
+      </button>
+    </>
+  );
+}
+```
+
+```css
+/* Mood: one wash above the layers, under the scrim and the copy. */
+.layered[class*="layered--mood-"] .layered-stage::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.layered--mood-dawn .layered-stage::after { background: linear-gradient(180deg, oklch(0.78 0.12 60), oklch(0.7 0.14 35)); mix-blend-mode: soft-light; opacity: .8; }
+.layered--mood-moon .layered-stage::after { background: oklch(0.62 0.13 255); mix-blend-mode: color; opacity: .55; }
+.layered--mood-sepia .layered-stage::after { background: oklch(0.55 0.07 70); mix-blend-mode: color; opacity: .85; }
+/* Ambient: hidden unless motion is allowed. */
+.layered-ambient, .layered-ambient-toggle { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .layered-ambient { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .layered-ambient[data-paused] { animation-play-state: paused; }
+  .layered-ambient-toggle { display: block; position: absolute; z-index: 5; right: 1rem; bottom: 1rem; }
+  /* The fog pattern repeats at half the band's width, so a half-width shift loops without a jump. */
+  .layered-ambient--fog { inset: 0 -100% 0 0; background: radial-gradient(ellipse 22% 30% at 12% 62%, oklch(0.9 0.01 250 / .5), transparent 70%), radial-gradient(ellipse 28% 24% at 38% 48%, oklch(0.9 0.01 250 / .4), transparent 70%), radial-gradient(ellipse 22% 30% at 62% 62%, oklch(0.9 0.01 250 / .5), transparent 70%), radial-gradient(ellipse 28% 24% at 88% 48%, oklch(0.9 0.01 250 / .4), transparent 70%); filter: blur(24px); animation: layered-fog 48s linear infinite; }
+  .layered-ambient--rain { inset: -20% 0 0 -20%; background: repeating-linear-gradient(100deg, transparent 0 14px, oklch(0.95 0.01 250 / .16) 14px 15px, transparent 15px 37px); background-size: 220px 260px; animation: layered-rain .7s linear infinite; }
+  .layered-ambient--flicker { background: radial-gradient(ellipse 60% 70% at 50% 45%, oklch(0.85 0.12 70), transparent 75%); mix-blend-mode: soft-light; animation: layered-flicker 7s steps(1, end) infinite; }
+}
+@keyframes layered-fog { to { transform: translateX(-50%); } }
+@keyframes layered-rain { to { background-position: -46px 260px; } }
+@keyframes layered-flicker { 0% { opacity: .55; } 9% { opacity: .35; } 14% { opacity: .6; } 41% { opacity: .5; } 47% { opacity: .28; } 53% { opacity: .58; } 78% { opacity: .45; } 100% { opacity: .55; } }
+```
+
+## Native scroll timelines
+
+Where the browser has view timelines, the stylesheet drives the pinned scroll and the script only adds the pointer. Same numbers as `parallax.ts`. Each layer carries its depth as a style value: `style={{ '--layered-d': layerDepth(row) }}`.
+
+```css
+/* Registered, so the timeline can animate it for everything that reads it (entrances, focus pull, copy). */
+@property --layered-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .layered--short { --layered-s: .55; }
+    .layered--normal { --layered-s: 1; }
+    .layered--long { --layered-s: 1.55; }
+    /* `contain` on a subject taller than the viewport is exactly the pinned distance; the inset is the sticky header. */
+    .layered--track { view-timeline: --layered block; view-timeline-inset: 65px 0px; animation: layered-progress linear both; animation-timeline: --layered; animation-range: contain 0% contain 100%; }
+    .layered--track .layered-layer { animation: layered-travel linear both, layered-enter linear both; animation-composition: replace, add; animation-timeline: --layered, --layered; animation-range: contain 0% contain 100%, entry 0% entry 100%; }
+  }
+}
+@keyframes layered-progress { from { --layered-p: 0; } to { --layered-p: 1; } }
+/* A layer is 112% of the stage (6% overscan each side), hence the / 1.12. */
+@keyframes layered-travel { from { scale: 1; translate: 0 0; } to { scale: calc(1 + .45 * var(--layered-s, 1) * var(--layered-d, 0)); translate: 0 calc(10% / 1.12 * var(--layered-s, 1) * var(--layered-d, 0)); } }
+@keyframes layered-enter { from { translate: 0 calc(5% / 1.12 * var(--layered-d, 0)); } to { translate: 0 0; } }
+```
+
+```ts
+export const nativeScroll = (): boolean => typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline: view()');
+// in attachParallax: const useScroll = (zoom !== 0 || shift !== 0) && !nativeScroll();  and write --layered-p only when useScroll.
+```
+
+- The CSS uses `scale` and `translate`, the script `transform`, so the pointer offset and the scroll travel add up without either overwriting the other.
+- **Give the keyframes an explicit `from`.** Without it the animation starts from the element's current value, and if a script also writes that property the two mix (measured: a quadratic curve instead of a straight one).
+- One animation owns `translate`. An effect that also moves the layer, such as a sideways slide-away, needs its own keyframes that carry both parts.
+- Measured in Chromium at desktop and phone size with the script made to stand down: progress, scale, the entry hang, a fade-out entrance and the copy fade all matched. **Not confirmed in Firefox or Safari**, and no frame times were taken: check both before relying on it.
+
 ## Tests worth having
 
 - The mapper returns rows far to near whatever order the payload has, and never more than the budget.
@@ -353,4 +438,6 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
 - Motion `None` or `Pointer`: no track class, so the section keeps its normal height.
 - `attachParallax`: a scroll sets a transform on the near layer and `--layered-p` on the track; under reduced motion it sets nothing. jsdom has no `matchMedia`: stub it.
 - A stylesheet test that the sticky rule sits inside the `no-preference` gate.
+- With the native path: jsdom answers true to every `CSS.supports` question, so stub it false for the script tests and true for one test that proves the script then leaves the scroll alone.
+- Read the test runner's own exit code. A result read through a pipe hides a failing suite.
 - One fixture captured from the real preview layout, so the payload shape is not invented.

@@ -170,7 +170,7 @@ Smallest, lowest-risk candidates for a first backend pass: Picture description, 
 - Move layers with transform and opacity only. Track height comes from server-rendered CSS, never from script after hydration.
 - Apply `will-change` only while the scene is near the viewport.
 - Each full-screen layer costs GPU memory. Estimate: about 12 MB per layer on a 1170x2532 phone screen. Merge or skip layers on phones.
-- Native scroll timelines: confirmed in all engines per InfoQ and caniuse (Firefox 159, about 90% global). Keep the script path behind `@supports`. The "Passing" mode is the safe part. Pinned on native CSS needs a probe. This would change rule 3 of the head-app section in `SKILL.md` ("no animation timeline").
+- Native scroll timelines: confirmed in all engines per InfoQ and caniuse (Firefox 159, about 90% global). Keep the script path behind `@supports`. The "Passing" mode is the safe part. Pinned on native CSS was probed since (2026-12-13) and matched the script in Chromium; rule 3 in `SKILL.md` now allows it behind `@supports`. Firefox and Safari are not confirmed.
 - Formats: `['image/avif','image/webp']` is order-sensitive. From Next.js 16 only allow-listed qualities are served. Check against the installed package. The plate stays opaque.
 - `sizes` should describe the drawn width including the zoom (inference).
 - Compare each layer's intrinsic size with the plate's and warn in editing mode on a mismatch. Tell authors not to crop layers in the modern media picker.
@@ -212,7 +212,7 @@ Technique:
 - Can an App Router client navigation be wrapped in a view transition in the installed versions?
 - Are lazy images inside a `display:none` branch really not fetched, and does the plate preload still fire?
 - Does a mask-position wipe repaint acceptably on phones?
-- Is the pinned scene within native scroll-timeline scope without a script?
+- Is the pinned scene within native scroll-timeline scope without a script? Yes in Chromium (probed 2026-12-13); Firefox and Safari open.
 - Does print break as expected?
 - Is the canvas contrast check reliable?
 
@@ -232,7 +232,7 @@ Decisions for the owner:
 - Library by Multilist or by reference rows.
 - Whether "Both" motion silently includes tilt.
 - How many parameters are acceptable in the one Advanced Styling list.
-- Whether to change the skill's "no animation timeline" rule.
+- Does the native scroll-timeline path behave the same in Firefox and Safari?
 
 ## 6. Sources
 
