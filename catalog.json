@@ -310,7 +310,7 @@
           "name": "content-sdk-layered-image",
           "description": "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows as datasource children, depth step, motion options, pinned scroll scene, Pages editing. Use for a parallax or depth hero. Not flat images.",
           "license": "Apache-2.0",
-          "version": "0.5.0",
+          "version": "0.6.0",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-layered-image"
         },
         {

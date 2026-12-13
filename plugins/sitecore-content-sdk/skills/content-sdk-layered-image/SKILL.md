@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Layered image component
@@ -29,7 +29,9 @@ Budget: **two to five layers**. Each layer is a full-canvas image download; thre
 
 ## What it is good for
 
-Offer these when someone asks what a layered image can do; detail, limits and what each one needs: `references/use-cases.md`.
+Offer these when someone asks what a layered image can do; detail, limits and what each one needs: `references/use-cases.md`. For a wider catalogue (configurators, shop the look, before and after, seasonal and scheduled layers, chapters, a layer library), where each option would live in Sitecore, and the accessibility, performance and sharing guard rails: `references/ideas-and-options.md`.
+
+They are examples, not a closed list. The model is small on purpose (layers, a depth, a few dropdowns); when a brief asks for something that is not here, work out what would change per layer and what per placement, and propose it.
 
 - **Granular control**: change one part of a picture (the figure, the sky, a product) without redoing the rest.
 - **Scroll and pointer motion**: the pinned scene the visitor walks into, with the title in front of or behind the subject.
@@ -48,12 +50,15 @@ Layered image                (datasource template, the container)
   Text             Rich Text
   └─ Image layer             (child row template, 1..n)
        Image       Image         one layer, same canvas as every other layer
-       Depth       Droplist over eight option items: 1 (farthest) to 8 (nearest)
+       Depth          Droplist over eight option items: 1 (farthest) to 8 (nearest)
+       Small screens  Droplist: Centre | Left | Right        (optional)
+       Entrance       Droplist: None | Fade in | Fade out | Slide away   (optional)
 
 LayeredImage Parameters      (rendering parameters template, each a Droplist over option items)
   Motion           Both | Pointer | Scroll | None
   Strength         Subtle | Normal | Strong
   Title position   In front | Behind subject
+  Atmosphere       None | Haze | Focus pull                  (optional)
 ```
 
 Why each choice:
@@ -65,6 +70,7 @@ Why each choice:
 - **The fallback image is its own field on the container, and it is optional.** Filled, it is shown alone while no layer has an image, and its alt names the picture. Empty, it is ignored: the layers render as usual and their own alts name the picture, far to near. It must be optional because a scene assembled from a library of layers has no matching flat picture (decided 2026-12-13). It is not "layer 0", and the component does not swap to it under reduced motion: there the layers stand still, stacked.
 - **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
 - **Every option is a dropdown.** `Motion`, `Strength` and `Title position` are Droplists, each over its own folder of option items named after the choices; the default sits on the parameter template's standard values. A Droplist stores the option's name, so the parameter arrives as the plain word. They started as validated text and were switched on a live model without touching the component: the placed component kept its stored words and delivered the same values on preview and live before and after (2026-12-13).
+- **Optional extras are more dropdowns, and each is one class.** `Small screens` and `Entrance` on the row and `Atmosphere` on the placement were added after browser probes (`references/use-cases.md`). The pattern is the point, more than these three: a new presentation choice is a Droplist whose value the component turns into one class, the stylesheet does the rest, and an empty or unknown value adds no class, so rows written before the field existed render as before. Put a choice on the **row** when it is about one layer, on the **placement** when it is about how this page shows the picture, on the **container** when it belongs to the picture wherever it is placed. Treat the three as examples; a brand may need others (a tint, a mask, a different entrance) or none.
 - **Container template**: base templates `_HorizonDatasourceGrouping` and `_PublishingGroupingTemplate`, `__Masters` on its standard values = the row template, and the rendering's `Datasource Template` = a **branch** that ships one row (depth `Far`). Without the branch a new datasource opens empty and the editor has nothing to click.
 - **Datasource location** `page:/Data` unless the picture is shared across pages.
 
@@ -84,6 +90,8 @@ query LayeredImageQuery($datasource: String!, $language: String!) {
       results {
         image: field(name: "Image") { jsonValue }
         depth: field(name: "Depth") { jsonValue }
+        smallScreens: field(name: "Small screens") { jsonValue }
+        entrance: field(name: "Entrance") { jsonValue }
       }
     }
   }
@@ -108,6 +116,12 @@ Full code for the query mapper, the motion module, the client stack, the compone
 8. **Server component outside, one small client component inside.** Only the stack that attaches the listeners is a client component. Keep pure helpers (`scrolls()`, travel maths) in a plain module: a function exported from a `'use client'` file cannot be called from the server component.
 9. **Image loading.** The back plate is the LCP image: preload it with high priority. The other layers load eagerly too (a late cut-out pops in over a visible plate). On a portrait screen a landscape canvas is cropped by `object-fit: cover`, so the image is wider than the viewport: use `sizes="(orientation: portrait) 178vh, 100vw"` for a 16:9 canvas, or phones get a blurred file.
 10. **Accessibility.** The stack is one image to assistive tech: `role="img"` labelled with the fallback image's alt, or without a fallback with the layers' own alts joined far to near; with no alt anywhere it carries no role. Give every layer image an alt in the Media Library for that reason.
+
+### Optional extras
+
+- **`Small screens` (row).** A portrait phone shows about a quarter of a 16:9 picture's width (measured at 390 px), so a layer that lives at a side, such as a gate or a frame, is cropped away completely. `Left` or `Right` sets that layer's `object-position` inside a portrait media query and brings it back; the other layers keep their framing. Moving a layer breaks its alignment with the plate, so it suits foreground layers.
+- **`Entrance` (row).** A layer fades in, fades out or slides away with the scroll progress. The motion script writes `transform` inline, so an added effect uses `opacity`, `translate` or `scale`, never `transform`. Keep the fade window short: a half-faded layer reads as a ghost. Scope the rules to the pinned track inside the reduced-motion gate, so every layer is fully visible when nothing moves.
+- **`Atmosphere` (placement).** `Haze` puts a fixed soft blur and dimming on the far layers: one paint, cheap. `Focus pull` sharpens the far layers as the visitor scrolls in; step the blur (three steps here) instead of following the scroll, because a blur that changes every frame repaints every frame.
 
 ### Title behind the subject
 

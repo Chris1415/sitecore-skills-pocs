@@ -6,7 +6,8 @@ Marketplace versions. Each plugin and skill also carries its own version.
 
 ### Changed
 
-- `sitecore-content-sdk` 0.26.0, `content-sdk-layered-image` 0.5.0: new section and reference on what a layered image is good for (granular control, motion, cheap variants, personalization per layer, a layer library) and on seven extensions that were tried in the browser but are not built, with what each needs. The flat image is now optional: without it the layers' own alts name the picture.
+- `sitecore-content-sdk` 0.26.0, `content-sdk-layered-image` 0.6.0: new section and reference on what a layered image is good for (granular control, motion, cheap variants, personalization per layer, a layer library) and on seven extensions that were tried in the browser but are not built, with what each needs. The flat image is now optional: without it the layers' own alts name the picture.
+- Same skill: three optional dropdowns built after those probes, `Small screens` and `Entrance` on the layer row and `Atmosphere` on the placement, with the pattern behind them (one dropdown value, one class). New reference `ideas-and-options.md` from research: more use cases worded as examples, where each option would live in Sitecore, a layer-library model, guard rails for accessibility, performance and sharing, open questions and sources.
 
 ## 0.37.0 — 2026-12-13
 
