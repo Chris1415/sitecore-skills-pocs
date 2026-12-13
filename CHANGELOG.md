@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.38.0 — 2026-12-13
+
+### Changed
+
+- `sitecore-content-sdk` 0.26.0, `content-sdk-layered-image` 0.5.0: new section and reference on what a layered image is good for (granular control, motion, cheap variants, personalization per layer, a layer library) and on seven extensions that were tried in the browser but are not built, with what each needs. The flat image is now optional: without it the layers' own alts name the picture.
+
 ## 0.37.0 — 2026-12-13
 
 ### Changed

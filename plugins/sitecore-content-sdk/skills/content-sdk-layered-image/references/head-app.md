@@ -232,7 +232,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
           ))}
           <figure className="layered-tile">
             <NextImage field={fallback} sizes="240px" />
-            <figcaption>Flat image</figcaption>
+            <figcaption>Flat image · optional</figcaption>
           </figure>
         </div>
         {copy}
@@ -245,7 +245,10 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
   const farCount = Math.max(1, layers.filter((r) => layerDepth(r) <= DEPTH.Far).length);
   const titleBehind = params['Title position'] === 'Behind subject' && layers.length > 1 && !!title?.value;
   const strength = STRENGTH[params.Strength] ?? STRENGTH.Normal;
-  const alt = typeof fallback?.value?.alt === 'string' ? fallback.value.alt : '';
+  // The flat image is optional. With one, its alt names the picture; without, the layers' own alts do, far to near.
+  const flatAlt = typeof fallback?.value?.alt === 'string' ? fallback.value.alt : '';
+  const layerAlts = layers.map((r) => r.image?.jsonValue?.value?.alt).filter((a): a is string => typeof a === 'string' && a.trim() !== '');
+  const alt = flatAlt || layerAlts.join(', ');
   const pinned = layers.length > 0 && scrolls(motion);
 
   return (

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Layered image component
@@ -27,13 +27,23 @@ Measured 2026-12-12 on one SitecoreAI tenant and one App Router head app: built,
 
 Budget: **two to five layers**. Each layer is a full-canvas image download; three is the common case.
 
+## What it is good for
+
+Offer these when someone asks what a layered image can do; detail, limits and what each one needs: `references/use-cases.md`.
+
+- **Granular control**: change one part of a picture (the figure, the sky, a product) without redoing the rest.
+- **Scroll and pointer motion**: the pinned scene the visitor walks into, with the title in front of or behind the subject.
+- **Cheap variants**: a second scene reuses most layers and changes one, for a season, a campaign or a market.
+- **Personalization and A/B tests per layer**: an audience gets the variant scene; only one image differs.
+- **A layer library**: plates and cut-outs kept as reusable media and assembled into scenes, for example one setting with a line of products.
+
 ## The content model
 
 It is a **list component** (see `content-sdk-list-component` for the four legs; all four apply here): the layers are children of the datasource, so an editor adds, removes and reorders them in place.
 
 ```
 Layered image                (datasource template, the container)
-  Fallback image   Image         the whole picture as one flat file
+  Fallback image   Image         optional: the whole picture as one flat file
   Title            Single-Line Text
   Text             Rich Text
   └─ Image layer             (child row template, 1..n)
@@ -52,7 +62,7 @@ Why each choice:
 - **Depth is a step from 1 to 8, picked from a dropdown.** 1 is the farthest layer, 8 the nearest; the code maps a step evenly onto a travel factor (0.15 for 1 up to 1 for 8). Eight steps because the row budget is eight, so every layer can have its own depth. Make the field a `Droplist` whose `Source` is a folder of eight option items named `1` to `8` (a small field-less `Option` template, sort order set; see `content-sdk-create-component` for the option-items pattern). A Droplist stores the option's **name**, so the delivered `jsonValue.value` is the step as a string. Put "1 is the farthest layer, 8 the nearest" in the field's short description.
 - **Not a free number, and not free text.** A free number lets an author type a value out of range and lets two scenes on one site move differently for no reason. The first version was a Single-Line Text validated as `^(Far|Mid|Near)$`: a typo such as `near` was typed first and refused afterwards. Three words in a dropdown fixed the typo but made every layer beyond the third share a depth, so the first author asked for numbers (2026-12-13).
 - **Changing the depth scale on a live model: keep the old values readable.** Switching the field type and the option list kept the existing rows' stored values, and they kept arriving on preview and live. So the mapping code accepts the old words beside the new steps, the head app is deployed first, and only then are the rows moved to the new values and published. Publishing the new values before the deploy would give every layer the fallback depth and break the stacking order.
-- **The fallback image is its own field on the container**, not "layer 0". It is what reduced-motion visitors, link previews and any failure see, and it is the picture's alt text. Keep it even when every layer is present.
+- **The fallback image is its own field on the container, and it is optional.** Filled, it is shown alone while no layer has an image, and its alt names the picture. Empty, it is ignored: the layers render as usual and their own alts name the picture, far to near. It must be optional because a scene assembled from a library of layers has no matching flat picture (decided 2026-12-13). It is not "layer 0", and the component does not swap to it under reduced motion: there the layers stand still, stacked.
 - **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
 - **Every option is a dropdown.** `Motion`, `Strength` and `Title position` are Droplists, each over its own folder of option items named after the choices; the default sits on the parameter template's standard values. A Droplist stores the option's name, so the parameter arrives as the plain word. They started as validated text and were switched on a live model without touching the component: the placed component kept its stored words and delivered the same values on preview and live before and after (2026-12-13).
 - **Container template**: base templates `_HorizonDatasourceGrouping` and `_PublishingGroupingTemplate`, `__Masters` on its standard values = the row template, and the rendering's `Datasource Template` = a **branch** that ships one row (depth `Far`). Without the branch a new datasource opens empty and the editor has nothing to click.
@@ -97,7 +107,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 7. **Listen for pointer moves on `window`.** The stack sits behind the copy and a scrim and never receives pointer events itself (measured: a listener on the stack never fired).
 8. **Server component outside, one small client component inside.** Only the stack that attaches the listeners is a client component. Keep pure helpers (`scrolls()`, travel maths) in a plain module: a function exported from a `'use client'` file cannot be called from the server component.
 9. **Image loading.** The back plate is the LCP image: preload it with high priority. The other layers load eagerly too (a late cut-out pops in over a visible plate). On a portrait screen a landscape canvas is cropped by `object-fit: cover`, so the image is wider than the viewport: use `sizes="(orientation: portrait) 178vh, 100vw"` for a 16:9 canvas, or phones get a blurred file.
-10. **Accessibility.** The stack is one image to assistive tech: `role="img"` with the fallback image's alt as the label; the layer images inside carry empty alts.
+10. **Accessibility.** The stack is one image to assistive tech: `role="img"` labelled with the fallback image's alt, or without a fallback with the layers' own alts joined far to near; with no alt anywhere it carries no role. Give every layer image an alt in the Media Library for that reason.
 
 ### Title behind the subject
 
@@ -105,7 +115,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 
 ### Editing in Pages
 
-Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · depth 4", "Flat image"). The depth in the caption is plain text, not a `Text` field component: an inline text chrome would let an author type past the dropdown, and the value is picked in the field panel of the layer item. **Above the tiles show the layers assembled as one still picture**, so the author sees what the parts add up to: plain images stacked far to near, no motion, not clickable (`pointer-events: none`), sized by the first layer's own ratio. Tiles alone were not enough: the first author to open the component asked where the finished picture was (2026-12-13). Measured through the editing render endpoint while the depth was still an inline text: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text); the three Depth chromes go away with the plain caption (not measured again). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
+Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · depth 4", "Flat image · optional"). The depth in the caption is plain text, not a `Text` field component: an inline text chrome would let an author type past the dropdown, and the value is picked in the field panel of the layer item. **Above the tiles show the layers assembled as one still picture**, so the author sees what the parts add up to: plain images stacked far to near, no motion, not clickable (`pointer-events: none`), sized by the first layer's own ratio. Tiles alone were not enough: the first author to open the component asked where the finished picture was (2026-12-13). Measured through the editing render endpoint while the depth was still an inline text: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text); the three Depth chromes go away with the plain caption (not measured again). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
 
 ## Authoring and upkeep
 
@@ -115,7 +125,7 @@ Through the Marketer MCP (see `sitecoreai-content-composition`): create the page
 
 - **Same canvas for every file**: identical pixel size and framing for all layers and the flat image. A layer exported at another size or crop no longer lines up.
 - **Replace one layer** by uploading the new file and pointing that row's `Image` at it (measured: a full scene swap was three row updates and one container update).
-- **Keep the flat image in step.** If a layer changes what the picture shows, upload a new flat image too. It is what a share preview and a reduced-motion visitor see.
+- **Keep the flat image in step, or leave it empty.** If a layer changes what the picture shows, upload a new flat image too or clear the field: a flat image that shows another scene is worse than none.
 - **Format**: opaque plate as JPEG or WebP, cut-outs as PNG or WebP with alpha. Check that transparency survives the image optimizer of the hosting platform (measured: 79% transparent pixels before and after). A client that gets a JPEG back has no alpha.
 - **Back plate must be complete.** Where a cut-out moves, the plate behind it shows. A plate with a hole where the subject was looks broken at the first scroll.
 
