@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Layered image component
@@ -38,7 +38,7 @@ Layered image                (datasource template, the container)
   Text             Rich Text
   └─ Image layer             (child row template, 1..n)
        Image       Image         one layer, same canvas as every other layer
-       Depth       Single-Line Text, validated ^(Far|Mid|Near)$
+       Depth       Droplist over three option items: Far, Mid, Near
 
 LayeredImage Parameters      (rendering parameters template)
   Motion           Both | Pointer | Scroll | None
@@ -50,6 +50,7 @@ Why each choice:
 
 - **Rows are children, not a Multilist.** A layer belongs to one picture. A child row is added in one action in Pages and travels with the datasource.
 - **Depth is a word, not a number.** `Far`, `Mid`, `Near` are mapped to travel factors in code (0.15, 0.55, 1). An editor cannot tune a float by eye, and a free number lets two scenes on one site move differently for no reason. A design that needs a fourth step adds a word.
+- **Depth is a dropdown, not validated text.** Make it a `Droplist` whose `Source` is a folder of three option items named `Far`, `Mid`, `Near` (a small field-less `Option` template, sort order set so they list far to near; see `content-sdk-create-component` for the option-items pattern). A Droplist stores the option's **name**, so the delivered `jsonValue.value` is the plain word and the mapping code does not change. The first version was a Single-Line Text with the validation `^(Far|Mid|Near)$`: a typo such as `near` was typed first and refused afterwards, and the first author asked for a list instead (2026-12-13). Switching the field type on a live model kept the three existing rows' values, read on preview and live.
 - **The fallback image is its own field on the container**, not "layer 0". It is what reduced-motion visitors, link previews and any failure see, and it is the picture's alt text. Keep it even when every layer is present.
 - **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
 - **Container template**: base templates `_HorizonDatasourceGrouping` and `_PublishingGroupingTemplate`, `__Masters` on its standard values = the row template, and the rendering's `Datasource Template` = a **branch** that ships one row (depth `Far`). Without the branch a new datasource opens empty and the editor has nothing to click.
@@ -102,7 +103,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 
 ### Editing in Pages
 
-Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · Mid", "Flat image") whose depth word is the editable Text field. **Above the tiles show the layers assembled as one still picture**, so the author sees what the parts add up to: plain images stacked far to near, no motion, not clickable (`pointer-events: none`), sized by the first layer's own ratio. Tiles alone were not enough: the first author to open the component asked where the finished picture was (2026-12-13). Measured through the editing render endpoint: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
+Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack**: lay every layer and the flat image out side by side as tiles on a checkerboard, each with a caption ("Layer 2 · Mid", "Flat image"). The depth word in the caption is plain text, not a `Text` field component: an inline text chrome would let an author type past the dropdown, and the value is picked in the field panel of the layer item. **Above the tiles show the layers assembled as one still picture**, so the author sees what the parts add up to: plain images stacked far to near, no motion, not clickable (`pointer-events: none`), sized by the first layer's own ratio. Tiles alone were not enough: the first author to open the component asked where the finished picture was (2026-12-13). Measured through the editing render endpoint while the depth was still an inline text: nine field chromes, each bound to its own item (three Image, three Depth, Fallback image, Title, Text); the three Depth chromes go away with the plain caption (not measured again). Selecting a layer in the real Pages canvas has not been confirmed by hand yet `[probe-gated]`: open the page in Pages, click a tile, replace its image.
 
 ## Authoring and upkeep
 

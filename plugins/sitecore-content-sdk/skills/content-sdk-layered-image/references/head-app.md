@@ -217,7 +217,7 @@ export const Default = ({ rendering, params, page }: ComponentWithContextProps):
             <figure className="layered-tile" key={i}>
               <NextImage field={row.image?.jsonValue} sizes="240px" />
               <figcaption>
-                Layer {i + 1} · <Text field={row.depth?.jsonValue} />
+                Layer {i + 1} · {row.depth?.jsonValue?.value}
               </figcaption>
             </figure>
           ))}

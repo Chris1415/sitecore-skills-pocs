@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.36.0 — 2026-12-13
+
+### Changed
+
+- `sitecore-content-sdk` 0.24.0, `content-sdk-layered-image` 0.3.0: the layer's `Depth` is a dropdown (a Droplist over three option items) instead of validated text, so a wrong word cannot be typed. The delivered value is the same plain word; the editing tile shows it as plain text.
+
 ## 0.35.0 — 2026-12-13
 
 ### Changed
