@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-12). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Layered image component
@@ -40,7 +40,7 @@ Layered image                (datasource template, the container)
        Image       Image         one layer, same canvas as every other layer
        Depth       Droplist over eight option items: 1 (farthest) to 8 (nearest)
 
-LayeredImage Parameters      (rendering parameters template)
+LayeredImage Parameters      (rendering parameters template, each a Droplist over option items)
   Motion           Both | Pointer | Scroll | None
   Strength         Subtle | Normal | Strong
   Title position   In front | Behind subject
@@ -54,6 +54,7 @@ Why each choice:
 - **Changing the depth scale on a live model: keep the old values readable.** Switching the field type and the option list kept the existing rows' stored values, and they kept arriving on preview and live. So the mapping code accepts the old words beside the new steps, the head app is deployed first, and only then are the rows moved to the new values and published. Publishing the new values before the deploy would give every layer the fallback depth and break the stacking order.
 - **The fallback image is its own field on the container**, not "layer 0". It is what reduced-motion visitors, link previews and any failure see, and it is the picture's alt text. Keep it even when every layer is present.
 - **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
+- **Every option is a dropdown.** `Motion`, `Strength` and `Title position` are Droplists, each over its own folder of option items named after the choices; the default sits on the parameter template's standard values. A Droplist stores the option's name, so the parameter arrives as the plain word. They started as validated text and were switched on a live model without touching the component: the placed component kept its stored words and delivered the same values on preview and live before and after (2026-12-13).
 - **Container template**: base templates `_HorizonDatasourceGrouping` and `_PublishingGroupingTemplate`, `__Masters` on its standard values = the row template, and the rendering's `Datasource Template` = a **branch** that ships one row (depth `Far`). Without the branch a new datasource opens empty and the editor has nothing to click.
 - **Datasource location** `page:/Data` unless the picture is shared across pages.
 

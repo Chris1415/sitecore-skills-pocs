@@ -4,7 +4,7 @@ description: "Creates a component (rendering) on a SitecoreAI tenant via Authori
 license: Apache-2.0
 metadata:
   author: Christian Hahn
-  version: "0.5.3"
+  version: "0.5.4"
 ---
 
 # Sitecore Create Component (clone an OOTB rendering, then customize — via Authoring+Management GraphQL)
@@ -79,6 +79,8 @@ When creating **datasource** fields, set the field's **`Source`** to the standar
 ## Rendering-parameter Source rules
 
 > **Rule of thumb — rendering parameter vs datasource field.** A **rendering parameter** controls **styling / behavior** (color, size, alignment, on/off) and is a **Single-Line Text**, **Checkbox**, or **Droplink** over a fixed choice set. A **datasource field** holds **content** (text, image, link, child items). A param that needs a fixed list of choices → a **Droplink** + the option-items pattern below; never a datasource field, and never the literal value in `Source`.
+>
+> **A known set of values is always a dropdown, on a datasource field as much as on a parameter.** Any field whose valid values are a closed set (a depth step, an alignment, a size, a mode) is a **Droplist or Droplink over option items**, never a Single-Line Text with a validation rule. Validated text lets the author type the wrong value first and refuses it afterwards; a dropdown makes the wrong value impossible. **Droplist** when the head app needs the plain word: it stores the option's *name*, so a datasource field delivers `{ value: "<name>" }` and a parameter the name itself, and switching a validated text field to it keeps the stored values. **Droplink** when the head app needs the option item's own fields. Render such a value as plain text in editing, not through an inline `Text` chrome that lets the author type past the dropdown. Single-Line Text is for values with no fixed set.
 
 Parameter fields obey the SAME `Source` law as datasource fields: **the `Source` only accepts items or (fast/relative) queries that resolve to a list of items** — it is NOT a slot for a literal flag value. Pick the field TYPE for the interaction, and the `Source` to match:
 
