@@ -44,8 +44,8 @@ These are examples to spark ideas, not a closed list and not rules.
 - **Layer an existing photo.** Example: an approved campaign photo is decomposed into layers by an open model, and one layer is split again later when a page needs it (Qwen-Image-Layered, Apache 2.0).
 - **A swapped layer that belongs.** Example: a studio product shot is relit for the scene and gets its own contact-shadow layer at the ground depth. The shadow layer is an unsourced idea.
 - **Author-supplied cut-outs.** Example: a product photo is cut out with an open model (BiRefNet, MIT) and enters the library after a curator's edge check.
-- **Suggested depth.** Example: a depth estimate of the flat source proposes each layer's Depth step and flags an inverted order. Unsourced idea.
-- **Starter scenes.** Example: a branch template creates four pre-named rows at depths 1, 3, 5, 7 so the author only drops images in.
+- **Suggested depth.** Example: a depth estimate of the flat source proposes the row order (far to near) and flags an inverted one. Unsourced idea.
+- **Starter scenes.** Example: a branch template creates four pre-named rows, far to near, so the author only drops images in.
 - **Locked plate, swappable subject.** Example: a regional team may change only the near layer; depth and blend stay read-only for authors.
 
 ### Marketing operations
@@ -105,9 +105,9 @@ Documented limits that shape the table:
 | Reveal on | Layer row field | Datetime | empty = always | Medium | Stored in UTC. With optional "Teaser image". |
 | Appears from / Leaves after chapter | Layer row field | Droplist | Always, 1-8 | Large | |
 | Library layer | Layer row field | Droplink | one shared layer | Medium | Row carries its own image or the link. Editor must see which wins. |
-| Field scope | Layer template | setting | Image versioned; Depth and geometry dropdowns Shared | Small | Inference. A Shared field bypasses workflow. |
+| Field scope | Layer template | setting | Image versioned; row dropdowns Shared | Small | Inference. A Shared field bypasses workflow. |
 | Parameter defaults | Standard Values | n/a | Strength subtle, Title in front | Small | Later changes reach untouched items. |
-| Starter scene | Branch template | n/a | four rows at 1, 3, 5, 7 | Small | Later branch changes do not reach created items. |
+| Starter scene | Branch template | n/a | four rows, far to near | Small | Later branch changes do not reach created items. |
 | Manage items | Parent template inheritance | base templates | `_HorizonDatasourceGrouping`, `_PublishingGroupingTemplate` | Small | Documented. Parent only. Also fixes child-only publishing. |
 | Frame and tint presets | Site Styles | Style items | vignette, rounded frame | Small | Site-scoped; every new site needs the items. |
 | Seasonal or timed swap | No new field | Publishing availability or Personalize | summer, winter | Small | Scheduling does not publish by itself. |
@@ -120,12 +120,12 @@ Smallest, lowest-risk candidates for a first backend pass: Picture description, 
 
 **Option A: Multilist or Treelist "Library layers" on the datasource.**
 - Authors pick shared Layer items from a site Data folder. Edited in the Content tab, not on the canvas.
-- The library layer's own Depth is its only depth. A scene cannot override it.
+- A layer's place in the field is its depth, as with child rows.
 - Payload is a direct array of resolved items. An empty field may arrive as `{}`. Treat `{}` and `[]` as empty.
-- Unverified: whether picked items carry Image and Depth at the default serialization depth.
+- Unverified: whether picked items carry Image and the row options at the default serialization depth.
 
 **Option B: a thin "Layer reference" row.**
-- A child row holds a Droplink to the library layer plus its own Depth dropdown.
+- A child row holds a Droplink to the library layer; its place among the rows is its depth.
 - Keeps per-scene depth and the existing row model. One row type or two is a design choice.
 - A row with both an own Image and a link has two sources for one value. Show which wins. A rendering must not ignore a filled field.
 
@@ -201,7 +201,7 @@ Sitecore, each worth one probe:
 - Does a query Source on a Droplink work in Pages?
 - Does a root Source restrict the Pages media picker?
 - What does a Droplink deliver as a parameter value?
-- Do picked library items carry Image and Depth at the default serialization depth?
+- Do picked library items carry Image and the row options at the default serialization depth?
 - How does a cropped or focal-pointed modern Media Library asset arrive in layout data?
 - Does WebP or AVIF transparency survive Edge resize parameters and the Next optimizer?
 - Which publishing mode does the environment use?
