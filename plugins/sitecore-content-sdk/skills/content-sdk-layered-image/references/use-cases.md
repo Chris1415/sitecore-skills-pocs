@@ -8,9 +8,11 @@ What the component is good for, and what each use needs. Section 1 works with th
 |---|---|---|
 | **Granular control** | Each layer is its own child item with its own image. Replace one layer's image and the rest of the picture stays. | A layer swapped by hand rarely matches the scene's light and perspective. Regenerate the layer from the same source picture so it fits, and update or clear the flat image. |
 | **Scroll and pointer motion** | `Motion`, `Strength` and `Title position` on the placement. The scene pins while the visitor scrolls; near layers grow and leave, the far plate barely moves. | Portrait screens crop a 16:9 picture to its centre; keep the subject in the middle third. |
+| **A from-to change on scroll** | A sub-layer under a layer row: the layer turns into it on the pinned scroll, far layers first. Day to night, weather, season, before and after. `Time shift` adds a dusk or dawn wash mid-way. | Each sub-layer must share its layer's canvas and outline, or the handover shows double edges. Only the first sub-layer of a row is read. Under reduced motion the visitor sees the leading layers only, so they must tell the story alone. |
+| **Explaining the picture** | The `Flat` and `Layers` variants of the same datasource: the original picture, then its layers apart, for an article. | Placement options do nothing on these two. |
 | **Cheap variants** | A second datasource whose layer rows point at the same media for the unchanged layers and at a new image for one layer. | Every file must share the canvas size and framing, or the layers no longer line up. |
 | **Personalization and A/B tests per layer** | Sitecore personalization swaps the component's datasource. Point the variant at a scene from "cheap variants": the audience sees the same setting with one layer changed. | Personalization works on the datasource, not on a single row; the variant is a whole scene item even if only one image differs. |
-| **A layer library** | Keep plates and cut-outs as media in one folder per setting. A scene is then an assembly: pick a plate, pick cut-outs, set their depths. | Only layers made for the same canvas and camera fit together. A freely assembled scene has no matching flat picture: leave `Fallback image` empty (it is optional) and give every layer image an alt, because the alts then name the picture. |
+| **A layer library** | Keep plates and cut-outs as media in one folder per setting. A scene is then an assembly: pick a plate, pick cut-outs, put the rows in order far to near. | Only layers made for the same canvas and camera fit together. A freely assembled scene has no matching flat picture: leave `Fallback image` empty (it is optional) and give every layer image an alt, because the alts then name the picture. |
 
 How to offer it: start from what changes and what stays. If one part of a picture changes often (season, product, person) and the rest stays, layers pay off. If the whole picture changes every time, a plain image is the better component.
 
@@ -49,10 +51,11 @@ One media folder per setting. Here: a lane by night, the same lane by day, a man
 
 ### Day against night
 
-The same scene at another time of day is a second datasource whose rows point at daylight versions of the same files.
+The same scene at another time of day is either a second datasource whose rows point at daylight versions of the same files, or, inside one scene, a sub-layer under each layer that changes (verified 2026-12-14 in Chromium on a deployed site, desktop size, with a day-to-night scene and a weather scene).
 
 - **Redraw the plate over the original**, keeping the canvas, so every edge stays in place. Check by laying one at half opacity over the other: no double edges.
 - **Swapping the plate alone is not enough.** Night cut-outs over a day plate keep their night light and read as too dark. Relight each cut-out too: compose it over the new plate, give that picture to the image tool and ask for only that layer back, same position and size, relit.
+- With sub-layers, a layer that does not change (a wall, a gate) needs no sub-layer: it stays while the others turn.
 - A visitor-local switch (day scene by day, night scene by night) is then a personalization or a small script choosing between two datasources; not built here.
 
 ### A personalized scene

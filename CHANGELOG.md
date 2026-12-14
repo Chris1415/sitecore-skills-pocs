@@ -2,6 +2,13 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.40.0 — 2026-12-14
+
+### Changed
+
+- `sitecore-content-sdk` 0.28.0, `content-sdk-layered-image` 0.8.0: a layer's depth is now its place in the list (first row farthest, last nearest); the `Depth` dropdown is gone. New: a layer row may hold a sub-layer, which is what the layer turns into on scroll (day to night, weather, any from-to change), and two variants, `Flat` and `Layers`, that show the original picture and its parts. The Pages view shows the flat image apart from the layers. Head-app code in the reference is replaced with the current code. Sub-layer scenes were viewed in Chromium on desktop; editing a sub-layer in Pages, Firefox and Safari are not confirmed.
+- `sitecore-guide` 0.3.6, `sitecore-skills-guide` 0.1.13: catalog entry of `content-sdk-layered-image` follows its new description.
+
 ## 0.39.0 — 2026-12-13
 
 ### Changed
