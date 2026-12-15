@@ -97,12 +97,12 @@ for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
   for (const s of sections) {
     if (!new RegExp(`^## ${s}\\b`, 'mi').test(src)) err(rel, 'G024', `missing section "## ${s}"`);
     // the closing _Source:_ line belongs to the file, not to its last section
-    else if (!sectionOf(src, s).replace(/^_Source: .*_\s*$/m, '').trim()) err(rel, 'G035', `section "## ${s}" is empty: write the content, or "None" with the reason`);
+    else if (!sectionOf(src, s).replace(/^_Source: .*_\s*$/m, '').trim()) err(rel, 'G039', `section "## ${s}" is empty: write the content, or "None" with the reason`);
   }
   if (f !== STRUCTURE) {
     const comp = h1?.[1].match(/\(`([^`]+)`[^)]*\)\s*$/)?.[1];
     if (!comp) err(rel, 'G025', 'H1 must end with the component name in backticks: "# Display Name (`componentName`)", optionally followed by more text inside the brackets');
-    else if (components.has(comp)) err(rel, 'G029', `\`${comp}\` already has a reference (${components.get(comp)}): one reference per component`);
+    else if (components.has(comp)) err(rel, 'G038', `\`${comp}\` already has a reference (${components.get(comp)}): one reference per component`);
     else components.set(comp, rel);
     const dont = sectionOf(src, 'Do not use when');
     for (const line of dont.split('\n').filter((l) => /^- /.test(l))) {
@@ -162,10 +162,17 @@ if (!invFile) {
   const known = new Set(inv.renderings.map((r) => r.componentName));
   // on this site = offered (Available Renderings, partial designs) or placed on one of its real pages
   const onSite = new Set(offered);
+  // the renderings themselves, for the field check: two renderings can share a componentName
+  const siteRenderings = new Set();
+  for (const g of site.availableRenderings ?? []) {
+    if (g.renderingIds) { for (const id of g.renderingIds) if (byId.has(id)) siteRenderings.add(byId.get(id)); }
+    else for (const n of g.renderings) if (byName.has(n)) siteRenderings.add(byName.get(n));
+  }
+  for (const p of site.partialDesigns ?? []) for (const r of p.renderings) if (placed(r)) siteRenderings.add(placed(r));
   for (const p of site.pages ?? []) {
     if (p.scaffolding) continue;
-    for (const lay of Object.values(p.layouts ?? {})) for (const r of lay.renderings) if (placed(r)) onSite.add(placed(r).componentName);
-    for (const r of p.designRenderings ?? []) if (placed(r)) onSite.add(placed(r).componentName);
+    for (const lay of Object.values(p.layouts ?? {})) for (const r of lay.renderings) if (placed(r)) { onSite.add(placed(r).componentName); siteRenderings.add(placed(r)); }
+    for (const r of p.designRenderings ?? []) if (placed(r)) { onSite.add(placed(r).componentName); siteRenderings.add(placed(r)); }
   }
   for (const [c, rel] of components) {
     if (!known.has(c)) err(rel, 'G031', `\`${c}\` is not a rendering in the inventory: an invented or renamed component`);
@@ -183,13 +190,14 @@ if (!invFile) {
       if (v.name.toLowerCase() !== 'default' && !named.has(v.name.toLowerCase())) warn(components.get(c), 'G036', `the site has the Headless Variant "${v.name}" of \`${c}\`, and the Variants table does not name it`);
     }
   }
-  // field names in the Fields table against the datasource template and its child rows, where both are serialized
+  // Field names in the Fields table against the datasource template and its child rows. Checked only where the
+  // inventory can answer: every template of the component on this site is serialized with all its base
+  // templates, and a list component has real rows to read its row fields from.
   for (const [c, names] of fieldsNamed) {
-    const r = inv.renderings.find((x) => x.componentName === c && onSite.has(c));
-    const tpl = r?.datasourceTemplate;
-    if (!tpl?.fields) continue;
-    const real = new Set([...tpl.fields.map((f) => f.name), ...(tpl.childRows ?? []).flatMap((row) => (row.fields ?? []).map((f) => f.split(':')[0]))].map((n) => n.toLowerCase()));
-    for (const n of names) if (!real.has(n.toLowerCase())) warn(components.get(c), 'G037', `field "${n}" is not on the datasource template of \`${c}\` or its child rows in the inventory: a renamed or invented field, or one from another item (then say where it comes from)`);
+    const tpls = [...siteRenderings].filter((x) => x.componentName === c).map((x) => x.datasourceTemplate).filter(Boolean);
+    if (!tpls.length || tpls.some((t) => !t.fields || t.unresolvedBaseTemplates || (t.insertOptions && !t.childRows) || (t.childRows ?? []).some((row) => !row.fields))) continue;
+    const real = new Set(tpls.flatMap((t) => [...t.fields.map((f) => f.name), ...(t.childRows ?? []).flatMap((row) => row.fields.map((f) => f.split(':')[0]))]).map((n) => n.toLowerCase()));
+    for (const n of names) if (!real.has(n.toLowerCase())) warn(components.get(c), 'G037', `field "${n}" is not on the datasource template of \`${c}\` or its child rows in the inventory: a renamed or invented field, or one that comes from another item (the page, a linked item): then keep it and say so in its Guidance`);
   }
 }
 

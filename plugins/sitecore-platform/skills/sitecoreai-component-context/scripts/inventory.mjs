@@ -10,7 +10,7 @@
 //
 // Exit: 0 inventory written · 1 a site was named but not found, or no site was found (nothing is written)
 //       · 2 bad usage, nothing to read, or an output path that cannot be used.
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import {
   loadItems, languageFields, childrenOf, descendantsOf, nameOf, parentPath, normId, isGuid,
@@ -36,15 +36,17 @@ for (const r of roots) if (!existsSync(r)) { console.error(`items dir not found:
 // Paths in the output are relative to the --items / --app root they came from, so they do not depend on the cwd.
 const appRoot = opt('--app') ? resolve(opt('--app')) : null;
 
-// The one file this script writes. Checked before any work: never inside an input folder, never a directory,
-// and its folder must exist.
+// The one file this script writes. Checked before any work: its folder must exist, it is never a directory and
+// never inside an input folder. Real paths are compared, so a symlink to an input folder is refused too.
 const outFile = opt('--out') ? resolve(opt('--out')) : null;
 if (outFile) {
-  const within = (dir) => outFile === dir || outFile.startsWith(dir + sep);
-  const inside = [...roots, appRoot].filter(Boolean).find(within);
-  if (inside) { console.error(`--out ${outFile} is inside the input folder ${inside}: write the inventory somewhere else`); process.exit(2); }
-  if (existsSync(outFile) && statSync(outFile).isDirectory()) { console.error(`--out ${outFile} is a directory`); process.exit(2); }
   if (!existsSync(dirname(outFile))) { console.error(`--out: the folder ${dirname(outFile)} does not exist`); process.exit(2); }
+  if (existsSync(outFile) && statSync(outFile).isDirectory()) { console.error(`--out ${outFile} is a directory`); process.exit(2); }
+  const fold = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const real = (p) => fold(existsSync(p) ? realpathSync(p) : p);
+  const outReal = join(real(dirname(outFile)), fold(basename(outFile)));
+  const inside = [...roots, appRoot].filter(Boolean).find((dir) => outReal === real(dir) || outReal.startsWith(real(dir) + sep));
+  if (inside) { console.error(`--out ${outFile} is inside the input folder ${inside}: write the inventory somewhere else`); process.exit(2); }
 }
 
 const { items, byId, byPath, duplicates } = loadItems(roots);
@@ -80,7 +82,9 @@ if (duplicates.length) {
 }
 // Datasource instances and their rows are counted inside the named site only: another site's content says
 // nothing about how this site fills a component.
+// A datasource elsewhere that one of the site's real pages uses (a shared site's Data folder) counts as well.
 const inScope = (path) => !siteArg || path.toLowerCase().startsWith(`${siteArg.toLowerCase()}/`);
+const usedByRealPage = new Set(); // filled in once the pages are read
 
 // ── templates ────────────────────────────────────────────────────────────────
 // Standard values of the derived template win over a base template's, also for inherited fields.
@@ -139,7 +143,7 @@ const scaffoldingOnly = new Set();
 function rowStats(tplId) {
   const everywhere = items.filter((i) => i.template === tplId && !i.path.toLowerCase().startsWith('/sitecore/templates/'));
   // only the named site's datasources count: another site's content says nothing about how this site fills a component
-  const all = everywhere.filter((i) => inScope(i.path));
+  const all = everywhere.filter((i) => inScope(i.path) || usedByRealPage.has(i.path.toLowerCase()));
   const outside = everywhere.length - all.length;
   const instances = all.filter((i) => !underScaffolding(i.path) && !scaffoldingOnly.has(i.path.toLowerCase()));
   const rowTemplates = {};
@@ -241,14 +245,14 @@ function startItemOf(root) {
   return home ? { item: home, from: 'child item named Home' } : null;
 }
 const presentationParents = [...new Set(items.filter((i) => nameOf(i.path) === 'Presentation').map((i) => parentPath(i.path)))];
-let siteRoots = presentationParents
-  // an item named Presentation below another candidate (a page of that name) is not a second site
-  .filter((root) => !presentationParents.some((o) => o !== root && root.toLowerCase().startsWith(`${o.toLowerCase()}/`)))
-  .filter((root) => {
-    if (startItemOf(root) || byPath.has(`${root.toLowerCase()}/settings/site grouping`)) return true;
-    notices.push(`${root} has a Presentation folder but no start item (no Site Grouping StartItem, no child named Home): not read as a site`);
-    return false;
-  });
+const isSiteRoot = (root) => Boolean(startItemOf(root) || byPath.has(`${root.toLowerCase()}/settings/site grouping`));
+const validRoots = presentationParents.filter(isSiteRoot);
+// an item named Presentation below a site (a page of that name) is not a second site, and not worth a notice
+const below = (root) => validRoots.some((o) => o !== root && root.toLowerCase().startsWith(`${o.toLowerCase()}/`));
+let siteRoots = validRoots.filter((root) => !below(root));
+for (const root of presentationParents.filter((r) => !isSiteRoot(r) && !below(r))) {
+  notices.push(`${root} has a Presentation folder but no start item (no Site Grouping StartItem, no child named Home): not read as a site`);
+}
 if (siteArg) {
   siteRoots = siteRoots.filter((p) => p.toLowerCase() === siteArg.toLowerCase());
   if (!siteRoots.length) { for (const n of notices) console.error(`warning: ${n}`); console.error(`site not found in the serialized items: ${siteArg}`); process.exit(1); }
@@ -465,6 +469,7 @@ const sites = siteRoots.map((root) => {
 // ── after the pages: scaffolding-only datasources out of the row counts, linked items of real datasources ──
 const realPaths = new Set([...realDs.values()].flatMap((s) => [...s].map((p) => p.toLowerCase())));
 for (const p of scaffoldDs) if (!realPaths.has(p)) scaffoldingOnly.add(p);
+for (const p of realPaths) usedByRealPage.add(p);
 for (const r of renderings) {
   for (const key of ['datasourceTemplate', 'parametersTemplate']) {
     const t = r[key];
@@ -551,26 +556,42 @@ if (appDir) {
       if (statSync(p).isDirectory()) {
         const direct = readdirSync(p).filter((f) => statSync(join(p, f)).isFile() && isCode(f));
         const own = direct.find((f) => norm(f.split('.')[0]) === norm(e)) ?? (isComponentName(e) ? direct.find((f) => f.split('.')[0] === 'index') : undefined);
+        const comps = direct.filter((f) => /\.(tsx|jsx)$/.test(f) && isComponentName(f.split('.')[0]));
+        const subdirs = readdirSync(p).some((f) => statSync(join(p, f)).isDirectory());
         if (own) units.push({ name: unitName(e, direct.map((f) => join(p, f))), files: walk(p) });
+        // one component file and its helpers, under a folder with another name: still one unit, named by the file
+        else if (comps.length === 1 && !subdirs) units.push({ name: comps[0].split('.')[0], files: walk(p) });
         else { const n = units.length; collect(p, false); if (top && units.length === n) otherEntries.push(e); }
       } else if (/\.(tsx|jsx)$/.test(e) && isCode(e)) {
-        units.push({ name: e.split('.')[0], files: [p] });
+        // an index file is named by its folder
+        units.push({ name: e.split('.')[0] === 'index' && d !== compDir ? basename(d) : e.split('.')[0], files: [p] });
       }
     }
     return units.length - before;
   };
   collect(compDir, true);
+  // Hero.tsx and Hero.client.tsx, or two folders holding a file of one name, are one component name: one entry
+  for (let i = units.length - 1; i >= 0; i -= 1) {
+    const first = units.findIndex((u) => u.name === units[i].name);
+    if (first !== i) { units[first].files.push(...units[i].files.filter((f) => !units[first].files.includes(f))); units.splice(i, 1); }
+  }
   // the generated map, when present, is the app's own list of component names
   const mapFile = join(resolve(appDir), '.sitecore', 'component-map.ts');
   const mapKeys = existsSync(mapFile) ? [...readFileSync(mapFile, 'utf8').matchAll(/^\s*\[\s*['"]([^'"]+)['"]\s*,/gm)].map((m) => m[1]) : null;
-  // names inside { A, B: alias, C = 1 } or a type body { A: T; B?: T }
-  const keysIn = (body) => body.split(/[,;\n]/).map((x) => x.trim().match(/^([A-Za-z_]\w*)\??\s*(?:[:=]|$)/)?.[1]).filter(Boolean);
-  const readsOf = (src, word) => [
-    ...[...src.matchAll(new RegExp(`${word}\\??\\.\\s*([A-Za-z_]\\w*)`, 'g'))].map((m) => m[1]),
-    ...[...src.matchAll(new RegExp(`${word}\\??\\.?\\[\\s*['"]([^'"]+)['"]\\s*\\]`, 'g'))].map((m) => m[1]),
-    // const { A, B } = props.fields   and   ({ fields: { A, B } })   and   fields: { A: Field<string>; }
-    ...[...src.matchAll(new RegExp(`\\{([^{}]*)\\}\\s*=\\s*(?:[\\w$]+\\??\\.)*${word}\\b`, 'g'))].flatMap((m) => keysIn(m[1])),
-    ...[...src.matchAll(new RegExp(`\\b${word}\\??\\s*:\\s*\\{([^{}]*)\\}`, 'g'))].flatMap((m) => keysIn(m[1])),
+  // names destructured in { A, B: alias, C = 1 }
+  const keysIn = (body) => body.split(',').map((x) => x.trim().match(/^([A-Za-z_]\w*)\s*(?:[:=]|$)/)?.[1]).filter(Boolean);
+  // property names of a type body or a nested pattern { A: T; B?: T }: a name counts only where a colon follows it,
+  // so a type argument on a line of its own is not taken for a field
+  const typedKeysIn = (body) => [...body.matchAll(/(?:^|[,;{\n])\s*([A-Za-z_]\w*)\??\s*:/g)].map((m) => m[1]);
+  // const { A, B } = props.fields   and   ({ fields: { A, B } })   and   fields: { A: Field<string>; }
+  const patternReads = (src, word) => [
+    ...[...src.matchAll(new RegExp(`\\{([^{}]*)\\}\\s*=\\s*(?:[\\w$]+\\??\\.)*${word}\\b(?![\\w.([])`, 'g'))].flatMap((m) => keysIn(m[1])),
+    ...[...src.matchAll(new RegExp(`(?<![\\w.$-])${word}\\??\\s*:\\s*\\{([^{}]*)\\}`, 'g'))].flatMap((m) => (/:/.test(m[1]) ? typedKeysIn(m[1]) : keysIn(m[1]))),
+  ];
+  const fieldReads = (src) => [
+    ...[...src.matchAll(/fields\??\.\s*([A-Za-z_]\w*)/g)].map((m) => m[1]),
+    ...[...src.matchAll(/fields\??\.?\[\s*['"]([^'"]+)['"]\s*\]/g)].map((m) => m[1]),
+    ...patternReads(src, 'fields'),
   ];
   const components = units.filter((u) => isComponentName(u.name)).map(({ name, files }) => {
     let exports = []; let params = []; let fieldsRead = []; const imports = new Set(); const importParams = [];
@@ -582,8 +603,9 @@ if (appDir) {
         exports.push(...m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()).filter((x) => /^[A-Za-z_]\w*$/.test(x)));
       }
       if (/export\s+default\b/.test(src)) exports.push('default');
-      params.push(...paramReads(src), ...readsOf(src, 'params'));
-      fieldsRead.push(...readsOf(src, 'fields'));
+      // property access on params keeps paramReads' guards (no method call, no file path); patterns are added
+      params.push(...paramReads(src), ...patternReads(src, 'params'));
+      fieldsRead.push(...fieldReads(src));
       for (const m of src.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
         const r = resolveImport(f, m[1]);
         if (r && !files.includes(r) && !imports.has(shortFile(r))) {

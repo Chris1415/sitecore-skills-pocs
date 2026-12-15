@@ -24,7 +24,7 @@ export function parseLayout(xml) {
   const dev = def ?? devices[0];
   // without a device element the renderings sit directly in the root: drop its opening tag, or it pairs with
   // the first closing </r> and swallows a rendering
-  const scope = dev ? dev.body : xml.replace(/^\s*<r\b[^>]*\bxmlns[^>]*>/, '');
+  const scope = dev ? dev.body : xml.replace(/^\s*(?:<\?xml[^>]*\?>\s*)?<r\b(?![^>]*\b(?:uid|id)=)[^>]*[^/>]>|^\s*(?:<\?xml[^>]*\?>\s*)?<r>/, '');
   // personalization rules (<rls>) nest <rule>, <condition> and <action> elements that carry uid and s:id:
   // replace each block with a marker, wherever it sits among the rendering's child elements
   const body = scope.replace(/<rls>[\s\S]*?<\/rls>/g, '<cc:rls/>');
