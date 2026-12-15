@@ -2,6 +2,16 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.41.1 — 2026-12-15
+
+### Fixed
+
+- `sitecore-platform` 0.23.1, `sitecoreai-component-context` 0.2.0, four defects a fresh review found that let a wrong guide pass, each with a regression test:
+  - `check-guide.mjs` accepted a reference for a rendering of another site in the same CM. New rule G033: a component must be offered on the site (Available Renderings, partial designs) or placed on one of its real pages.
+  - `inventory.mjs` lost a site whose start item is not named `Home` and still exited 0. The start item now comes from `Settings/Site Grouping` (`StartItem`), else a child named `Home`; a `Presentation` folder with neither is reported; no site found exits 1; a site with no pages or no Available Renderings warns; `--site` accepts a trailing slash.
+  - Rows per datasource were too low: the template's standard values (and branch items) counted as datasources. They no longer do.
+  - A component in a kebab-case or lowercase folder read as no code. A component is now named by its file, as the generated component map names it, and a key in `.sitecore/component-map.ts` counts as code.
+
 ## 0.41.0 — 2026-12-15
 
 ### Added

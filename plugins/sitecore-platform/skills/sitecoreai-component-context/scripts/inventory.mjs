@@ -5,7 +5,7 @@
 //   node inventory.mjs --items <serialized items dir>[,<dir>…] [--site <site item path>] [--app <head app dir>]
 //                      [--out inventory.json] [--md]
 //
-// Exit: 0 inventory written · 1 a site was named but not found · 2 bad usage or nothing to read.
+// Exit: 0 inventory written · 1 a site was named but not found, or no site was found · 2 bad usage or nothing to read.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import {
@@ -107,10 +107,14 @@ function describeTemplate(ref) {
   const sv = byPath.get(`${tpl.path.toLowerCase()}/__standard values`);
   const children = String(sv?.shared.__Masters ?? tpl.shared.__Masters ?? '');
   // list rows as they really exist: templates of the children of every serialized item of this template
+  // the template's own __Standard Values, branch templates and $name items are not datasources
   const rowTemplates = {};
-  const instances = items.filter((i) => i.template === tpl.id);
+  const instances = items.filter((i) => i.template === tpl.id && !i.path.toLowerCase().startsWith('/sitecore/templates/'));
+  let withRows = 0;
   for (const inst of instances) {
-    for (const c of childrenOf(items, inst.path)) {
+    const kids = childrenOf(items, inst.path);
+    if (kids.length) withRows += 1;
+    for (const c of kids) {
       const ct = byId.get(c.template);
       const key = ct ? ct.path : `{${c.template}}`;
       rowTemplates[key] = (rowTemplates[key] ?? 0) + 1;
@@ -118,12 +122,13 @@ function describeTemplate(ref) {
   }
   const rows = Object.entries(rowTemplates).map(([path, count]) => {
     const ct = byPath.get(path.toLowerCase());
-    return { template: path, rows: count, perDatasource: +(count / instances.length).toFixed(1), fields: ct ? templateFields(ct).fields.map((f) => `${f.name}:${f.type}`) : undefined };
+    return { template: path, rows: count, perDatasource: +(count / Math.max(instances.length, 1)).toFixed(1), fields: ct ? templateFields(ct).fields.map((f) => `${f.name}:${f.type}`) : undefined };
   });
   return {
     path: tpl.path,
     id: tpl.id,
     instances: instances.length,
+    instancesWithRows: rows.length ? withRows : undefined,
     childRows: rows.length ? rows : undefined,
     fields: fields.map(({ sortorder, ...f }) => f),
     unresolvedBaseTemplates: unresolvedBases.length ? unresolvedBases : undefined,
@@ -157,11 +162,29 @@ const renderingById = new Map(renderings.map((r) => [r.id, r]));
 const rName = (id) => renderingById.get(normId(id))?.name ?? (byId.get(normId(id)) ? nameOf(byId.get(normId(id)).path) : `{${normId(id)}}`);
 
 // ── sites ────────────────────────────────────────────────────────────────────
-const siteArg = opt('--site');
-let siteRoots = items.filter((i) => nameOf(i.path) === 'Presentation' && byPath.has(`${parentPath(i.path).toLowerCase()}/home`)).map((i) => parentPath(i.path));
+// A site is a folder holding Presentation; its start item comes from Settings/Site Grouping (StartItem),
+// else from a child named Home. A Presentation folder with neither is reported, never silently dropped.
+const siteArg = opt('--site')?.replace(/\/+$/, '');
+const notices = [];
+function startItemOf(root) {
+  for (const g of descendantsOf(items, `${root}/Settings/Site Grouping`)) {
+    if (!g.shared.StartItem) continue;
+    const it = itemByRef(g.shared.StartItem);
+    if (it) return { item: it, from: 'Site Grouping StartItem' };
+    return { item: null, from: `Site Grouping StartItem ${resolveRef(g.shared.StartItem)}` };
+  }
+  const home = byPath.get(`${root.toLowerCase()}/home`);
+  return home ? { item: home, from: 'child item named Home' } : null;
+}
+let siteRoots = [...new Set(items.filter((i) => nameOf(i.path) === 'Presentation').map((i) => parentPath(i.path)))]
+  .filter((root) => {
+    if (startItemOf(root) || byPath.has(`${root.toLowerCase()}/settings/site grouping`)) return true;
+    notices.push(`${root} has a Presentation folder but no start item (no Site Grouping StartItem, no child named Home): not read as a site`);
+    return false;
+  });
 if (siteArg) {
   siteRoots = siteRoots.filter((p) => p.toLowerCase() === siteArg.toLowerCase());
-  if (!siteRoots.length) { console.error(`site not found in the serialized items: ${siteArg}`); process.exit(1); }
+  if (!siteRoots.length) { for (const n of notices) console.error(`warning: ${n}`); console.error(`site not found in the serialized items: ${siteArg}`); process.exit(1); }
 }
 
 // Layout = page template standard values' __Renderings, then the page's own __Renderings, then
@@ -244,7 +267,8 @@ const sites = siteRoots.map((root) => {
     partialDesigns: String(d.shared.PartialDesigns ?? '').split('|').filter(Boolean).map((id) => resolveRef(id)),
   }));
   const mapping = byPath.get(`${pres}/Page Designs`.toLowerCase())?.shared.TemplatesMapping;
-  const templateMapping = mapping ? decodeURIComponent(decodeURIComponent(mapping)).split('&').filter(Boolean).map((pair) => {
+  const decode = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
+  const templateMapping = mapping ? decode(decode(mapping)).split('&').filter(Boolean).map((pair) => {
     const [t, d] = pair.split('=');
     return { template: resolveRef(t), pageDesign: resolveRef(d) };
   }) : [];
@@ -255,9 +279,12 @@ const sites = siteRoots.map((root) => {
   }));
   const styles = descendantsOf(items, `${pres}/Styles`).map((s) => s.path.slice(`${pres}/Styles/`.length));
 
-  // pages: anything under Home that carries a layout or a Page Design, and is not inside a Data folder
-  const home = `${root}/Home`;
-  const pageItems = [byPath.get(home.toLowerCase()), ...descendantsOf(items, home)].filter(Boolean)
+  // pages: anything under the start item that carries a layout or a Page Design, and is not inside a Data folder
+  const siteWarnings = [];
+  const start = startItemOf(root);
+  if (!start?.item) siteWarnings.push(start ? `start item not serialized here (${start.from}): no pages read` : 'no start item found: no pages read');
+  const home = start?.item?.path ?? `${root}/Home`;
+  const pageItems = (start?.item ? [start.item, ...descendantsOf(items, home)] : [])
     .filter((p) => !/\/Data(\/|$)/.test(p.path.slice(home.length)))
     .filter((p) => hasLayout(p) || p.shared['Page Design']);
   const designByTemplate = new Map(templateMapping.map((m) => [String(m.template).toLowerCase(), m.pageDesign]));
@@ -299,8 +326,13 @@ const sites = siteRoots.map((root) => {
     };
   });
 
+  if (start?.item && !pages.some((p) => !p.scaffolding)) siteWarnings.push('no page with a layout under the start item');
+  if (!avail.some((g) => g.renderings.length || g.notSerialized)) siteWarnings.push('no Available Renderings: authors cannot add any component');
   return {
     root,
+    startItem: start?.item?.path,
+    startItemFrom: start?.from,
+    warnings: siteWarnings.length ? siteWarnings : undefined,
     availableRenderings: avail,
     headlessVariants: variants,
     pageDesigns,
@@ -341,12 +373,23 @@ if (appDir) {
     }
     return null;
   };
+  // The component map is keyed on the file name (before the first dot), not the folder: a kebab-case or
+  // lowercase folder holding HeroBanner.tsx is the component HeroBanner.
   const isComponentName = (n) => /^[A-Z]/.test(n);
+  const norm = (n) => n.replace(/[-_\s]/g, '').toLowerCase();
+  const unitName = (dirName, files) => {
+    if (isComponentName(dirName)) return dirName;
+    const own = files.map((f) => basename(f).split('.')[0]).find((b) => isComponentName(b) && norm(b) === norm(dirName));
+    return own ?? dirName;
+  };
   const entries = readdirSync(compDir).map((e) => ({ e, p: join(compDir, e), dir: statSync(join(compDir, e)).isDirectory() }));
   const units = [
-    ...entries.filter((x) => x.dir).map((x) => ({ name: x.e, files: walk(x.p) })),
+    ...entries.filter((x) => x.dir).map((x) => { const files = walk(x.p); return { name: unitName(x.e, files), folder: x.e, files }; }),
     ...entries.filter((x) => !x.dir && /\.(tsx|jsx)$/.test(x.e)).map((x) => ({ name: x.e.replace(/\.(tsx|jsx)$/, ''), files: [x.p] })),
   ];
+  // the generated map, when present, is the app's own list of component names
+  const mapFile = join(resolve(appDir), '.sitecore', 'component-map.ts');
+  const mapKeys = existsSync(mapFile) ? [...readFileSync(mapFile, 'utf8').matchAll(/^\s*\[\s*'([^']+)'\s*,/gm)].map((m) => m[1]) : null;
   const components = units.filter((u) => isComponentName(u.name)).map(({ name, files }) => {
     let exports = []; let params = []; let fieldsRead = []; const imports = new Set();
     for (const f of files) {
@@ -376,8 +419,9 @@ if (appDir) {
     note: 'Only the component files themselves are scanned for params/fields reads; helpers in localImports are not. Variant names come from Headless Variants items, not from exports.',
     components,
     otherEntries: units.filter((u) => !isComponentName(u.name)).map((u) => u.name),
+    componentMap: mapKeys ? { file: shortFile(mapFile), keys: mapKeys } : undefined,
     codeWithoutRendering: components.map((c) => c.name).filter((f) => !names.has(f)),
-    renderingWithoutCode: renderings.map((r) => r.componentName).filter((n) => !components.some((c) => c.name === n)),
+    renderingWithoutCode: renderings.map((r) => r.componentName).filter((n) => !components.some((c) => c.name === n) && !(mapKeys ?? []).includes(n)),
   };
 }
 
@@ -385,6 +429,7 @@ const inventory = {
   generatedAt: new Date().toISOString(),
   grounding: { kind: 'serialization', roots: roots.map(shortFile), note: 'A serialized snapshot is only as fresh as the last pull. Confirm anything load-bearing on the live tenant.' },
   counts: { items: items.length, renderings: renderings.length, sites: sites.length },
+  notices: notices.length ? notices : undefined,
   renderings,
   sites,
   app,
@@ -396,8 +441,11 @@ if (outFile) writeFileSync(outFile, `${JSON.stringify(inventory, null, 2)}\n`);
 if (flag('--md') || !outFile) {
   const L = [];
   L.push(`# Component inventory`, '', `Generated ${inventory.generatedAt} from ${inventory.grounding.roots.join(', ')} (serialized; confirm on the live tenant).`, '');
+  for (const n of notices) L.push(`- ⚠ ${n}`);
+  if (notices.length) L.push('');
   for (const s of sites) {
-    L.push(`## Site ${s.root}`, '');
+    L.push(`## Site ${s.root}`, '', `- Start item: ${s.startItem ?? '—'} (${s.startItemFrom ?? 'not found'})`);
+    for (const w of s.warnings ?? []) L.push(`- ⚠ ${w}`);
     for (const g of s.availableRenderings) L.push(`- Available Renderings **${g.group}** (${g.renderings.length}): ${g.renderings.join(', ') || '—'}${g.notSerialized ? ` + ${g.notSerialized.length} not serialized here` : ''}`);
     for (const d of s.pageDesigns) L.push(`- Page design **${d.name}** → partial designs: ${d.partialDesigns.join(', ') || '—'}`);
     for (const p of s.partialDesigns) L.push(`- Partial design **${p.name}**: ${p.renderings.map((r) => `${r.rendering} @ ${r.placeholder}`).join(' → ') || '—'}`);
@@ -425,4 +473,7 @@ if (flag('--md') || !outFile) {
   }
   console.log(L.join('\n'));
 }
+for (const n of notices) console.error(`warning: ${n}`);
+for (const s of sites) for (const w of s.warnings ?? []) console.error(`warning: ${s.root}: ${w}`);
+if (!sites.length) { console.error('no site found in the serialized items (a site needs a Presentation folder and a start item)'); process.exit(1); }
 process.exit(0);
