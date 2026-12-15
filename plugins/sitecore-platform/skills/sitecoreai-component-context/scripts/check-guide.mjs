@@ -82,7 +82,15 @@ for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
     else components.set(comp, rel);
     const dont = src.match(/^## Do not use when\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
     for (const line of dont.split('\n').filter((l) => /^- /.test(l))) {
-      if (!/→|use `/.test(line)) warn(rel, 'G026', `"Do not use when" line names no alternative ("→ use \`Other\` instead"): ${line.slice(0, 80)}`);
+      if (!/→|use `/.test(line)) warn(rel, 'G026', `"Do not use when" line names no alternative: end it with "→ use \`Other\` instead", or "→ no alternative: <what to do>" when the right move is to leave the component out: ${line.slice(0, 80)}`);
+    }
+    // the screenshot line is always there: it names the file, or says why there is none
+    const shot = src.match(/^\*\*Screenshot:\*\*\s*(.*)$/m);
+    if (!shot) warn(rel, 'G029', 'no "**Screenshot:**" line: name the file, or write "**Screenshot:** none taken (<why>)"');
+    else for (const m of shot[1].matchAll(/`(screens\/[^`]+)`/g)) if (!existsSync(join(dir, m[1]))) warn(rel, 'G035', `names ${m[1]}, which is not in the guide folder`);
+    // publishing, caching and redeploy behaviour changes with later decisions: such a line cites the one it rests on
+    for (const line of src.split('\n').filter((l) => !/^_Source:/.test(l) && /\b(redeploy\w*|revalidat\w*|cache\w*|cacheLife)\b/i.test(l))) {
+      if (!/ADR-\d+|\(#[\w-]+\)|#[a-z0-9][\w-]*\b|\(unverified\)/i.test(line)) warn(rel, 'G034', `publishing or caching claim cites no decision (an ADR or a decision-note anchor), or is not marked (unverified): ${line.slice(0, 80)}`);
     }
     const fields = src.match(/^## Fields[^\n]*\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
     if (/\|/.test(fields) && !/Example/i.test(fields)) warn(rel, 'G027', 'fields table has no Example column: real example content is what makes length guidance concrete');

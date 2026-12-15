@@ -1,6 +1,6 @@
 # README template
 
-The `README.md` next to the guide folder: for the people who upload, review and present it. It is not uploaded.
+The `README.md` in the delivery folder, the one that holds `skills/` and `test-protocol.md` (e.g. `agentic-studio/README.md`): for the people who upload, review and present it. It is not uploaded.
 
 ````markdown
 # Agentic Studio skills for <Site>

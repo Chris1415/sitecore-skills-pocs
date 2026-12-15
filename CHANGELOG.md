@@ -2,6 +2,27 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.44.0 — 2026-12-15
+
+### Changed
+
+- `sitecore-platform` 0.26.0, `sitecoreai-component-context` 0.7.0: fixes found by rebuilding a hand-made guide with the skill and comparing the two. The hand-made guide held eight factual errors; these changes catch or prevent most of them.
+  - `inventory.mjs`:
+    - Lists each real datasource's **linked items** (any field holding item IDs, such as a Multilist) in stored order, one level deep, so an example order is copied, not typed from memory.
+    - Leaves datasources under a scaffolding page, or used only by one, out of the row counts (`excludedAsScaffolding`).
+    - Reads `params` in a component's direct project-local imports too, and reports params the code reads that no parameters-template field defines (`paramsWithoutTemplateField`; `parametersTemplateIncomplete` when a base template is not serialized). Method calls (`params.get(…)`) and file paths are not params.
+  - `check-guide.mjs`:
+    - G034 warns on a publishing, caching or redeploy claim that cites no decision (an ADR or a decision-note anchor) and is not `(unverified)`.
+    - G029 warns on a missing `**Screenshot:**` line, and G035 on a named screenshot that is not in the guide folder.
+    - G026 accepts `→ no alternative: <what to do>` when the right move is to leave the component out.
+  - SKILL.md and templates:
+    - Orders and counts come from data.
+    - Code and template must agree on parameters: compare the standard value with the code's default.
+    - Publishing claims cite the latest decision.
+    - "Do not use when" ends with the next move.
+    - The Screenshot line says `none taken (<why>)` when there is none.
+    - Output: the README and test protocol sit beside `skills/`, as the templates already assumed.
+
 ## 0.43.0 — 2026-12-15
 
 ### Changed
