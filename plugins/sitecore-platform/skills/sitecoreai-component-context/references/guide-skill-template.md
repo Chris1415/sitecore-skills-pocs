@@ -8,6 +8,7 @@ Keep it short: the procedure and the index stay here, everything about one compo
 # <Site> Components
 
 Use this skill whenever you create or extend a page on the **<Site>** site: choosing components, ordering them, and filling their fields. It tells you what each component is for, when not to use it, what its fields want and what it looks like, which you cannot learn from the component list alone.
+<this paragraph is also pasted into the skill editor's required Description field: keep it to what the skill does and when to use it>
 
 ## When to use
 

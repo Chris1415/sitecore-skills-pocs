@@ -1,6 +1,6 @@
 # Component reference template
 
-One file per offered component: `references/<component-kebab>.md`. Agentic Studio uses the **H1 as the reference title** and the **Summary line as its summary**, so both must stand on their own. `check-guide.mjs` enforces the headings and the first and last lines.
+One file per offered component: `references/<component-kebab>.md`. Agentic Studio uses the **H1 as the reference title** and the **Summary line as its summary**, so both must stand on their own. `check-guide.mjs` enforces the H1, the Summary line, the closing Source line, every heading and that no section is empty; with an inventory it also compares the Fields and Variants tables with the site.
 
 ## Shape
 

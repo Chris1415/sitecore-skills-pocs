@@ -7,7 +7,8 @@ const attr = (tag, name) => {
   const m = tag.match(new RegExp(`(?:^|\\s)${name.replace(/[:]/g, '\\:')}="([^"]*)"`));
   return m ? m[1] : undefined;
 };
-const decode = (s) => (s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+// &amp; last: decoding it first would turn &amp;lt; into <
+const decode = (s) => (s ?? '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 export const DEFAULT_DEVICE = 'fe5d7fdf-89c0-4d99-9aa3-b5fbd009c9f3';
 
@@ -17,10 +18,16 @@ export function parseLayout(xml) {
   const delta = /p:p="1"/.test(xml);
   // migrated layouts can list another device first: read the Default device when it is there
   const devices = [...xml.matchAll(/<d\b([^>]*?)(?:\/>|>([\s\S]*?)<\/d>)/g)].map((m) => ({ id: normId(attr(m[1], 'id') ?? ''), body: m[2] ?? '' }));
-  const dev = devices.find((d) => d.id === DEFAULT_DEVICE) ?? devices[0];
+  const def = devices.find((d) => d.id === DEFAULT_DEVICE);
+  // a delta that only touches another device changes nothing on the Default device
+  if (delta && devices.length && !def) return { delta, renderings: [] };
+  const dev = def ?? devices[0];
+  // without a device element the renderings sit directly in the root: drop its opening tag, or it pairs with
+  // the first closing </r> and swallows a rendering
+  const scope = dev ? dev.body : xml.replace(/^\s*<r\b[^>]*\bxmlns[^>]*>/, '');
   // personalization rules (<rls>) nest <rule>, <condition> and <action> elements that carry uid and s:id:
   // replace each block with a marker, wherever it sits among the rendering's child elements
-  const body = (dev ? dev.body : xml).replace(/<rls>[\s\S]*?<\/rls>/g, '<cc:rls/>');
+  const body = scope.replace(/<rls>[\s\S]*?<\/rls>/g, '<cc:rls/>');
   const out = [];
   let anon = 0;
   // <r .../> or <r ...>body</r>; a body of <p:d /> deletes the rendering in a delta

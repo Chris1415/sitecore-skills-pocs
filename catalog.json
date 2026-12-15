@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -409,7 +409,7 @@
     {
       "name": "sitecore-platform",
       "displayName": "Sitecore Platform (SitecoreAI)",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -444,7 +444,7 @@
           "name": "sitecoreai-component-context",
           "description": "Documents a site's components for AI agents (component catalog: page stories, use when, fields, variants, look) as an Agentic Studio skill. Use when agents pick the wrong component or a guide needs regenerating. Not for component review.",
           "license": "Apache-2.0",
-          "version": "0.7.0",
+          "version": "0.8.0",
           "path": "plugins/sitecore-platform/skills/sitecoreai-component-context"
         },
         {
