@@ -23,7 +23,7 @@ function unquote(raw) {
 
 /** Parse one SCS item file into { id, parent, template, path, branchId, shared, unversioned, versions }. */
 export function parseScs(text) {
-  const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
   const item = { shared: {}, unversioned: {}, versions: {} };
   let section = null; // 'shared' | 'lang'
   let lang = null; let version = null; let inVersions = false;
@@ -78,8 +78,10 @@ export function parseScs(text) {
       const hint = pending.hint ?? pending.id;
       if (target) {
         const raw = m[2];
-        if (/^[|>][-+]?\s*$/.test(raw.trim())) {
-          block = { indent: m[1].length + 2, lines: [], target, hint };
+        // block scalar header: | or >, with an optional chomping sign and indentation digit in either order
+        const head = raw.trim().match(/^[|>](?:([1-9])[-+]?|[-+]([1-9])?)?$/);
+        if (head) {
+          block = { indent: m[1].length + Number(head[1] ?? head[2] ?? 2), lines: [], target, hint };
         } else {
           target[hint] = unquote(raw);
         }
@@ -115,20 +117,31 @@ export function walkYml(dir, acc = []) {
   return acc;
 }
 
-/** Load every item under one or more roots. Returns { byId, byPath, items }. */
+/**
+ * Load every item under one or more roots. Returns { byId, byPath, items, duplicates }.
+ * A file reached twice (overlapping roots) is read once; a second file with an id already seen is left out
+ * and named in `duplicates`, so nothing is counted twice.
+ */
 export function loadItems(roots) {
   const items = [];
+  const byId = new Map();
+  const seenFiles = new Set();
+  const duplicates = [];
   for (const root of roots) {
     for (const file of walkYml(root)) {
+      if (seenFiles.has(file)) continue;
+      seenFiles.add(file);
       const it = parseScs(readFileSync(file, 'utf8'));
       if (!it.id || !it.path) continue;
       it.file = file;
+      const first = byId.get(it.id);
+      if (first) { duplicates.push({ id: it.id, kept: first.file, ignored: file }); continue; }
+      byId.set(it.id, it);
       items.push(it);
     }
   }
-  const byId = new Map(items.map((i) => [i.id, i]));
   const byPath = new Map(items.map((i) => [i.path.toLowerCase(), i]));
-  return { items, byId, byPath };
+  return { items, byId, byPath, duplicates };
 }
 
 export const childrenOf = (items, path) => {

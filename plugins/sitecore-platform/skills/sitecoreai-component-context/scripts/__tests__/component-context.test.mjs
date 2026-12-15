@@ -2,7 +2,7 @@
 // Fixtures are built at run time from a fictional site ("Acme"), so no real tenant content is committed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -12,6 +12,10 @@ import { parseLayout, resolveOrder, parseParams } from '../lib/layout.mjs';
 
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const run = (script, args) => spawnSync(process.execPath, [join(SCRIPTS, script), ...args], { encoding: 'utf8' });
+
+// the inventory is never written into an input folder, so every test writes it to a folder of its own
+const outPath = () => join(mkdtempSync(join(tmpdir(), 'cc-out-')), 'inv.json');
+const writeItems = (root) => (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
 
 const G = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const B = (n) => `{${G(n).toUpperCase()}}`;
@@ -174,7 +178,7 @@ test('layout: Default device read first, personalization after a sibling, a rend
 
 test('inventory: renderings, inherited fields, designs, variants, page stories, app cross-check', () => {
   const { root, app } = buildFixture();
-  const out = join(root, 'inv.json');
+  const out = outPath();
   const r = run('inventory.mjs', ['--items', root, '--app', app, '--out', out]);
   assert.equal(r.status, 0, r.stderr);
   const inv = JSON.parse(readFileSync(out, 'utf8'));
@@ -241,7 +245,7 @@ test('inventory: the start item comes from Site Grouping; a site without one is 
   w('b/Presentation.yml', { id: G(70), path: '/sitecore/content/Acme/beta/Presentation' });
   w('b/SG.yml', { id: G(71), path: '/sitecore/content/Acme/beta/Settings/Site Grouping/beta', shared: { StartItem: B(72), SiteName: 'beta' } });
   w('b/Start.yml', { id: G(72), path: '/sitecore/content/Acme/beta/Start', template: G(40) });
-  const out = join(root, 'inv.json');
+  const out = outPath();
   const r = run('inventory.mjs', ['--items', root, '--site', '/sitecore/content/Acme/beta/', '--out', out]);
   assert.equal(r.status, 0, r.stderr);
   const site = JSON.parse(readFileSync(out, 'utf8')).sites[0];
@@ -255,14 +259,16 @@ test('inventory: the start item comes from Site Grouping; a site without one is 
   assert.match(all.stderr, /gamma has a Presentation folder but no start item/);
   const none = mkdtempSync(join(tmpdir(), 'cc-none-'));
   writeFileSync(join(none, 'P.yml'), yml({ id: G(74), path: '/sitecore/content/X/x/Presentation' }));
-  const z = run('inventory.mjs', ['--items', none, '--out', join(none, 'inv.json')]);
+  const zOut = outPath();
+  const z = run('inventory.mjs', ['--items', none, '--out', zOut]);
   assert.equal(z.status, 1, 'no site found exits 1');
+  assert.ok(!existsSync(zOut), 'a run that found no site writes no inventory');
   void S;
 });
 
 test('inventory: --scaffolding marks named probe pages', () => {
   const { root } = buildFixture();
-  const out = join(root, 'inv.json');
+  const out = outPath();
   assert.equal(run('inventory.mjs', ['--items', root, '--scaffolding', '_probe', '--out', out]).status, 0);
   const probe = JSON.parse(readFileSync(out, 'utf8')).sites[0].pages.find((p) => p.path.endsWith('/_probe'));
   assert.equal(probe.scaffolding, true);
@@ -288,7 +294,7 @@ test('inventory: scaffolding datasources stay out of row counts; linked items of
   w('s/Home/_probe.yml', { id: G(59), path: `${S}/Home/_probe`, template: G(40), shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(931)}" s:id="${B(10)}" s:ph="headless-main" s:ds="${B(95)}" /></d></r>` } });
   // the Quote datasource Home uses picks two items, in this order
   w('s/Home/Data/Quote.yml', { id: G(60), path: `${S}/Home/Data/Quote`, shared: { Picks: `${B(57)}|${B(50)}`, Note: 'plain text' } });
-  const out = join(root, 'inv.json');
+  const out = outPath();
   const r = run('inventory.mjs', ['--items', root, '--scaffolding', '_probe', '--out', out, '--md']);
   assert.equal(r.status, 0, r.stderr);
   const inv = JSON.parse(readFileSync(out, 'utf8'));
@@ -307,7 +313,7 @@ test('inventory: params the code reads with no field on the parameters template'
   const { root, app } = buildFixture();
   const T = '/sitecore/templates/Project/Acme';
   const w = (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
-  let inv = join(root, 'inv.json');
+  let inv = outPath();
   assert.equal(run('inventory.mjs', ['--items', root, '--app', app, '--out', inv]).status, 0);
   let hero = JSON.parse(readFileSync(inv, 'utf8')).app.components.find((c) => c.name === 'Hero');
   assert.deepEqual(hero.paramsWithoutTemplateField, ['Theme']);
@@ -452,8 +458,8 @@ test('check-guide: screenshot line, next move, publishing claims', () => {
 
 test('check-guide: coverage against the inventory', () => {
   const { root } = buildFixture();
-  const inv = join(root, 'inv.json');
-  run('inventory.mjs', ['--items', root, '--out', inv]);
+  const inv = outPath();
+  assert.equal(run('inventory.mjs', ['--items', root, '--out', inv]).status, 0);
   const r = run('check-guide.mjs', [guide({ ...good(), 'references/ghost.md': REF('Ghost', 'Ghost'), 'SKILL.md': SKILLMD(['hero', 'cta', 'ghost']) }), '--inventory', inv]);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /G030 .*`Quote`/, 'offered component without a reference');
@@ -470,4 +476,323 @@ test('check-guide: coverage against the inventory', () => {
   two.sites.push({ ...two.sites[0], root: '/other' });
   writeFileSync(inv, JSON.stringify(two));
   assert.equal(run('check-guide.mjs', [guide(good()), '--inventory', inv]).status, 2, 'several sites need --site');
+});
+
+// ── regressions found by review, 2026-12-15 ──────────────────────────────────
+const DEV = '{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}';
+const layout = (inner, delta = false) => `<r xmlns:p="p" xmlns:s="s"${delta ? ' p:p="1"' : ''}><d id="${DEV}">${inner}</d></r>`;
+
+// one collection, two sites, each with its own rendering called "Hero" and its own Cards datasources
+function buildTwoSites() {
+  const root = mkdtempSync(join(tmpdir(), 'cc-two-'));
+  const w = writeItems(root);
+  const T = '/sitecore/templates/Project/Duo';
+  w('t/Cards.yml', { id: G(120), template: TEMPLATE, path: `${T}/Cards` });
+  w('t/Cards/Content.yml', { id: G(121), template: SECTION, path: `${T}/Cards/Content` });
+  w('t/Cards/Content/Title.yml', { id: G(122), template: FIELD, path: `${T}/Cards/Content/Title`, shared: { Type: 'Single-Line Text' } });
+  w('t/Card.yml', { id: G(123), template: TEMPLATE, path: `${T}/Card` });
+  w('r/a/Hero.yml', { id: G(110), path: '/sitecore/layout/Renderings/Project/Duo/Alpha/Hero', shared: { componentName: 'AlphaHero' } });
+  w('r/b/Hero.yml', { id: G(111), path: '/sitecore/layout/Renderings/Project/Duo/Beta/Hero', shared: { componentName: 'BetaHero' } });
+  w('r/Cards.yml', { id: G(112), path: '/sitecore/layout/Renderings/Project/Duo/Cards', shared: { componentName: 'Cards', 'Datasource Template': `${T}/Cards` } });
+  w('r/Bare.yml', { id: G(113), path: '/sitecore/layout/Renderings/Project/Duo/Bare', shared: { Placeholders: 'x' } });
+  let n = 200;
+  for (const [site, hero, sources, rows] of [['alpha', 110, 1, 2], ['beta', 111, 3, 6]]) {
+    const S = `/sitecore/content/Duo/${site}`;
+    w(`${site}/P.yml`, { id: G(n += 1), path: `${S}/Presentation` });
+    w(`${site}/AR.yml`, { id: G(n += 1), path: `${S}/Presentation/Available Renderings/Page Content`, shared: { Renderings: `${B(hero)}\n${B(112)}${site === 'alpha' ? `\n${B(113)}` : ''}` } });
+    w(`${site}/Home.yml`, { id: G(n += 1), path: `${S}/Home`, shared: { __Renderings: layout(`<r uid="${B(n + 5000)}" s:id="${B(hero)}" s:ph="headless-main" />`) } });
+    for (let d = 1; d <= sources; d += 1) {
+      w(`${site}/Data/C${d}.yml`, { id: G(n += 1), template: G(120), path: `${S}/Data/Cards/C${d}` });
+      for (let r = 1; r <= rows; r += 1) w(`${site}/Data/C${d}/R${r}.yml`, { id: G(n += 1), template: G(123), path: `${S}/Data/Cards/C${d}/R${r}` });
+    }
+  }
+  // a page that happens to be called Presentation is not a site
+  w('alpha/Home/Presentation.yml', { id: G(n += 1), path: '/sitecore/content/Duo/alpha/Home/Presentation', shared: { __Renderings: layout(`<r uid="${B(7001)}" s:id="${B(112)}" s:ph="headless-main" />`) } });
+  return root;
+}
+const ALPHA = '/sitecore/content/Duo/alpha';
+
+test('inventory: counts stay inside the named site, ids are listed, a rendering without componentName is named', () => {
+  const root = buildTwoSites();
+  const out = outPath();
+  const r = run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const inv = JSON.parse(readFileSync(out, 'utf8'));
+  const cards = inv.renderings.find((x) => x.componentName === 'Cards').datasourceTemplate;
+  assert.equal(cards.instances, 1, 'only the datasource of site alpha');
+  assert.equal(cards.instancesOutsideSite, 3);
+  assert.equal(cards.childRows[0].rows, 2);
+  assert.equal(cards.childRows[0].perDatasource, 2);
+  const group = inv.sites[0].availableRenderings[0];
+  assert.deepEqual(group.renderings, ['Hero', 'Cards', 'Bare']);
+  assert.deepEqual(group.renderingIds, [G(110), G(112), G(113)]);
+  assert.match(inv.sites[0].warnings.join(' '), /without a componentName.*Bare/);
+  assert.doesNotMatch(r.stderr, /not read as a site/, 'a page named Presentation is not a site candidate');
+  assert.ok(inv.sites[0].pages.some((p) => p.path.endsWith('/Home/Presentation')), 'and it is still read as a page');
+  // without --site the counts span the collection, and the run says so
+  const all = run('inventory.mjs', ['--items', root, '--out', out]);
+  assert.match(all.stderr, /counts span all of them/);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).renderings.find((x) => x.componentName === 'Cards').datasourceTemplate.instances, 4);
+});
+
+test('inventory: overlapping --items roots count nothing twice', () => {
+  const root = buildTwoSites();
+  const one = outPath(); const two = outPath();
+  run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', one]);
+  const r = run('inventory.mjs', ['--items', `${root},${root},${join(root, 'alpha')}`, '--site', ALPHA, '--out', two]);
+  assert.equal(r.status, 0, r.stderr);
+  const a = JSON.parse(readFileSync(one, 'utf8')); const b = JSON.parse(readFileSync(two, 'utf8'));
+  assert.deepEqual(b.counts, a.counts);
+  assert.deepEqual(b.renderings.map((x) => x.datasourceTemplate?.childRows), a.renderings.map((x) => x.datasourceTemplate?.childRows));
+  // a second file carrying an id already read is left out and reported
+  writeFileSync(join(root, 'copy.yml'), yml({ id: G(112), path: '/sitecore/layout/Renderings/Project/Duo/CardsCopy', shared: { componentName: 'Cards' } }));
+  const d = run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', two]);
+  assert.match(d.stderr, /repeat an item id already read/);
+  assert.equal(JSON.parse(readFileSync(two, 'utf8')).renderings.filter((x) => x.componentName === 'Cards').length, 1);
+});
+
+test('inventory: --out can never replace an input, and a bad output path fails before any work', () => {
+  const root = buildTwoSites();
+  const victim = join(root, 'r', 'Cards.yml');
+  const before = readFileSync(victim, 'utf8');
+  const r = run('inventory.mjs', ['--items', root, '--out', victim]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /inside the input folder/);
+  assert.equal(readFileSync(victim, 'utf8'), before, 'the serialized item is untouched');
+  const missing = run('inventory.mjs', ['--items', root, '--out', join(root, '..', `nope-${process.pid}`, 'inv.json')]);
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /does not exist/);
+  assert.doesNotMatch(missing.stderr, /at .*node:/, 'no stack trace');
+  assert.equal(run('inventory.mjs', ['--items', root, '--out']).status, 2, 'a valued flag without a value');
+  assert.equal(run('inventory.mjs', ['--items', root, '--site', '--md']).status, 2);
+});
+
+test('inventory --md: page stories and counts as the skill tells the reader to check them', () => {
+  const { root } = buildFixture();
+  const r = run('inventory.mjs', ['--items', root, '--md']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^\s*- \/Home \[shared\] page's own layout: Hero → Quote \(Wide\) → Cta$/m);
+  assert.match(r.stdout, /^\s*- \/Home\/Delta \[en\] page's own layout: Hero → Cta$/m);
+  assert.match(r.stdout, /Available Renderings \*\*Page Content\*\* \(3\): Hero, Quote, Cta/);
+  assert.match(r.stdout, /\*\*Hero\*\* \(`Hero`, used on \d+ real page\(s\)\)/);
+});
+
+test('inventory --app: grouping folders, destructured reads, re-exports, double-quoted map keys', () => {
+  const { root } = buildFixture();
+  const app = join(root, 'app2');
+  const c = join(app, 'src', 'components');
+  const f = (rel, body) => { const p = join(c, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); };
+  f('Layout/Header.tsx', 'export const Default = ({ fields }) => fields.Logo;\n');
+  f('Layout/Footer.tsx', 'export const Default = ({ fields }) => fields.Copyright;\n');
+  f('sections/Hero/Hero.tsx', 'const Hero = (props) => { const { Headline, Image: img } = props.fields; return Headline && img; };\nexport { Hero as Default, Hero as Split };\n');
+  f('sections/Hero/HeroImage.tsx', 'export const HeroImage = () => null;\n');
+  f('Cta/index.tsx', 'export default function Cta({ fields: { Label, Link }, params: { Tone = "dark" } }) { return Label && Link && Tone; }\n');
+  f('Quote.tsx', 'type P = { fields: { Text: Field<string>; Author?: Field<string> } };\nexport const Default = (p: P) => null;\n');
+  f('utils/x.ts', 'export const x = 1;\n');
+  mkdirSync(join(app, '.sitecore'), { recursive: true });
+  writeFileSync(join(app, '.sitecore', 'component-map.ts'), 'export const componentMap = new Map([\n  ["Footer", { ...Footer }],\n]);\n');
+  const out = outPath();
+  const r = run('inventory.mjs', ['--items', root, '--app', app, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const a = JSON.parse(readFileSync(out, 'utf8')).app;
+  const by = Object.fromEntries(a.components.map((x) => [x.name, x]));
+  assert.deepEqual(Object.keys(by).sort(), ['Cta', 'Footer', 'Header', 'Hero', 'Quote'], 'a grouping folder is not a component');
+  assert.deepEqual(by.Header.fieldsReadInComponent, ['Logo']);
+  assert.deepEqual(by.Footer.fieldsReadInComponent, ['Copyright']);
+  assert.deepEqual(by.Hero.fieldsReadInComponent, ['Headline', 'Image']);
+  assert.equal(by.Hero.files.length, 2, 'a helper beside the component file stays in its unit');
+  assert.deepEqual(by.Hero.exports, ['Default', 'HeroImage', 'Split']);
+  assert.deepEqual(by.Cta.fieldsReadInComponent, ['Label', 'Link']);
+  assert.deepEqual(by.Cta.paramsReadInComponent, ['Tone']);
+  assert.deepEqual(by.Quote.fieldsReadInComponent, ['Author', 'Text']);
+  assert.deepEqual(a.otherEntries, ['utils']);
+  assert.deepEqual(a.componentMap.keys, ['Footer']);
+  assert.ok(!a.renderingWithoutCode.includes('Hero') && !a.renderingWithoutCode.includes('Footer'));
+  assert.match(a.note, /empty list is not evidence/);
+});
+
+test('parseScs: CRLF, BOM, unversioned fields, the latest of several versions, a block header with an indentation digit', () => {
+  const text = ['\uFEFFID: "' + G(1) + '"', 'Path: /a/b', 'SharedFields:', '- ID: "' + G(2) + '"', '  Hint: Renderings', '  Value: |4-', '      {A}', '      {B}',
+    'Languages:', '- Language: en', '  Fields:', '  - ID: "' + G(3) + '"', '    Hint: Shared Title', '    Value: Unversioned', '  Versions:', '  - Version: 1', '    Fields:',
+    '    - ID: "' + G(4) + '"', '      Hint: Title', '      Value: Old', '  - Version: 10', '    Fields:', '    - ID: "' + G(4) + '"', '      Hint: Title', '      Value: "New"', ''].join('\r\n');
+  const it = parseScs(text);
+  assert.equal(it.id, G(1));
+  assert.equal(it.shared.Renderings, '{A}\n{B}');
+  assert.deepEqual(languageFields(it).en, { 'Shared Title': 'Unversioned', Title: 'New' });
+});
+
+test('layout: no device element, a delta for another device, entity order', () => {
+  const noDevice = parseLayout(`<r xmlns:p="p" xmlns:s="s"><r uid="${B(1)}" s:id="${B(10)}" s:ph="main"><x /></r><r uid="${B(2)}" s:id="${B(11)}" s:ph="main" /></r>`);
+  assert.deepEqual(noDevice.renderings.map((r) => r.renderingId.slice(-2)), ['10', '11'], 'the root element does not swallow the first rendering');
+  const print = parseLayout(`<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{46D2F427-4CE5-4E1F-BA10-EF3636F43534}"><r uid="${B(3)}" s:id="${B(12)}" s:ph="main" /></d></r>`);
+  assert.equal(print.delta, true);
+  assert.deepEqual(print.renderings, [], 'a delta that only touches another device adds nothing to the Default device');
+  const full = parseLayout(`<r xmlns:p="p" xmlns:s="s"><d id="{46D2F427-4CE5-4E1F-BA10-EF3636F43534}"><r uid="${B(3)}" s:id="${B(12)}" s:ph="main" /></d></r>`);
+  assert.equal(full.renderings.length, 1, 'a full layout with no Default device still reads its first device');
+  const enc = parseLayout(layout(`<r uid="${B(4)}" s:id="${B(10)}" s:ph="main" s:par="Text=x&amp;lt;y" />`));
+  assert.equal(enc.renderings[0].params, 'Text=x&lt;y', 'one level of entities is decoded, not two');
+  const bare = parseLayout(`<?xml version="1.0"?><r><r uid="${B(5)}" s:id="${B(10)}" s:ph="main"><x /></r><r uid="${B(6)}" s:id="${B(11)}" s:ph="main" /></r>`);
+  assert.deepEqual(bare.renderings.map((r) => r.renderingId.slice(-2)), ['10', '11'], 'a root without namespaces, after an XML declaration');
+});
+
+test('check-guide: usage errors exit 2, and a run without an inventory says what it did not check', () => {
+  const dir = guide(good());
+  const plain = run('check-guide.mjs', [dir]);
+  assert.equal(plain.status, 0, plain.stdout);
+  assert.match(plain.stdout, /G040 .*NOT checked/);
+  assert.equal(run('check-guide.mjs', [dir, '--inventory']).status, 2, '--inventory without a value');
+  assert.equal(run('check-guide.mjs', [dir, '--inventory', '--json']).status, 2);
+  assert.equal(run('check-guide.mjs', [dir, '--max-ref-kb', 'twelve']).status, 2);
+  const h = run('check-guide.mjs', ['-h']);
+  assert.equal(h.status, 0);
+  assert.match(h.stdout, /^usage:/);
+  const bad = join(mkdtempSync(join(tmpdir(), 'cc-bad-')), 'inv.json');
+  writeFileSync(bad, '{ not json');
+  const b = run('check-guide.mjs', [dir, '--inventory', bad]);
+  assert.equal(b.status, 2, 'a broken inventory is not "the guide has errors"');
+  assert.doesNotMatch(b.stderr, /at .*node:/, 'no stack trace');
+  writeFileSync(bad, '{"hello":1}');
+  assert.equal(run('check-guide.mjs', [dir, '--inventory', bad]).status, 2);
+});
+
+test('check-guide: content checks (empty section, duplicate component, BOM, headings with a suffix, a last section)', () => {
+  const empty = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('## Look and feel\nBig.', '## Look and feel\n') })]);
+  assert.equal(empty.status, 1);
+  assert.match(empty.stdout, /G039 .*Look and feel/);
+  const lastEmpty = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('- None known.\n', '') })]);
+  assert.match(lastEmpty.stdout, /G039 .*Gotchas/, 'the closing source line is not section content');
+  const dup = run('check-guide.mjs', [guide({ ...good(), 'references/hero-2.md': REF('Hero again', 'Hero'), 'SKILL.md': SKILLMD(['hero', 'cta', 'hero-2']) })]);
+  assert.equal(dup.status, 1);
+  assert.match(dup.stdout, /G038 .*`Hero`/);
+  const bom = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': `\uFEFF${REF('Hero', 'Hero')}` })]);
+  assert.equal(bom.status, 0, bom.stdout);
+  // "Do not use when" as the last section with a suffix in its heading is still read
+  const moved = REF('Hero', 'Hero').replace('## Do not use when\n- Sometimes → use `Cta` instead.\n\n', '').replace('_Source:', '## Do not use when (2)\n- Never, really.\n\n_Source:');
+  assert.match(run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': moved })]).stdout, /G026/);
+});
+
+test('check-guide: two renderings with one name are joined on their id, not their name', () => {
+  const root = buildTwoSites();
+  const inv = outPath();
+  assert.equal(run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', inv]).status, 0);
+  const files = { 'SKILL.md': SKILLMD(['alpha-hero', 'cards']), 'references/_site-structure.md': STRUCT, 'references/alpha-hero.md': REF('Hero', 'AlphaHero'), 'references/cards.md': REF('Cards', 'Cards').replace('| Headline |', '| Title |') };
+  const ok = run('check-guide.mjs', [guide(files), '--inventory', inv, '--site', `${ALPHA}/`]);
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.doesNotMatch(ok.stdout, /BetaHero|G033|G037/);
+  const wrong = run('check-guide.mjs', [guide({ ...files, 'references/alpha-hero.md': REF('Hero', 'BetaHero') }), '--inventory', inv]);
+  assert.match(wrong.stdout, /G030 .*`AlphaHero`/);
+  assert.match(wrong.stdout, /G033 .*`BetaHero`/);
+  // an inventory from before ids were listed still works, and says it joined on names
+  const old = JSON.parse(readFileSync(inv, 'utf8'));
+  for (const g of old.sites[0].availableRenderings) delete g.renderingIds;
+  writeFileSync(inv, JSON.stringify(old));
+  assert.match(run('check-guide.mjs', [guide(files), '--inventory', inv]).stdout, /G041/);
+});
+
+test('check-guide: field names and site variants are compared with the inventory', () => {
+  const { root } = buildFixture();
+  const inv = outPath();
+  run('inventory.mjs', ['--items', root, '--out', inv]);
+  const base = { ...good(), 'references/quote.md': REF('Quote', 'Quote'), 'references/footer.md': REF('Footer', 'Footer'), 'SKILL.md': SKILLMD(['hero', 'cta', 'quote', 'footer']) };
+  const clean = run('check-guide.mjs', [guide({ ...base, 'references/quote.md': REF('Quote', 'Quote').replace('## Variants\nNone.', '## Variants (1)\n| Variant | When | Look |\n|---|---|---|\n| `Wide` | x | y |') }), '--inventory', inv]);
+  assert.equal(clean.status, 0, clean.stdout);
+  assert.doesNotMatch(clean.stdout, /G036|G037|G032/);
+  const r = run('check-guide.mjs', [guide({ ...base, 'references/hero.md': REF('Hero', 'Hero').replace('| Headline |', '| InventedField |') }), '--inventory', inv]);
+  assert.doesNotMatch(r.stdout, /G037/, 'a template with a base template that is not serialized cannot be judged');
+  assert.match(r.stdout, /G036 .*"Wide".*`Quote`/, 'a variant the site has and the reference does not name');
+  const suffixed = run('check-guide.mjs', [guide({ ...base, 'references/hero.md': REF('Hero', 'Hero').replace('## Variants\nNone.', '## Variants (1)\n| Variant | When | Look |\n|---|---|---|\n| Zoomy | x | y |') }), '--inventory', inv]);
+  assert.match(suffixed.stdout, /G032 .*Zoomy/, 'a heading with a suffix is still read');
+});
+
+// ── second review, 2026-12-15 ────────────────────────────────────────────────
+test('inventory: a shared datasource a real page uses counts; alpha is not alpha2; Presentation under an ancestor', () => {
+  const root = buildTwoSites();
+  const w = writeItems(root);
+  // alpha's home also places Cards with a datasource from a shared site of the collection (4 rows)
+  w('shared/C.yml', { id: G(400), template: G(120), path: '/sitecore/content/Duo/Shared/Data/Cards/S1' });
+  for (let r = 1; r <= 4; r += 1) w(`shared/C/R${r}.yml`, { id: G(400 + r), template: G(123), path: `/sitecore/content/Duo/Shared/Data/Cards/S1/R${r}` });
+  w('alpha/Home.yml', { id: G(203), path: `${ALPHA}/Home`, shared: { __Renderings: layout(`<r uid="${B(7101)}" s:id="${B(110)}" s:ph="headless-main" /><r uid="${B(7102)}" s:id="${B(112)}" s:ds="${B(400)}" s:ph="headless-main" />`) } });
+  // a site whose name starts with the other's, and an item called Presentation above both sites
+  w('alpha2/P.yml', { id: G(410), path: '/sitecore/content/Duo/alpha2/Presentation' });
+  w('alpha2/Home.yml', { id: G(411), path: '/sitecore/content/Duo/alpha2/Home', shared: { __Renderings: layout(`<r uid="${B(7103)}" s:id="${B(112)}" s:ph="headless-main" />`) } });
+  w('alpha2/C.yml', { id: G(412), template: G(120), path: '/sitecore/content/Duo/alpha2/Data/Cards/X' });
+  w('P.yml', { id: G(420), path: '/sitecore/content/Duo/Presentation' });
+  const out = outPath();
+  const r = run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /\/sitecore\/content\/Duo has a Presentation folder but no start item/, 'the ancestor is reported, the sites below it are still read');
+  const cards = JSON.parse(readFileSync(out, 'utf8')).renderings.find((x) => x.componentName === 'Cards').datasourceTemplate;
+  assert.equal(cards.instances, 2, 'the site\'s own datasource and the shared one its home page uses');
+  assert.equal(cards.childRows[0].rows, 6);
+  assert.equal(cards.instancesOutsideSite, 4, 'beta (3) and alpha2 (1)');
+});
+
+test('inventory: --out is refused inside --app, as a directory, and through a symlink to an input', async () => {
+  const { symlinkSync } = await import('node:fs');
+  const { root, app } = buildFixture();
+  const inApp = run('inventory.mjs', ['--items', join(root, 's'), '--app', app, '--out', join(app, 'inv.json')]);
+  assert.equal(inApp.status, 2);
+  assert.match(inApp.stderr, /inside the input folder/);
+  const dir = mkdtempSync(join(tmpdir(), 'cc-dir-'));
+  assert.match(run('inventory.mjs', ['--items', root, '--out', dir]).stderr, /is a directory/);
+  const link = join(dir, 'items-link');
+  try { symlinkSync(root, link, 'dir'); } catch { return; } // no symlink right on this machine
+  const viaLink = run('inventory.mjs', ['--items', root, '--out', join(link, 'inv.json')]);
+  assert.equal(viaLink.status, 2, 'the real path is compared');
+  assert.ok(!existsSync(join(root, 'inv.json')));
+  assert.equal(run('inventory.mjs', ['--items', link, '--out', join(root, 'inv.json')]).status, 2);
+});
+
+test('inventory --app: param guards kept, one entry per component name, helpers, index files, type bodies', () => {
+  const { root } = buildFixture();
+  const app = join(root, 'app3');
+  const c = join(app, 'src', 'components');
+  const f = (rel, body) => { const p = join(c, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); };
+  f('Search.tsx', "import x from '@/lib/params.ts';\nimport y from './params.js';\n// see docs/params.md\nexport const Default = ({ searchParams: params }) => params.get('q') ?? params.toString();\n");
+  f('Hero/Hero.tsx', 'export const Default = ({ fields, params }) => fields.Headline && params.Theme;\n');
+  f('Hero/Hero.client.tsx', "'use client';\nexport const HeroClient = ({ fields }) => fields.Image;\n");
+  f('a/Card.tsx', 'export const Default = ({ fields }) => fields.Title;\n');
+  f('b/Card.tsx', 'export const Default = ({ fields }) => fields.Body;\n');
+  f('Teaser/TeaserView.tsx', 'export const Default = ({ fields }) => fields.Text;\n');
+  f('Teaser/helpers.ts', 'export const tone = (params) => params.Tone;\n');
+  f('promo-card/index.tsx', 'export default function PromoCard() { return null; }\n');
+  f('Typed.tsx', 'type P = { fields: { Text: Field<string>; Map: Record<\n  string,\n  Foo\n>; }; params: { Columns?: string } };\nexport const Default = (p: P) => null;\n');
+  const out = outPath();
+  const r = run('inventory.mjs', ['--items', root, '--app', app, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const a = JSON.parse(readFileSync(out, 'utf8')).app;
+  const names = a.components.map((x) => x.name);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'no component name twice');
+  const by = Object.fromEntries(a.components.map((x) => [x.name, x]));
+  assert.deepEqual(by.Search.paramsReadInComponent, [], 'a method call and a file path are not params');
+  assert.deepEqual(by.Hero.fieldsReadInComponent, ['Headline', 'Image'], 'Hero.tsx and Hero.client.tsx are one component');
+  assert.deepEqual(by.Hero.paramsReadInComponent, ['Theme']);
+  assert.deepEqual(by.Card.fieldsReadInComponent, ['Body', 'Title']);
+  assert.equal(by.TeaserView.files.length, 2, 'the one component of a folder keeps the folder\'s helpers');
+  assert.deepEqual(by.TeaserView.paramsReadInComponent, ['Tone']);
+  assert.deepEqual(by.Typed.fieldsReadInComponent, ['Map', 'Text'], 'a type argument on its own line is not a field');
+  assert.deepEqual(by.Typed.paramsReadInComponent, ['Columns']);
+  assert.ok(a.otherEntries.includes('promo-card') && !names.includes('index'));
+});
+
+test('check-guide: G037 judges only what the inventory can answer, on the rendering this site offers', () => {
+  const root = buildTwoSites();
+  const w = writeItems(root);
+  const T = '/sitecore/templates/Project/Duo';
+  // a second rendering with the same componentName and another template, offered on beta only
+  w('t/Other.yml', { id: G(130), template: TEMPLATE, path: `${T}/Other` });
+  w('t/Other/Content.yml', { id: G(131), template: SECTION, path: `${T}/Other/Content` });
+  w('t/Other/Content/Text.yml', { id: G(132), template: FIELD, path: `${T}/Other/Content/Text`, shared: { Type: 'Single-Line Text' } });
+  w('r/Cards2.yml', { id: G(114), path: '/sitecore/layout/Renderings/Project/Duo/Legacy/Cards', shared: { componentName: 'Cards', 'Datasource Template': `${T}/Other` } });
+  // the row template has a field of its own
+  w('t/Card/Content.yml', { id: G(124), template: SECTION, path: `${T}/Card/Content` });
+  w('t/Card/Content/Heading.yml', { id: G(125), template: FIELD, path: `${T}/Card/Content/Heading`, shared: { Type: 'Single-Line Text' } });
+  const inv = outPath();
+  assert.equal(run('inventory.mjs', ['--items', root, '--site', ALPHA, '--out', inv]).status, 0);
+  const cards = (rows) => REF('Cards', 'Cards').replace('| Headline | Single-Line Text | Yes | Say it | 1 line | Hello |', rows);
+  const files = (rows) => ({ 'SKILL.md': SKILLMD(['alpha-hero', 'cards']), 'references/_site-structure.md': STRUCT, 'references/alpha-hero.md': REF('Hero', 'AlphaHero'), 'references/cards.md': cards(rows) });
+  const ok = run('check-guide.mjs', [guide(files('| Title | t | Yes | g | l | e |\n| Heading | t | Yes | row field | l | e |')), '--inventory', inv]);
+  assert.doesNotMatch(ok.stdout, /G037/, ok.stdout);
+  const bad = run('check-guide.mjs', [guide(files('| Title | t | Yes | g | l | e |\n| Text | t | Yes | g | l | e |')), '--inventory', inv]);
+  assert.match(bad.stdout, /G037 .*"Text"/, 'a field of the other site\'s rendering with the same componentName');
 });
