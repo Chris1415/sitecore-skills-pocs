@@ -2,6 +2,17 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.42.0 — 2026-12-15
+
+### Changed
+
+- `sitecore-platform` 0.24.0, `sitecoreai-component-context` 0.3.0: the remaining minor review findings, each with a regression test.
+  - The layout parser reads the Default device when another device is listed first (migrated layouts), keeps the personalization flag when another child element comes before `<rls>`, and keeps a rendering without a `uid`.
+  - A page without its own final layout falls back to its template's standard values `__Final Renderings`.
+  - `check-guide.mjs` takes a Variants table's header from its position above the separator, so a first column called "Name" is no longer read as a variant (G032).
+  - The description names the asks that should trigger it: a component catalog, agents picking the wrong component, regenerating a guide.
+- `sitecore-guide` 0.3.9, `sitecore-skills-guide` 0.1.16: catalog entry follows the new description.
+
 ## 0.41.1 — 2026-12-15
 
 ### Fixed

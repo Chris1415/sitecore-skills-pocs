@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.41.1",
+  "version": "0.42.0",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.8",
+      "version": "0.3.9",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.15",
+          "version": "0.1.16",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -409,7 +409,7 @@
     {
       "name": "sitecore-platform",
       "displayName": "Sitecore Platform (SitecoreAI)",
-      "version": "0.23.1",
+      "version": "0.24.0",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -442,9 +442,9 @@
         },
         {
           "name": "sitecoreai-component-context",
-          "description": "Generates an AI-readable guide to a site's components (site structure, page stories, one reference per component: use when, fields, variants, look) as an Agentic Studio skill. Use so agents pick components well. Not for component review.",
+          "description": "Documents a site's components for AI agents (component catalog: page stories, use when, fields, variants, look) as an Agentic Studio skill. Use when agents pick the wrong component or a guide needs regenerating. Not for component review.",
           "license": "Apache-2.0",
-          "version": "0.2.0",
+          "version": "0.3.0",
           "path": "plugins/sitecore-platform/skills/sitecoreai-component-context"
         },
         {

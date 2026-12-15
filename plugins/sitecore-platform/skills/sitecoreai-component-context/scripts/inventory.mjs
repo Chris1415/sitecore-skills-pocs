@@ -204,12 +204,16 @@ function layoutOf(item, lang) {
   const sv = templateSv(item);
   if (sv?.shared.__Renderings) { list = applyLayer(list, sv.shared.__Renderings); sources.push('template standard values __Renderings'); }
   if (item.shared.__Renderings) { list = applyLayer(list, item.shared.__Renderings); sources.push('__Renderings'); }
-  const fin = lang ? languageFields(item)[lang]?.['__Final Renderings'] : undefined;
-  if (fin) { list = applyLayer(list, fin); sources.push('__Final Renderings'); }
+  // an item without its own final layout falls back to the standard value of its template
+  const own = lang ? languageFields(item)[lang]?.['__Final Renderings'] : undefined;
+  const svFin = lang && sv ? (languageFields(sv)[lang]?.['__Final Renderings'] ?? sv.shared['__Final Renderings']) : undefined;
+  const fin = own || svFin;
+  if (fin) { list = applyLayer(list, fin); sources.push(own ? '__Final Renderings' : 'template standard values __Final Renderings'); }
   return { list, source: sources.join(' + ') || null };
 }
+const hasFinal = (it) => Boolean(it && (it.shared['__Final Renderings'] || Object.values(languageFields(it)).some((l) => l['__Final Renderings'])));
 const hasLayout = (item) => Boolean(item.shared.__Renderings || templateSv(item)?.shared.__Renderings
-  || Object.values(languageFields(item)).some((l) => l['__Final Renderings']));
+  || hasFinal(item) || hasFinal(templateSv(item)));
 
 function variantName(site, rendering, fieldNames) {
   if (!fieldNames) return undefined;

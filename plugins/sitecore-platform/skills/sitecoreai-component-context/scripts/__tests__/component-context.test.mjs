@@ -86,6 +86,10 @@ function buildFixture() {
   w('t/Page/__Standard Values.yml', { id: G(41), template: G(40), path: `${T}/Page/__Standard Values`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(901)}" s:id="${B(10)}" s:ph="headless-main" /></d></r>` } });
   w('s/Home/Inherit.yml', { id: G(42), path: `${S}/Home/Inherit`, template: G(40) });
   w('s/Home/Delta.yml', { id: G(43), path: `${S}/Home/Delta`, template: G(40), langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(902)}" p:after="r[@uid='${B(901)}']" s:id="${B(12)}" s:ph="headless-main" /></d></r>` } } });
+  // a page template whose standard values carry a final layout for en; a page that has none of its own
+  w('t/Landing.yml', { id: G(45), template: TEMPLATE, path: `${T}/Landing` });
+  w('t/Landing/__Standard Values.yml', { id: G(46), template: G(45), path: `${T}/Landing/__Standard Values`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(911)}" s:id="${B(10)}" s:ph="headless-main" /></d></r>` }, langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(912)}" p:after="r[@uid='${B(911)}']" s:id="${B(11)}" s:ph="headless-main" /></d></r>` } } });
+  w('s/Home/SvFinal.yml', { id: G(47), path: `${S}/Home/SvFinal`, template: G(45), langs: { en: { Title: 'Landing' } } });
   // a list component: datasource instances of Hero with child rows
   w('s/Data/Hero1.yml', { id: G(50), template: G(20), path: `${S}/Data/Hero/One` });
   w('s/Data/Hero1/Row.yml', { id: G(51), template: G(52), path: `${S}/Data/Hero/One/Row` });
@@ -137,6 +141,18 @@ test('layout: a <p:d /> child element in a delta deletes the rendering (as SCS w
   assert.deepEqual(out.filter((r) => r.renderingId).map((r) => r.uid.slice(-3)), ['501', '505', '504']);
 });
 
+test('layout: Default device read first, personalization after a sibling, a rendering without uid kept', () => {
+  const xml = `<r xmlns:p="p" xmlns:s="s"><d id="{46D2F427-4CE5-4E1F-BA10-EF3636F43534}"><r uid="${B(701)}" s:id="${B(11)}" s:ph="main" /></d><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}">
+    <r uid="${B(702)}" s:id="${B(10)}" s:ph="headless-main"><mvt /><rls><ruleset><rule uid="${B(703)}"><actions><action uid="${B(704)}" s:id="${B(12)}" /></actions></rule></ruleset></rls></r>
+    <r s:id="${B(12)}" s:ph="headless-main" />
+  </d></r>`;
+  const { renderings } = parseLayout(xml);
+  assert.deepEqual(renderings.map((r) => r.renderingId.slice(-2)), ['10', '12'], 'Default device, rule actions are not renderings');
+  assert.equal(renderings[0].personalized, true, 'flag survives a sibling element before <rls>');
+  assert.match(renderings[1].uid, /^no-uid-/);
+  assert.equal(resolveOrder([], renderings).length, 2);
+});
+
 test('inventory: renderings, inherited fields, designs, variants, page stories, app cross-check', () => {
   const { root, app } = buildFixture();
   const out = join(root, 'inv.json');
@@ -178,6 +194,9 @@ test('inventory: renderings, inherited fields, designs, variants, page stories, 
   assert.ok(!inv.app.renderingWithoutCode.includes('Quote'), 'a component-map key counts as code');
   assert.deepEqual(inv.app.renderingWithoutCode, ['Cta', 'Footer', 'Other']);
   assert.equal(site.startItemFrom, 'child item named Home');
+  const svFinal = site.pages.find((p) => p.path.endsWith('/SvFinal'));
+  assert.deepEqual(svFinal.layouts.en.renderings.map((x) => x.rendering), ['Hero', 'Quote'], 'final layout from template standard values');
+  assert.equal(svFinal.layouts.en.source, 'template standard values __Renderings + template standard values __Final Renderings');
 });
 
 test('inventory: the start item comes from Site Grouping; a site without one is reported, never dropped silently', () => {
@@ -333,6 +352,8 @@ test('check-guide: coverage against the inventory', () => {
   assert.doesNotMatch(o.stdout, /G033 .*`(Hero|Cta)`/, 'offered components are on the site');
   const v = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('## Variants\nNone.', '## Variants\n| Variant | When | Look |\n|---|---|---|\n| Zoomy | x | y |') }), '--inventory', inv]);
   assert.match(v.stdout, /G032 .*Zoomy/, 'variant that the site does not have');
+  const named = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('## Variants\nNone.', '## Variants\n| Name | When | Look |\n|---|---|---|\n| Default | x | y |') }), '--inventory', inv]);
+  assert.doesNotMatch(named.stdout, /G032/, 'a header called Name is a header, not a variant');
   const two = JSON.parse(readFileSync(inv, 'utf8'));
   two.sites.push({ ...two.sites[0], root: '/other' });
   writeFileSync(inv, JSON.stringify(two));

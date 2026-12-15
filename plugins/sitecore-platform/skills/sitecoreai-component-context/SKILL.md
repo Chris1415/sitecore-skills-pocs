@@ -1,11 +1,11 @@
 ---
 name: sitecoreai-component-context
-description: "Generates an AI-readable guide to a site's components (site structure, page stories, one reference per component: use when, fields, variants, look) as an Agentic Studio skill. Use so agents pick components well. Not for component review."
+description: "Documents a site's components for AI agents (component catalog: page stories, use when, fields, variants, look) as an Agentic Studio skill. Use when agents pick the wrong component or a guide needs regenerating. Not for component review."
 license: Apache-2.0
 compatibility: "SitecoreAI sites with a Content SDK head app and serialized items (Sitecore Content Serialization). Scripts need Node 18+ and no dependencies. Agentic Studio custom skills with reference files (documented 2026-12); a live tenant read is optional."
 metadata:
   author: Christian Hahn
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Component context for AI agents

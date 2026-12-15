@@ -9,14 +9,20 @@ const attr = (tag, name) => {
 };
 const decode = (s) => (s ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
 
-/** Renderings of the first device, in document order, with their delta markers. */
+export const DEFAULT_DEVICE = 'fe5d7fdf-89c0-4d99-9aa3-b5fbd009c9f3';
+
+/** Renderings of the Default device (else the first device), in document order, with their delta markers. */
 export function parseLayout(xml) {
   if (!xml || !xml.includes('<r')) return { delta: false, renderings: [] };
   const delta = /p:p="1"/.test(xml);
-  const dev = xml.match(/<d\b[^>]*>([\s\S]*?)<\/d>/);
-  // personalization rules (<rls>) nest <rule>, <condition> and <action> elements that carry uid and s:id: drop them, keep a flag
-  const body = (dev ? dev[1] : xml).replace(/>\s*<rls>[\s\S]*?<\/rls>/g, ' cc:personalized="1">');
+  // migrated layouts can list another device first: read the Default device when it is there
+  const devices = [...xml.matchAll(/<d\b([^>]*?)(?:\/>|>([\s\S]*?)<\/d>)/g)].map((m) => ({ id: normId(attr(m[1], 'id') ?? ''), body: m[2] ?? '' }));
+  const dev = devices.find((d) => d.id === DEFAULT_DEVICE) ?? devices[0];
+  // personalization rules (<rls>) nest <rule>, <condition> and <action> elements that carry uid and s:id:
+  // replace each block with a marker, wherever it sits among the rendering's child elements
+  const body = (dev ? dev.body : xml).replace(/<rls>[\s\S]*?<\/rls>/g, '<cc:rls/>');
   const out = [];
+  let anon = 0;
   // <r .../> or <r ...>body</r>; a body of <p:d /> deletes the rendering in a delta
   const re = /<r\b([^>]*?)(?:\/>|>([\s\S]*?)<\/r>)/g;
   let m;
@@ -24,17 +30,19 @@ export function parseLayout(xml) {
     const tag = m[1];
     if (/xmlns:p=/.test(tag)) continue;
     const uid = attr(tag, 'uid');
-    if (!uid) continue;
+    const rid = attr(tag, 's:id') ?? attr(tag, 'id');
+    if (!uid && !rid) continue;
     out.push({
-      uid: normId(uid),
-      renderingId: normId(attr(tag, 's:id') ?? attr(tag, 'id')),
+      // a rendering without a uid still renders; it just cannot be targeted by a delta
+      uid: uid ? normId(uid) : `no-uid-${(anon += 1)}`,
+      renderingId: normId(rid),
       placeholder: decode(attr(tag, 's:ph') ?? attr(tag, 'ph')),
       datasource: decode(attr(tag, 's:ds') ?? attr(tag, 'ds')),
       params: decode(attr(tag, 's:par') ?? attr(tag, 'par')),
       before: decode(attr(tag, 'p:before')),
       after: decode(attr(tag, 'p:after')),
       deleted: attr(tag, 'p:d') === '1' || /<p:d\s*\/>/.test(m[2] ?? ''),
-      personalized: attr(tag, 'cc:personalized') === '1' || undefined,
+      personalized: /<cc:rls\/>/.test(m[2] ?? '') || undefined,
     });
   }
   return { delta, renderings: out };
