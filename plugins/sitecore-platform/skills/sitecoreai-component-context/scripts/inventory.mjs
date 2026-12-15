@@ -101,6 +101,38 @@ function templateFields(tpl, seen = new Set(), outer = []) {
   return { fields, unresolvedBases };
 }
 
+// A datasource under a scaffolding page (Components Preview, probes) holds demo rows: it is left out of the counts.
+const underScaffolding = (path) => path.toLowerCase().split('/').some((seg) => SCAFFOLDING.includes(seg));
+// datasources that only scaffolding pages use (filled in once the pages are read); also left out of the counts
+const scaffoldingOnly = new Set();
+// list rows as they really exist: templates of the children of every real datasource of this template.
+// The template's own __Standard Values, branch templates and $name items are not datasources.
+function rowStats(tplId) {
+  const all = items.filter((i) => i.template === tplId && !i.path.toLowerCase().startsWith('/sitecore/templates/'));
+  const instances = all.filter((i) => !underScaffolding(i.path) && !scaffoldingOnly.has(i.path.toLowerCase()));
+  const rowTemplates = {};
+  let withRows = 0;
+  for (const inst of instances) {
+    const kids = childrenOf(items, inst.path);
+    if (kids.length) withRows += 1;
+    for (const c of kids) {
+      const ct = byId.get(c.template);
+      const key = ct ? ct.path : `{${c.template}}`;
+      rowTemplates[key] = (rowTemplates[key] ?? 0) + 1;
+    }
+  }
+  const rows = Object.entries(rowTemplates).map(([path, count]) => {
+    const ct = byPath.get(path.toLowerCase());
+    return { template: path, rows: count, perDatasource: +(count / Math.max(instances.length, 1)).toFixed(1), fields: ct ? templateFields(ct).fields.map((f) => `${f.name}:${f.type}`) : undefined };
+  });
+  return {
+    instances: instances.length,
+    excludedAsScaffolding: all.length - instances.length || undefined,
+    instancesWithRows: rows.length ? withRows : undefined,
+    childRows: rows.length ? rows : undefined,
+  };
+}
+
 const BRANCH_TEMPLATE = '35e75c72-4985-4e09-88c3-0eac6cd1e64f';
 function describeTemplate(ref) {
   let tpl = itemByRef(ref);
@@ -124,29 +156,11 @@ function describeTemplate(ref) {
   const children = String(sv?.shared.__Masters ?? tpl.shared.__Masters ?? '');
   // list rows as they really exist: templates of the children of every serialized item of this template
   // the template's own __Standard Values, branch templates and $name items are not datasources
-  const rowTemplates = {};
-  const instances = items.filter((i) => i.template === tpl.id && !i.path.toLowerCase().startsWith('/sitecore/templates/'));
-  let withRows = 0;
-  for (const inst of instances) {
-    const kids = childrenOf(items, inst.path);
-    if (kids.length) withRows += 1;
-    for (const c of kids) {
-      const ct = byId.get(c.template);
-      const key = ct ? ct.path : `{${c.template}}`;
-      rowTemplates[key] = (rowTemplates[key] ?? 0) + 1;
-    }
-  }
-  const rows = Object.entries(rowTemplates).map(([path, count]) => {
-    const ct = byPath.get(path.toLowerCase());
-    return { template: path, rows: count, perDatasource: +(count / Math.max(instances.length, 1)).toFixed(1), fields: ct ? templateFields(ct).fields.map((f) => `${f.name}:${f.type}`) : undefined };
-  });
   return {
     path: tpl.path,
     id: tpl.id,
     branch,
-    instances: instances.length,
-    instancesWithRows: rows.length ? withRows : undefined,
-    childRows: rows.length ? rows : undefined,
+    ...rowStats(tpl.id),
     fields: fields.map(({ sortorder, ...f }) => f),
     unresolvedBaseTemplates: unresolvedBases.length ? unresolvedBases : undefined,
     file: shortFile(tpl.file),
@@ -269,6 +283,16 @@ function describeLayout(item, lang, site, relativeTo = item.path) {
   };
 }
 
+// datasources each rendering uses on real pages, and those that only scaffolding pages use
+const realDs = new Map(); // renderingId -> Set of datasource paths
+const scaffoldDs = new Set();
+const noteDs = (r, scaffolding) => {
+  if (!r.datasource || !r.datasource.startsWith('/')) return;
+  if (scaffolding) { scaffoldDs.add(r.datasource.toLowerCase()); return; }
+  if (!realDs.has(r.renderingId)) realDs.set(r.renderingId, new Set());
+  realDs.get(r.renderingId).add(r.datasource);
+};
+
 const sites = siteRoots.map((root) => {
   const pres = `${root}/Presentation`;
   const avail = childrenOf(items, `${pres}/Available Renderings`).map((g) => {
@@ -334,6 +358,7 @@ const sites = siteRoots.map((root) => {
     const pageDesign = resolveRef(p.shared['Page Design']) ?? designOf(p) ?? undefined;
     const design = pageDesign ? designRenderings(pageDesign, p.path) : [];
     for (const r of design) {
+      noteDs(r, scaffolding);
       const rr = renderingById.get(r.renderingId);
       if (rr && !scaffolding && !rr.usedOn.includes(p.path)) rr.usedOn.push(p.path);
     }
@@ -342,6 +367,7 @@ const sites = siteRoots.map((root) => {
       const lay = describeLayout(p, l, root);
       if (lay.renderings.length) layouts[l ?? 'shared'] = lay;
       for (const r of lay.renderings) {
+        noteDs(r, scaffolding);
         const rr = renderingById.get(r.renderingId);
         if (rr && !scaffolding && !rr.usedOn.includes(p.path)) rr.usedOn.push(p.path);
       }
@@ -395,6 +421,37 @@ const sites = siteRoots.map((root) => {
   };
 });
 
+// ── after the pages: scaffolding-only datasources out of the row counts, linked items of real datasources ──
+const realPaths = new Set([...realDs.values()].flatMap((s) => [...s].map((p) => p.toLowerCase())));
+for (const p of scaffoldDs) if (!realPaths.has(p)) scaffoldingOnly.add(p);
+for (const r of renderings) {
+  for (const key of ['datasourceTemplate', 'parametersTemplate']) {
+    const t = r[key];
+    if (t?.id) Object.assign(t, { instances: undefined, excludedAsScaffolding: undefined, instancesWithRows: undefined, childRows: undefined }, rowStats(t.id));
+  }
+}
+// One level of linked items: a field whose value is item IDs (Multilist, Treelist, Droplink…) lists its targets
+// in stored order, so an agent sees what a real datasource picks and in which order.
+const linkedOf = (it) => {
+  const fields = { ...it.shared, ...pickLang(languageFields(it)) };
+  const out = {};
+  for (const [name, v] of Object.entries(fields)) {
+    if (name.startsWith('__') || !v) continue;
+    const parts = String(v).split(/[\n|]/).map((x) => x.trim()).filter(Boolean);
+    if (!parts.length || !parts.every(isGuid)) continue;
+    out[name] = parts.map((id) => { const t = byId.get(normId(id)); return t ? { name: nameOf(t.path), path: t.path } : { name: `{${normId(id)}}`, notSerialized: true }; });
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+for (const r of renderings) {
+  const ds = [...(realDs.get(r.id) ?? [])].sort();
+  if (!ds.length) continue;
+  r.realDatasources = ds.map((path) => {
+    const it = byPath.get(path.toLowerCase());
+    return it ? { path, linked: linkedOf(it) } : { path, notSerialized: true };
+  });
+}
+
 // ── head app (optional) ──────────────────────────────────────────────────────
 let app;
 const appDir = opt('--app');
@@ -410,6 +467,13 @@ if (appDir) {
     return acc;
   };
   const uniq = (a) => [...new Set(a)].sort();
+  const paramReads = (src) => [
+    // not a method call (URLSearchParams.get), not part of a longer name or a file path (searchParams, lib/params.ts)
+    ...[...src.matchAll(/(?<![\w/.$-])params\??\.\s*([A-Za-z_]\w*)\b(?!\s*\()(?!\.?(ts|tsx|js|mjs)\b)/g)].map((m) => m[1]),
+    ...[...src.matchAll(/(?<![\w/.$-])params\??\.?\[\s*['"]([^'"]+)['"]\s*\]/g)].map((m) => m[1]),
+  ];
+  // set by the platform, never a field on a project parameters template
+  const SYSTEM_PARAMS = new Set(['fieldnames', 'gridparameters', 'styles', 'cssstyles', 'dynamicplaceholderid', 'renderingidentifier', 'enabledplaceholders', 'sig', 'ph']);
   const srcDir = join(resolve(appDir), 'src');
   // project-local imports (relative, src/…, @/…, lib/…) resolved to files: the helpers an evidence pack must include
   const resolveImport = (from, spec) => {
@@ -442,24 +506,35 @@ if (appDir) {
   const mapFile = join(resolve(appDir), '.sitecore', 'component-map.ts');
   const mapKeys = existsSync(mapFile) ? [...readFileSync(mapFile, 'utf8').matchAll(/^\s*\[\s*'([^']+)'\s*,/gm)].map((m) => m[1]) : null;
   const components = units.filter((u) => isComponentName(u.name)).map(({ name, files }) => {
-    let exports = []; let params = []; let fieldsRead = []; const imports = new Set();
+    let exports = []; let params = []; let fieldsRead = []; const imports = new Set(); const importParams = [];
     for (const f of files) {
       const src = readFileSync(f, 'utf8');
       exports.push(...[...src.matchAll(/export\s+(?:const|function|async function)\s+([A-Za-z_]\w*)/g)].map((m) => m[1]));
       if (/export\s+default\b/.test(src)) exports.push('default');
-      params.push(...[...src.matchAll(/params\??\.\s*([A-Za-z_]\w*)/g)].map((m) => m[1]));
-      params.push(...[...src.matchAll(/params\??\.?\[\s*['"]([^'"]+)['"]\s*\]/g)].map((m) => m[1]));
+      params.push(...paramReads(src));
       fieldsRead.push(...[...src.matchAll(/fields\??\.\s*([A-Za-z_]\w*)/g)].map((m) => m[1]));
       for (const m of src.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
         const r = resolveImport(f, m[1]);
-        if (r && !files.includes(r)) imports.add(shortFile(r));
+        if (r && !files.includes(r) && !imports.has(shortFile(r))) {
+          imports.add(shortFile(r));
+          importParams.push(...paramReads(readFileSync(r, 'utf8')));
+        }
       }
     }
+    // params the code reads that the rendering's parameters template has no field for: an author cannot set them
+    const rends = renderings.filter((r) => r.componentName === name);
+    const read = uniq([...params, ...importParams]);
+    const notOnTemplate = rends.length ? read.filter((p) => !SYSTEM_PARAMS.has(p.toLowerCase())
+      && rends.every((r) => !(r.parametersTemplate?.fields ?? []).some((f) => f.name.toLowerCase() === p.toLowerCase()))) : [];
+    const templateIncomplete = rends.some((r) => !r.parametersTemplate || r.parametersTemplate.serialized === false || r.parametersTemplate.unresolvedBaseTemplates);
     return {
       name,
       files: files.map(shortFile),
       exports: uniq(exports),
       paramsReadInComponent: uniq(params),
+      paramsReadInImports: importParams.length ? uniq(importParams) : undefined,
+      paramsWithoutTemplateField: notOnTemplate.length ? notOnTemplate : undefined,
+      parametersTemplateIncomplete: notOnTemplate.length && templateIncomplete ? true : undefined,
       fieldsReadInComponent: uniq(fieldsRead),
       localImports: [...imports].sort(),
     };
@@ -467,7 +542,7 @@ if (appDir) {
   const names = new Set(renderings.map((r) => r.componentName));
   app = {
     dir: shortFile(resolve(appDir)),
-    note: 'Only the component files themselves are scanned for params/fields reads; helpers in localImports are not. Variant names come from Headless Variants items, not from exports.',
+    note: 'params are read from the component files and their direct project-local imports; fields only from the component files. paramsWithoutTemplateField lists params no parameters template field defines (parametersTemplateIncomplete: a base template is not serialized, so check live). Variant names come from Headless Variants items, not from exports.',
     components,
     otherEntries: units.filter((u) => !isComponentName(u.name)).map((u) => u.name),
     componentMap: mapKeys ? { file: shortFile(mapFile), keys: mapKeys } : undefined,
@@ -528,10 +603,17 @@ if (flag('--md') || !outFile) {
     const pf = r.parametersTemplate?.fields?.map((x) => `${x.name}:${x.type}`).join(', ');
     const rows = r.datasourceTemplate?.childRows?.map((c) => `${nameOf(c.template)} (~${c.perDatasource} per datasource): ${c.fields?.join(', ') ?? '?'}`).join('; ');
     const br = r.datasourceTemplate?.branch ? ` — branch ${nameOf(r.datasourceTemplate.branch.path)} creates ${r.datasourceTemplate.branch.defaultRows.length} default row(s)` : '';
-    L.push(`- **${r.name}**${r.displayName ? ` "${r.displayName}"` : ''} (\`${r.componentName}\`, used on ${r.usedOn.length} real page(s)) — fields: ${f}${rows ? ` — child rows: ${rows}` : ''}${br}${pf ? ` — params: ${pf}` : ''}${r.componentQuery ? ' — has a ComponentQuery (read it)' : ''}`);
+    const scaf = r.datasourceTemplate?.excludedAsScaffolding ? ` (${r.datasourceTemplate.excludedAsScaffolding} scaffolding datasource(s) not counted)` : '';
+    L.push(`- **${r.name}**${r.displayName ? ` "${r.displayName}"` : ''} (\`${r.componentName}\`, used on ${r.usedOn.length} real page(s)) — fields: ${f}${rows ? ` — child rows: ${rows}${scaf}` : ''}${br}${pf ? ` — params: ${pf}` : ''}${r.componentQuery ? ' — has a ComponentQuery (read it)' : ''}`);
+    for (const d of r.realDatasources ?? []) {
+      for (const [field, targets] of Object.entries(d.linked ?? {})) L.push(`  - ${nameOf(d.path)} · ${field} → ${targets.map((t) => t.name).join(', ')}`);
+    }
   }
   if (app) {
     L.push('', '## Head app', '', `- Code without a rendering: ${app.codeWithoutRendering.join(', ') || 'none'}`, `- Rendering without code: ${app.renderingWithoutCode.join(', ') || 'none'}`);
+    for (const c of app.components.filter((x) => x.paramsWithoutTemplateField)) {
+      L.push(`- ⚠ ${c.name} reads params with no field on its parameters template${c.parametersTemplateIncomplete ? ' (template incomplete here: check live)' : ''}: ${c.paramsWithoutTemplateField.join(', ')}`);
+    }
   }
   console.log(L.join('\n'));
 }

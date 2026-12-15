@@ -1,6 +1,6 @@
 # With vs without: test protocol template
 
-Write it as `test-protocol.md` next to the guide. It answers one question: does the guide make the agent build better pages on this site? Run it on a **non-production** environment; nothing is published.
+Write it as `test-protocol.md` in the delivery folder, beside the `README.md` and the `skills/` folder. It answers one question: does the guide make the agent build better pages on this site? Run it on a **non-production** environment; nothing is published.
 
 ## Setup
 

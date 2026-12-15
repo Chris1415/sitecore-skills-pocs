@@ -274,10 +274,67 @@ test('inventory: unknown site exits 1, missing --items exits 2', () => {
   assert.equal(run('inventory.mjs', []).status, 2);
 });
 
+test('inventory: scaffolding datasources stay out of row counts; linked items of real datasources', () => {
+  const { root } = buildFixture();
+  const S = '/sitecore/content/Acme/acme';
+  const w = (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
+  // a Hero datasource with three demo rows under a Components Preview page
+  w('s/Home/CP.yml', { id: G(90), path: `${S}/Home/Components Preview`, template: G(40) });
+  w('s/Home/CP/Data/H.yml', { id: G(91), template: G(20), path: `${S}/Home/Components Preview/Data/Hero` });
+  for (const n of [92, 93, 94]) w(`s/Home/CP/Data/H/${n}.yml`, { id: G(n), template: G(52), path: `${S}/Home/Components Preview/Data/Hero/R${n}` });
+  // a Hero datasource in the site's Data folder that only the probe page uses
+  w('s/Data/Hero2.yml', { id: G(95), template: G(20), path: `${S}/Data/Hero/Demo` });
+  w('s/Data/Hero2/R.yml', { id: G(96), template: G(52), path: `${S}/Data/Hero/Demo/R` });
+  w('s/Home/_probe.yml', { id: G(59), path: `${S}/Home/_probe`, template: G(40), shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(931)}" s:id="${B(10)}" s:ph="headless-main" s:ds="${B(95)}" /></d></r>` } });
+  // the Quote datasource Home uses picks two items, in this order
+  w('s/Home/Data/Quote.yml', { id: G(60), path: `${S}/Home/Data/Quote`, shared: { Picks: `${B(57)}|${B(50)}`, Note: 'plain text' } });
+  const out = join(root, 'inv.json');
+  const r = run('inventory.mjs', ['--items', root, '--scaffolding', '_probe', '--out', out, '--md']);
+  assert.equal(r.status, 0, r.stderr);
+  const inv = JSON.parse(readFileSync(out, 'utf8'));
+  const hero = inv.renderings.find((x) => x.componentName === 'Hero').datasourceTemplate;
+  assert.equal(hero.instances, 1, 'demo and probe-only datasources are not counted');
+  assert.equal(hero.excludedAsScaffolding, 2);
+  assert.equal(hero.childRows[0].perDatasource, 1);
+  const quote = inv.renderings.find((x) => x.componentName === 'Quote');
+  const ds = quote.realDatasources.find((d) => d.path.endsWith('/Home/Data/Quote'));
+  assert.deepEqual(ds.linked.Picks.map((t) => t.name), ['Article', 'One'], 'linked items in stored order');
+  assert.equal(ds.linked.Note, undefined, 'text is not a link');
+  assert.match(r.stdout, /Quote · Picks → Article, One/);
+});
+
+test('inventory: params the code reads with no field on the parameters template', () => {
+  const { root, app } = buildFixture();
+  const T = '/sitecore/templates/Project/Acme';
+  const w = (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
+  let inv = join(root, 'inv.json');
+  assert.equal(run('inventory.mjs', ['--items', root, '--app', app, '--out', inv]).status, 0);
+  let hero = JSON.parse(readFileSync(inv, 'utf8')).app.components.find((c) => c.name === 'Hero');
+  assert.deepEqual(hero.paramsWithoutTemplateField, ['Theme']);
+  assert.equal(hero.parametersTemplateIncomplete, true, 'no parameters template at all: check live');
+  // a parameters template that defines Theme; a helper the component imports reads Mode and Styles
+  w('r/Hero.yml', { id: G(10), path: '/sitecore/layout/Renderings/Project/Acme/Hero', shared: { componentName: 'Hero', 'Datasource Template': `${T}/Hero`, 'Parameters Template': `${T}/Hero Params` } });
+  w('t/HP.yml', { id: G(97), template: TEMPLATE, path: `${T}/Hero Params` });
+  w('t/HP/S.yml', { id: G(98), template: SECTION, path: `${T}/Hero Params/Settings` });
+  w('t/HP/S/Theme.yml', { id: G(99), template: FIELD, path: `${T}/Hero Params/Settings/Theme`, shared: { Type: 'Droplink' } });
+  mkdirSync(join(app, 'src', 'lib'), { recursive: true });
+  writeFileSync(join(app, 'src', 'lib', 'hero-params.ts'), "export const mode = (params) => params?.Mode === '1' && params.Styles;\n");
+  writeFileSync(join(app, 'src', 'components', 'Hero', 'Hero.tsx'), "import { mode } from 'lib/hero-params';\nexport const Default = ({ fields, params }) => fields.Headline && params?.Theme && mode(params);\n");
+  const r = run('inventory.mjs', ['--items', root, '--app', app, '--out', inv, '--md']);
+  assert.equal(r.status, 0, r.stderr);
+  hero = JSON.parse(readFileSync(inv, 'utf8')).app.components.find((c) => c.name === 'Hero');
+  assert.deepEqual(hero.paramsReadInImports, ['Mode', 'Styles']);
+  assert.deepEqual(hero.paramsWithoutTemplateField, ['Mode'], 'Theme is on the template, Styles is a platform param');
+  assert.equal(hero.parametersTemplateIncomplete, undefined);
+  assert.match(r.stdout, /Hero reads params with no field on its parameters template: Mode/);
+});
+
 // ── check-guide ──────────────────────────────────────────────────────────────
 const REF = (name, comp, extra = '') => `# ${name} (\`${comp}\`)
 
 **Summary:** A thing.
+
+**Screenshot:** none taken (no live access).
 
 ## Use when
 - Always.
@@ -377,6 +434,19 @@ test('check-guide: each broken guide fails with its rule', () => {
     const r = run('check-guide.mjs', [guide(files), ...extra]);
     assert.equal(r.status, 1, `${rule}: ${r.stdout}`);
     assert.match(r.stdout, new RegExp(rule), rule);
+  }
+});
+
+test('check-guide: screenshot line, next move, publishing claims', () => {
+  const warns = (patch) => run('check-guide.mjs', [guide({ ...good(), ...patch })]).stdout;
+  assert.doesNotMatch(warns({}), /G02[69]|G03[45]/, 'the good guide has none of these warnings');
+  assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero').replace(/\*\*Screenshot:\*\*.*\n/, '') }), /G029/);
+  assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero').replace('none taken (no live access)', '`screens/hero.jpg` (live)') }), /G035 .*screens\/hero\.jpg/);
+  assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero', '- Too few images.\n') .replace('- Sometimes → use `Cta` instead.', '- Too few images.') }), /G026/);
+  assert.doesNotMatch(warns({ 'references/hero.md': REF('Hero', 'Hero').replace('- Sometimes → use `Cta` instead.', '- Too few images → no alternative: leave it out.') }), /G026|G028/);
+  assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero', '- Changes reach live only after a production redeploy.\n') }), /G034/);
+  for (const ok of ['- Cached long-term; refreshed on publish (#nav-long-life).\n', '- A change needs a redeploy (ADR-12 § 5).\n', '- Cached for a while (unverified).\n']) {
+    assert.doesNotMatch(warns({ 'references/hero.md': REF('Hero', 'Hero', ok) }), /G034/, ok);
   }
 });
 
