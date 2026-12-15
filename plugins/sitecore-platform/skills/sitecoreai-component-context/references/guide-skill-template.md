@@ -49,7 +49,7 @@ Open the reference file for any component before using it.
 | `references/_site-structure.md` | Site structure | Page template, designs, placeholders and real page stories. Read first. | - |
 | `references/<component>.md` | <Display Name> | <one line: the job> | <None / A, B> |
 
-_Generated on <YYYY-MM-DD> from the head app code and the serialized items, by AI. Each reference lists the files it was learned from. Review status: <not yet reviewed by a human | reviewed by <role> on <date>>._
+_Generated on <YYYY-MM-DD> from the head app code, the serialized items and <live sources read>, by AI. Each reference lists the files and live reads it was learned from. Review status: <not yet reviewed by a human | reviewed by <role> on <date>>._
 ````
 
 ## Index rules

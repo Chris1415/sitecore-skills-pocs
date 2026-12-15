@@ -17,7 +17,7 @@ import { parseLayout, resolveOrder, parseParams } from './lib/layout.mjs';
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const flag = (k) => args.includes(k);
-const usage = 'usage: inventory.mjs --items <dir>[,<dir>] [--site <site item path>] [--app <head app dir>] [--lang <code>] [--out <file>] [--md]';
+const usage = 'usage: inventory.mjs --items <dir>[,<dir>] [--site <site item path>] [--app <head app dir>] [--lang <code>] [--scaffolding <page name>[,<name>]] [--out <file>] [--md]';
 
 if (flag('--help') || flag('-h')) { console.log(usage); process.exit(0); }
 const itemsArg = opt('--items');
@@ -38,6 +38,8 @@ const shortFile = (f) => {
 };
 // Language for titles, help text, display names and Final Renderings of partial designs.
 const LANG_ARG = opt('--lang');
+// test or probe pages whose stories are not how real pages are built (Components Preview by default)
+const SCAFFOLDING = ['components preview', ...String(opt('--scaffolding') ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)];
 const pickLang = (lf) => (LANG_ARG && lf[LANG_ARG]) || lf.en || Object.values(lf)[0] || {};
 const resolveRef = (v) => {
   if (!v) return null;
@@ -99,9 +101,23 @@ function templateFields(tpl, seen = new Set(), outer = []) {
   return { fields, unresolvedBases };
 }
 
+const BRANCH_TEMPLATE = '35e75c72-4985-4e09-88c3-0eac6cd1e64f';
 function describeTemplate(ref) {
-  const tpl = itemByRef(ref);
+  let tpl = itemByRef(ref);
   if (!tpl) return ref ? { ref: resolveRef(ref), serialized: false } : null;
+  // a branch (Datasource Template pointing at /sitecore/templates/Branches/…) creates its $name child:
+  // that child's template is the real datasource template, and its children are the default rows
+  let branch;
+  if (tpl.template === BRANCH_TEMPLATE) {
+    const root = childrenOf(items, tpl.path)[0];
+    const real = root ? byId.get(root.template) : undefined;
+    branch = {
+      path: tpl.path,
+      defaultRows: root ? childrenOf(items, root.path).map((c) => ({ name: nameOf(c.path), template: byId.get(c.template)?.path ?? `{${c.template}}` })) : [],
+    };
+    if (!real) return { ref: tpl.path, branch, serialized: false, note: 'branch whose created item template is not serialized here' };
+    tpl = real;
+  }
   const { fields, unresolvedBases } = templateFields(tpl);
   // insert options (child-row templates of list components) normally sit on the standard values
   const sv = byPath.get(`${tpl.path.toLowerCase()}/__standard values`);
@@ -127,6 +143,7 @@ function describeTemplate(ref) {
   return {
     path: tpl.path,
     id: tpl.id,
+    branch,
     instances: instances.length,
     instancesWithRows: rows.length ? withRows : undefined,
     childRows: rows.length ? rows : undefined,
@@ -151,6 +168,8 @@ const renderings = items.filter((i) => i.shared.componentName !== undefined).map
     datasourceLocation: r.shared['Datasource Location'] || undefined,
     parametersTemplate: describeTemplate(r.shared['Parameters Template']),
     otherProperties: r.shared.OtherProperties || undefined,
+    // the GraphQL stored on the rendering: the fields it really delivers, row limits, linked items (evidence when code is missing)
+    componentQuery: r.shared.ComponentQuery || undefined,
     icon: r.shared.__Icon || undefined,
     hasThumbnail: Boolean(r.shared.__Thumbnail) || undefined,
     shortDescription: lf['__Short description'] || undefined,
@@ -224,11 +243,14 @@ function variantName(site, rendering, fieldNames) {
 
 function describeDatasource(ds, pagePath) {
   if (!ds) return undefined;
+  // local: and page: are relative to the page (page: is what a partial design uses for per-page datasources)
   if (ds.startsWith('local:')) return `${pagePath}${ds.slice('local:'.length)}`;
+  if (ds.startsWith('page:')) return `${pagePath}${ds.slice('page:'.length)}`;
   return resolveRef(ds);
 }
 
-function describeLayout(item, lang, site) {
+// relativeTo: the page a page:/local: datasource is relative to (a partial design's renderings resolve against each page)
+function describeLayout(item, lang, site, relativeTo = item.path) {
   const { list, source } = layoutOf(item, lang);
   return {
     source,
@@ -240,7 +262,7 @@ function describeLayout(item, lang, site) {
         placeholder: r.placeholder,
         variant: variantName(site, r.renderingId, p.FieldNames),
         personalized: r.personalized,
-        datasource: describeDatasource(r.datasource, item.path),
+        datasource: describeDatasource(r.datasource, relativeTo),
         params: Object.fromEntries(Object.entries(p).filter(([k, v]) => v && !['FieldNames', 'GridParameters', 'DynamicPlaceholderId', 'CSSStyles', 'Styles', 'RenderingIdentifier'].includes(k))),
       };
     }),
@@ -288,15 +310,33 @@ const sites = siteRoots.map((root) => {
   const start = startItemOf(root);
   if (!start?.item) siteWarnings.push(start ? `start item not serialized here (${start.from}): no pages read` : 'no start item found: no pages read');
   const home = start?.item?.path ?? `${root}/Home`;
+  const designByTemplate = new Map(templateMapping.map((m) => [String(m.template).toLowerCase(), m.pageDesign]));
+  const designOf = (p) => { const t = byId.get(p.template); return t ? designByTemplate.get(t.path.toLowerCase()) : undefined; };
+  // a page is anything under the start item (outside Data folders) with its own layout, a Page Design, or a
+  // template mapped to a page design: design-driven pages often carry no layout of their own
   const pageItems = (start?.item ? [start.item, ...descendantsOf(items, home)] : [])
     .filter((p) => !/\/Data(\/|$)/.test(p.path.slice(home.length)))
-    .filter((p) => hasLayout(p) || p.shared['Page Design']);
-  const designByTemplate = new Map(templateMapping.map((m) => [String(m.template).toLowerCase(), m.pageDesign]));
+    .filter((p) => hasLayout(p) || p.shared['Page Design'] || designOf(p));
+  const partialByPath = new Map(partials.map((pd) => [pd.path.toLowerCase(), pd]));
+  const designRenderings = (designPath, pagePath) => {
+    const d = pageDesigns.find((x) => byId.get(x.id)?.path.toLowerCase() === String(designPath ?? '').toLowerCase());
+    return (d?.partialDesigns ?? []).flatMap((pp) => {
+      const pd = partialByPath.get(String(pp).toLowerCase());
+      if (!pd) return [];
+      return describeLayout(pd, langOf(pd), root, pagePath).renderings.map((r) => ({ ...r, from: pd.path.slice(`${pres}/Partial Designs/`.length) }));
+    });
+  };
   const pages = pageItems.map((p) => {
     const langs = Object.keys(languageFields(p));
     const tpl = byId.get(p.template);
     // a Components Preview tree (or similar) is scaffolding: its stories are not how real pages are built
-    const scaffolding = /\/Components Preview(\/|$)/i.test(p.path) || undefined;
+    const scaffolding = SCAFFOLDING.some((n) => p.path.toLowerCase().split('/').includes(n)) || undefined;
+    const pageDesign = resolveRef(p.shared['Page Design']) ?? designOf(p) ?? undefined;
+    const design = pageDesign ? designRenderings(pageDesign, p.path) : [];
+    for (const r of design) {
+      const rr = renderingById.get(r.renderingId);
+      if (rr && !scaffolding && !rr.usedOn.includes(p.path)) rr.usedOn.push(p.path);
+    }
     const layouts = {};
     for (const l of langs.length ? langs : [null]) {
       const lay = describeLayout(p, l, root);
@@ -308,9 +348,14 @@ const sites = siteRoots.map((root) => {
     }
     const lf = pickLang(languageFields(p));
     const warnings = [];
+    const missing = (ds) => ds && (/not serialized here/.test(ds) || (ds.startsWith('/') && !byPath.has(ds.toLowerCase())));
+    for (const r of design) if (missing(r.datasource)) warnings.push(`[design] ${r.rendering} (from ${r.from}) points at a datasource that is not in the snapshot: ${r.datasource}`);
     for (const [lang, lay] of Object.entries(layouts)) {
       const seen = new Map();
       for (const r of lay.renderings) {
+        if (missing(r.datasource)) {
+          warnings.push(`[${lang}] ${r.rendering} points at a datasource that is not in the snapshot: ${r.datasource}`);
+        }
         const key = `${r.renderingId}|${r.datasource ?? ''}|${r.placeholder.replace(/^\//, '')}`;
         if (seen.has(key)) warnings.push(`[${lang}] ${r.rendering} appears twice with the same datasource in ${r.placeholder.replace(/^\//, '')}: check whether the page renders it twice`);
         seen.set(key, true);
@@ -319,8 +364,10 @@ const sites = siteRoots.map((root) => {
     return {
       path: p.path,
       template: tpl ? tpl.path : `{${p.template}}`,
-      pageDesign: resolveRef(p.shared['Page Design']) ?? (tpl ? designByTemplate.get(tpl.path.toLowerCase()) : undefined) ?? undefined,
-      pageDesignFrom: p.shared['Page Design'] ? 'page' : (tpl && designByTemplate.has(tpl.path.toLowerCase()) ? 'template mapping' : undefined),
+      pageDesign,
+      pageDesignFrom: p.shared['Page Design'] ? 'page' : (designOf(p) ? 'template mapping' : undefined),
+      // components the page design's partial designs add, by partial; the page's own layout is in layouts
+      designRenderings: design.length ? design : undefined,
       scaffolding,
       navigationTitle: lf.NavigationTitle || undefined,
       languages: langs,
@@ -330,7 +377,7 @@ const sites = siteRoots.map((root) => {
     };
   });
 
-  if (start?.item && !pages.some((p) => !p.scaffolding)) siteWarnings.push('no page with a layout under the start item');
+  if (start?.item && !pages.some((p) => !p.scaffolding)) siteWarnings.push('no page with a layout or page design under the start item');
   if (!avail.some((g) => g.renderings.length || g.notSerialized)) siteWarnings.push('no Available Renderings: authors cannot add any component');
   return {
     root,
@@ -456,21 +503,32 @@ if (flag('--md') || !outFile) {
     for (const v of s.headlessVariants) L.push(`- Variants **${v.component}**: ${v.variants.map((x) => x.name).join(', ') || '—'}`);
     for (const ph of s.placeholderSettings) L.push(`- Placeholder settings **${ph.key}**: ${ph.allowedControls.join(', ') || 'no allowed list'}`);
     L.push('', '### Page stories', '');
+    const fmt = (r) => `${r.rendering}${r.variant ? ` (${r.variant})` : ''}${r.personalized ? ' [personalized]' : ''}`;
     for (const p of s.pages) {
-      for (const [lang, lay] of Object.entries(p.layouts)) {
-        const body = lay.renderings.map((r) => `${r.rendering}${r.variant ? ` (${r.variant})` : ''}${r.personalized ? ' [personalized]' : ''}`).join(' → ');
-        L.push(`- ${p.path.slice(s.root.length) || '/'} [${lang}]${p.scaffolding ? ' (scaffolding)' : ''}: ${body}`);
+      const at = p.path.slice(s.root.length) || '/';
+      if (p.designRenderings) {
+        const byPartial = [];
+        for (const r of p.designRenderings) {
+          const last = byPartial[byPartial.length - 1];
+          if (last && last.from === r.from) last.list.push(fmt(r)); else byPartial.push({ from: r.from, list: [fmt(r)] });
+        }
+        L.push(`- ${at}${p.scaffolding ? ' (scaffolding)' : ''} design ${nameOf(p.pageDesign)} (${p.pageDesignFrom}): ${byPartial.map((x) => `[${x.from}] ${x.list.join(' → ')}`).join(' · ')}`);
       }
+      for (const [lang, lay] of Object.entries(p.layouts)) {
+        L.push(`  - ${at} [${lang}] page's own layout: ${lay.renderings.map(fmt).join(' → ')}`);
+      }
+      if (!p.designRenderings && !Object.keys(p.layouts).length) L.push(`- ${at}: no components found`);
       for (const w of p.warnings ?? []) L.push(`  - ⚠ ${w}`);
     }
     L.push('');
   }
   L.push('## Renderings', '');
   for (const r of renderings) {
-    const f = r.datasourceTemplate?.fields?.map((x) => `${x.name}:${x.type}`).join(', ') ?? (r.datasourceTemplate ? '(template not serialized here)' : 'no datasource');
+    const f = (r.datasourceTemplate?.fields?.map((x) => `${x.name}:${x.type}`).join(', ') || (r.datasourceTemplate?.fields ? 'none of its own' : undefined)) ?? (r.datasourceTemplate ? '(template not serialized here)' : 'no datasource');
     const pf = r.parametersTemplate?.fields?.map((x) => `${x.name}:${x.type}`).join(', ');
     const rows = r.datasourceTemplate?.childRows?.map((c) => `${nameOf(c.template)} (~${c.perDatasource} per datasource): ${c.fields?.join(', ') ?? '?'}`).join('; ');
-    L.push(`- **${r.name}**${r.displayName ? ` "${r.displayName}"` : ''} (\`${r.componentName}\`, used on ${r.usedOn.length} real page(s)) — fields: ${f}${rows ? ` — child rows: ${rows}` : ''}${pf ? ` — params: ${pf}` : ''}`);
+    const br = r.datasourceTemplate?.branch ? ` — branch ${nameOf(r.datasourceTemplate.branch.path)} creates ${r.datasourceTemplate.branch.defaultRows.length} default row(s)` : '';
+    L.push(`- **${r.name}**${r.displayName ? ` "${r.displayName}"` : ''} (\`${r.componentName}\`, used on ${r.usedOn.length} real page(s)) — fields: ${f}${rows ? ` — child rows: ${rows}` : ''}${br}${pf ? ` — params: ${pf}` : ''}${r.componentQuery ? ' — has a ComponentQuery (read it)' : ''}`);
   }
   if (app) {
     L.push('', '## Head app', '', `- Code without a rendering: ${app.codeWithoutRendering.join(', ') || 'none'}`, `- Rendering without code: ${app.renderingWithoutCode.join(', ') || 'none'}`);

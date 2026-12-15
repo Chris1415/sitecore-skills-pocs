@@ -35,7 +35,7 @@
 ## Gotchas
 - Personalized components, per-language layouts (a component present in one language only), duplicates the inventory flagged, branches or templates for other sites.
 
-_Source: <serialized folders read> · extracted <YYYY-MM-DD>_
+_Source: <serialized folders read>, <live reads, e.g. Marketer MCP pages of the site> · extracted <YYYY-MM-DD>_
 ````
 
 ## Rules

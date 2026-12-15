@@ -90,6 +90,25 @@ function buildFixture() {
   w('t/Landing.yml', { id: G(45), template: TEMPLATE, path: `${T}/Landing` });
   w('t/Landing/__Standard Values.yml', { id: G(46), template: G(45), path: `${T}/Landing/__Standard Values`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(911)}" s:id="${B(10)}" s:ph="headless-main" /></d></r>` }, langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(912)}" p:after="r[@uid='${B(911)}']" s:id="${B(11)}" s:ph="headless-main" /></d></r>` } } });
   w('s/Home/SvFinal.yml', { id: G(47), path: `${S}/Home/SvFinal`, template: G(45), langs: { en: { Title: 'Landing' } } });
+  // a body partial whose datasource is relative to each page (page:), as partial designs do
+  w('s/PartialBody.yml', { id: G(64), path: `${S}/Presentation/Partial Designs/Body`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(802)}" s:id="${B(11)}" s:ph="headless-main" s:ds="page:/Data/Quote" /></d></r>` } });
+  w('s/PD2.yml', { id: G(65), path: `${S}/Presentation/Page Designs/Article`, shared: { PartialDesigns: `${B(64)}|${B(35)}` } });
+  // design-driven page: no layout of its own, its template is mapped to a page design
+  w('t/Article.yml', { id: G(48), template: TEMPLATE, path: `${T}/Article` });
+  w('s/PDRoot.yml', { id: G(49), path: `${S}/Presentation/Page Designs`, shared: { TemplatesMapping: encodeURIComponent(`${B(48)}=${B(65)}`) } });
+  w('s/Home/Article.yml', { id: G(57), path: `${S}/Home/Article`, template: G(48), langs: { en: { Title: 'Article' } } });
+  // a page pointing at a datasource the snapshot lacks; a probe page named by --scaffolding
+  w('s/Home/Broken.yml', { id: G(58), path: `${S}/Home/Broken`, template: G(40), langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(921)}" s:id="${B(11)}" s:ph="headless-main" s:ds="${S}/Data/Missing" /></d></r>` } } });
+  w('s/Home/_probe.yml', { id: G(59), path: `${S}/Home/_probe`, template: G(40) });
+  // a list rendering whose Datasource Template is a branch: branch → $name (real template) → default row
+  w('r/List.yml', { id: G(16), path: '/sitecore/layout/Renderings/Project/Acme/List', shared: { componentName: 'List', 'Datasource Template': '/sitecore/templates/Branches/Acme/List', ComponentQuery: 'query { item { children { results { name } } } }' } });
+  w('t/ListFolder.yml', { id: G(53), template: TEMPLATE, path: `${T}/List folder` });
+  w('b/List.yml', { id: G(54), template: '35e75c72-4985-4e09-88c3-0eac6cd1e64f', path: '/sitecore/templates/Branches/Acme/List' });
+  w('b/List/name.yml', { id: G(55), template: G(53), path: '/sitecore/templates/Branches/Acme/List/$name' });
+  w('b/List/name/Row.yml', { id: G(56), template: G(52), path: '/sitecore/templates/Branches/Acme/List/$name/Row 1' });
+  w('s/Data/List1.yml', { id: G(61), template: G(53), path: `${S}/Data/List/One` });
+  w('s/Data/List1/R1.yml', { id: G(62), template: G(52), path: `${S}/Data/List/One/R1` });
+  w('s/Data/List1/R2.yml', { id: G(63), template: G(52), path: `${S}/Data/List/One/R2` });
   // a list component: datasource instances of Hero with child rows
   w('s/Data/Hero1.yml', { id: G(50), template: G(20), path: `${S}/Data/Hero/One` });
   w('s/Data/Hero1/Row.yml', { id: G(51), template: G(52), path: `${S}/Data/Hero/One/Row` });
@@ -167,7 +186,7 @@ test('inventory: renderings, inherited fields, designs, variants, page stories, 
   const site = inv.sites[0];
   assert.equal(site.root, '/sitecore/content/Acme/acme');
   assert.deepEqual(site.availableRenderings[0].renderings, ['Hero', 'Quote', 'Cta']);
-  assert.deepEqual(site.partialDesigns[0].renderings.map((x) => x.rendering), ['Footer']);
+  assert.deepEqual(site.partialDesigns.find((x) => x.name === 'Footer').renderings.map((x) => x.rendering), ['Footer']);
   assert.deepEqual(site.headlessVariants[0].variants.map((v) => v.name), ['Wide']);
   const home = site.pages.find((p) => p.path.endsWith('/Home'));
   const story = home.layouts.shared.renderings;
@@ -192,8 +211,23 @@ test('inventory: renderings, inherited fields, designs, variants, page stories, 
   assert.ok(inv.app.components.some((c) => c.name === 'HeroBanner'), 'kebab-case folder named by its file');
   assert.ok(!inv.app.renderingWithoutCode.includes('HeroBanner'));
   assert.ok(!inv.app.renderingWithoutCode.includes('Quote'), 'a component-map key counts as code');
-  assert.deepEqual(inv.app.renderingWithoutCode, ['Cta', 'Footer', 'Other']);
+  assert.deepEqual(inv.app.renderingWithoutCode, ['Cta', 'Footer', 'List', 'Other']);
   assert.equal(site.startItemFrom, 'child item named Home');
+  const article = site.pages.find((p) => p.path.endsWith('/Article'));
+  assert.ok(article, 'a page with no layout of its own but a mapped page design is a page');
+  assert.equal(article.pageDesignFrom, 'template mapping');
+  assert.deepEqual(article.designRenderings.map((x) => [x.rendering, x.from]), [['Quote', 'Body'], ['Footer', 'Footer']], 'partial design components are part of the story, in partial order');
+  assert.equal(article.designRenderings[0].datasource, '/sitecore/content/Acme/acme/Home/Article/Data/Quote', 'page: resolves against the page, not the partial');
+  assert.match(article.warnings.join(' '), /\[design\] Quote \(from Body\) points at a datasource that is not in the snapshot/);
+  assert.deepEqual(home.designRenderings.map((x) => x.rendering), ['Footer']);
+  assert.ok(inv.renderings.find((x) => x.componentName === 'Footer').usedOn.some((p) => p.endsWith('/Article')), 'design components count as used');
+  const broken = site.pages.find((p) => p.path.endsWith('/Broken'));
+  assert.match(broken.warnings.join(' '), /datasource that is not in the snapshot/);
+  const list = inv.renderings.find((x) => x.componentName === 'List');
+  assert.equal(list.datasourceTemplate.path, '/sitecore/templates/Project/Acme/List folder', 'branch resolved to the template it creates');
+  assert.deepEqual(list.datasourceTemplate.branch.defaultRows.map((r) => r.name), ['Row 1']);
+  assert.equal(list.datasourceTemplate.childRows[0].perDatasource, 2);
+  assert.match(list.componentQuery, /children/);
   const svFinal = site.pages.find((p) => p.path.endsWith('/SvFinal'));
   assert.deepEqual(svFinal.layouts.en.renderings.map((x) => x.rendering), ['Hero', 'Quote'], 'final layout from template standard values');
   assert.equal(svFinal.layouts.en.source, 'template standard values __Renderings + template standard values __Final Renderings');
@@ -224,6 +258,14 @@ test('inventory: the start item comes from Site Grouping; a site without one is 
   const z = run('inventory.mjs', ['--items', none, '--out', join(none, 'inv.json')]);
   assert.equal(z.status, 1, 'no site found exits 1');
   void S;
+});
+
+test('inventory: --scaffolding marks named probe pages', () => {
+  const { root } = buildFixture();
+  const out = join(root, 'inv.json');
+  assert.equal(run('inventory.mjs', ['--items', root, '--scaffolding', '_probe', '--out', out]).status, 0);
+  const probe = JSON.parse(readFileSync(out, 'utf8')).sites[0].pages.find((p) => p.path.endsWith('/_probe'));
+  assert.equal(probe.scaffolding, true);
 });
 
 test('inventory: unknown site exits 1, missing --items exits 2', () => {
