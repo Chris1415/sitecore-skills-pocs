@@ -68,6 +68,9 @@ function buildFixture() {
   w('r/Quote.yml', { id: G(11), path: '/sitecore/layout/Renderings/Project/Acme/Quote', shared: { componentName: 'Quote' } });
   w('r/Cta.yml', { id: G(12), path: '/sitecore/layout/Renderings/Project/Acme/Cta', shared: { componentName: 'Cta' } });
   w('r/Footer.yml', { id: G(13), path: '/sitecore/layout/Renderings/Project/Acme/Footer', shared: { componentName: 'Footer' } });
+  // renderings of another site in the same collection: not offered on this site
+  w('r/Other.yml', { id: G(14), path: '/sitecore/layout/Renderings/Project/Other/Other', shared: { componentName: 'Other' } });
+  w('r/HeroBanner.yml', { id: G(15), path: '/sitecore/layout/Renderings/Project/Other/HeroBanner', shared: { componentName: 'HeroBanner' } });
   // site
   w('s/Presentation.yml', { id: G(30), path: `${S}/Presentation` });
   w('s/Home.yml', { id: G(31), path: `${S}/Home`, template: G(44), shared: { 'Page Design': B(33), __Renderings: LAYOUT_SHARED } });
@@ -95,6 +98,11 @@ function buildFixture() {
   writeFileSync(join(app, 'lib', 'x.ts'), 'export const x = 1;\n');
   mkdirSync(join(app, 'Orphan'), { recursive: true });
   writeFileSync(join(app, 'Orphan', 'Orphan.tsx'), 'export default function Orphan() { return null; }\n');
+  // a kebab-case folder: the component is named by its file, as the component map does
+  mkdirSync(join(app, 'hero-banner'), { recursive: true });
+  writeFileSync(join(app, 'hero-banner', 'HeroBanner.tsx'), 'export const Default = () => null;\n');
+  mkdirSync(join(root, 'app', '.sitecore'), { recursive: true });
+  writeFileSync(join(root, 'app', '.sitecore', 'component-map.ts'), "export const componentMap = new Map([\n  ['Quote', { ...Quote }],\n]);\n");
   return { root, app: join(root, 'app') };
 }
 
@@ -163,6 +171,40 @@ test('inventory: renderings, inherited fields, designs, variants, page stories, 
   assert.deepEqual(delta.layouts.en.renderings.map((x) => x.rendering), ['Hero', 'Cta'], 'page delta over the template layout');
   assert.equal(hero.datasourceTemplate.childRows[0].template, '/sitecore/templates/Project/Acme/Row');
   assert.equal(home.pageDesign, '/sitecore/content/Acme/acme/Presentation/Page Designs/Default');
+  assert.equal(hero.datasourceTemplate.instances, 1, 'template standard values are not a datasource');
+  assert.equal(hero.datasourceTemplate.childRows[0].perDatasource, 1);
+  assert.ok(inv.app.components.some((c) => c.name === 'HeroBanner'), 'kebab-case folder named by its file');
+  assert.ok(!inv.app.renderingWithoutCode.includes('HeroBanner'));
+  assert.ok(!inv.app.renderingWithoutCode.includes('Quote'), 'a component-map key counts as code');
+  assert.deepEqual(inv.app.renderingWithoutCode, ['Cta', 'Footer', 'Other']);
+  assert.equal(site.startItemFrom, 'child item named Home');
+});
+
+test('inventory: the start item comes from Site Grouping; a site without one is reported, never dropped silently', () => {
+  const { root } = buildFixture();
+  const S = '/sitecore/content/Acme/acme';
+  // a second site whose start item is not called Home
+  const w = (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
+  w('b/Presentation.yml', { id: G(70), path: '/sitecore/content/Acme/beta/Presentation' });
+  w('b/SG.yml', { id: G(71), path: '/sitecore/content/Acme/beta/Settings/Site Grouping/beta', shared: { StartItem: B(72), SiteName: 'beta' } });
+  w('b/Start.yml', { id: G(72), path: '/sitecore/content/Acme/beta/Start', template: G(40) });
+  const out = join(root, 'inv.json');
+  const r = run('inventory.mjs', ['--items', root, '--site', '/sitecore/content/Acme/beta/', '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const site = JSON.parse(readFileSync(out, 'utf8')).sites[0];
+  assert.equal(site.startItem, '/sitecore/content/Acme/beta/Start');
+  assert.deepEqual(site.pages[0].layouts.shared.renderings.map((x) => x.rendering), ['Hero']);
+  assert.match(site.warnings.join(' '), /no Available Renderings/);
+  // a Presentation folder with no start item at all
+  w('c/Presentation.yml', { id: G(73), path: '/sitecore/content/Acme/gamma/Presentation' });
+  const all = run('inventory.mjs', ['--items', root, '--out', out]);
+  assert.equal(all.status, 0);
+  assert.match(all.stderr, /gamma has a Presentation folder but no start item/);
+  const none = mkdtempSync(join(tmpdir(), 'cc-none-'));
+  writeFileSync(join(none, 'P.yml'), yml({ id: G(74), path: '/sitecore/content/X/x/Presentation' }));
+  const z = run('inventory.mjs', ['--items', none, '--out', join(none, 'inv.json')]);
+  assert.equal(z.status, 1, 'no site found exits 1');
+  void S;
 });
 
 test('inventory: unknown site exits 1, missing --items exits 2', () => {
@@ -286,6 +328,9 @@ test('check-guide: coverage against the inventory', () => {
   assert.match(r.stdout, /G030 .*`Quote`/, 'offered component without a reference');
   assert.match(r.stdout, /G030 .*`Footer`/, 'partial-design component without a reference');
   assert.match(r.stdout, /G031 .*`Ghost`/, 'invented component');
+  const o = run('check-guide.mjs', [guide({ ...good(), 'references/other.md': REF('Other', 'Other'), 'SKILL.md': SKILLMD(['hero', 'cta', 'other']) }), '--inventory', inv]);
+  assert.match(o.stdout, /G033 .*`Other`/, 'a rendering of another site');
+  assert.doesNotMatch(o.stdout, /G033 .*`(Hero|Cta)`/, 'offered components are on the site');
   const v = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('## Variants\nNone.', '## Variants\n| Variant | When | Look |\n|---|---|---|\n| Zoomy | x | y |') }), '--inventory', inv]);
   assert.match(v.stdout, /G032 .*Zoomy/, 'variant that the site does not have');
   const two = JSON.parse(readFileSync(inv, 'utf8'));

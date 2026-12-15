@@ -114,7 +114,16 @@ if (invFile) {
   for (const p of site.partialDesigns) for (const r of p.renderings) if (byName.has(r.rendering)) offered.add(byName.get(r.rendering).componentName);
   for (const c of offered) if (!components.has(c)) err('references', 'G030', `\`${c}\` is offered on the site (Available Renderings or a partial design) and has no reference`);
   const known = new Set(inv.renderings.map((r) => r.componentName));
-  for (const [c, rel] of components) if (!known.has(c)) err(rel, 'G031', `\`${c}\` is not a rendering in the inventory: an invented or renamed component`);
+  // on this site = offered (Available Renderings, partial designs) or placed on one of its real pages
+  const onSite = new Set(offered);
+  for (const p of site.pages ?? []) {
+    if (p.scaffolding) continue;
+    for (const lay of Object.values(p.layouts ?? {})) for (const r of lay.renderings) if (byName.has(r.rendering)) onSite.add(byName.get(r.rendering).componentName);
+  }
+  for (const [c, rel] of components) {
+    if (!known.has(c)) err(rel, 'G031', `\`${c}\` is not a rendering in the inventory: an invented or renamed component`);
+    else if (!onSite.has(c)) err(rel, 'G033', `\`${c}\` is a rendering, but this site neither offers it nor places it on a page: it belongs to another site`);
+  }
   // variant names must exist as Headless Variants of the component (Default is implicit)
   const byComp = new Map(inv.renderings.map((r) => [r.componentName, r.name]));
   for (const [c, names] of variantsNamed) {

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.41.0",
+  "version": "0.41.1",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -409,7 +409,7 @@
     {
       "name": "sitecore-platform",
       "displayName": "Sitecore Platform (SitecoreAI)",
-      "version": "0.23.0",
+      "version": "0.23.1",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -444,7 +444,7 @@
           "name": "sitecoreai-component-context",
           "description": "Generates an AI-readable guide to a site's components (site structure, page stories, one reference per component: use when, fields, variants, look) as an Agentic Studio skill. Use so agents pick components well. Not for component review.",
           "license": "Apache-2.0",
-          "version": "0.1.0",
+          "version": "0.2.0",
           "path": "plugins/sitecore-platform/skills/sitecoreai-component-context"
         },
         {
