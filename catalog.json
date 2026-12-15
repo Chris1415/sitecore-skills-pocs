@@ -444,7 +444,7 @@
           "name": "sitecoreai-component-context",
           "description": "Documents a site's components for AI agents (component catalog: page stories, use when, fields, variants, look) as an Agentic Studio skill. Use when agents pick the wrong component or a guide needs regenerating. Not for component review.",
           "license": "Apache-2.0",
-          "version": "0.4.0",
+          "version": "0.5.0",
           "path": "plugins/sitecore-platform/skills/sitecoreai-component-context"
         },
         {

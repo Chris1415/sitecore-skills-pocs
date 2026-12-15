@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "SitecoreAI sites with a Content SDK head app. Reads serialized items (Sitecore Content Serialization) and, when connected, the Developer MCP, Marketer MCP and Authoring GraphQL, read-only. Scripts need Node 18+, no dependencies. Agentic Studio custom skills (documented 2026-12)."
 metadata:
   author: Christian Hahn
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Component context for AI agents
@@ -26,7 +26,7 @@ First produced on 2026-12-14 for one site (29 components, 15 real pages with 12 
 
 ## Inputs
 
-Use **every source that is available**; each sees what the others do not. Live sources are read **read-only**, and only after the operator confirmed which tenant they are bound to. What each gives, its limits and which wins on a conflict: `references/sources.md`.
+Use **every source that is available**; each sees what the others do not. Live sources are read **read-only**, and only after the operator confirmed which tenant they are bound to. How to find each one, how to read it (tools, query, auth), its limits and which wins on a conflict: `references/sources.md`. This skill needs no other skill; the ones it names are optional depth.
 
 | Source | Gives |
 |---|---|
@@ -34,13 +34,13 @@ Use **every source that is available**; each sees what the others do not. Live s
 | Head-app source (`src/components/`) | what the code reads, empty states, variant exports, params |
 | Developer MCP | components and templates with their fields, live: fills schema gaps, or replaces a missing snapshot |
 | Marketer MCP | **real content**: pages, components on each page, datasource values, allowed components per placeholder, HTML and screenshots |
-| Components Preview test pages | every component and variant rendered with full content: how each variant looks and what it shows (demo content, never a page story) |
+| Test pages, if the site has them (e.g. a `Components Preview` tree) | every component and variant rendered with full content: how each variant looks and what it shows (demo content, never a page story) |
 | Authoring GraphQL / management APIs, if a client is configured | anything else: field help text and sources, standard values, insert options, site settings |
 | Decision notes (e.g. `docs/build-decisions.md`), spec, brand voice | intent, the "why" behind odd fields, tone; never invent a voice |
 
 ## Procedure
 
-1. **Scope.** Name the site (its item path), the output folder and the target (`agentic-studio` default, or `claude`). One guide per site: Available Renderings, variants and page designs are site-scoped.
+1. **Scope and sources.** Name the site (its item path), the output folder and the target (`agentic-studio` default, or `claude`). One guide per site: Available Renderings, variants and page designs are site-scoped. Then run **step 0 of `references/sources.md`**: find which sources exist here (serialized items, head app, Marketer MCP, Developer MCP, Authoring GraphQL, test pages, notes), confirm the tenant binding with the operator before any live read, and write the source list down.
 2. **Inventory, by script.** From this skill's folder: `node scripts/inventory.mjs --items <items dir>[,<dir>] --site <site item path> --app <head app> [--lang <code>] --out inventory.json --md`. It is read-only and writes only `--out`. It gives the facts the guide is built on:
    - Available Renderings groups (renderings serialized elsewhere, such as Forms or FEaaS, are counted as `notSerialized`), page designs (also through the template mapping), partial designs, placeholder settings, headless variants;
    - every page's component order per language, resolved through template standard values, the page's own layout and the language's final layout (deletions included), with variant, datasource and a `[personalized]` flag; Components Preview pages are marked `scaffolding`;
@@ -50,7 +50,7 @@ Use **every source that is available**; each sees what the others do not. Live s
    No serialized items? Build the same facts live (`references/sources.md` § Order and precedence) and run the checker without `--inventory`.
 
    Read its warnings (stderr and the `--md` output): a `Presentation` folder with no start item, a site with no pages or no Available Renderings. It exits 1 when the named site, or any site, is not found. The snapshot is only as fresh as the last serialization pull: confirm on the live tenant anything load-bearing you cannot see in code, or mark it `(unverified)`. A site is a folder holding `Presentation`; its start item is the `StartItem` of `Settings/Site Grouping`, else a child named `Home`.
-3. **Fill the gaps live.** List what the inventory could not show (a template not serialized, empty help text, a page not in the snapshot, a variant you cannot picture, a row count with no real datasource) and ask the narrowest live source for each: schema from the Developer MCP or Authoring GraphQL, real pages and content from the Marketer MCP, variant looks from the Components Preview pages. Note each fact's source; what no source shows stays `(unverified)`.
+3. **Fill the gaps live.** List what the inventory could not show (a template not serialized, empty help text, a page not in the snapshot, a variant you cannot picture, a row count with no real datasource) and ask the narrowest live source for each: schema from the Developer MCP or Authoring GraphQL, real pages and content from the Marketer MCP, variant looks from test pages, or from real pages that place the variant when there are none. Note each fact's source; what no source shows stays `(unverified)`.
 4. **Site structure first.** Write the guide's `_site-structure.md` reference from the inventory using `references/site-structure-template.md`: page template, designs, placeholders, which components are chrome (partial designs only), and the **real page stories** top to bottom. Page stories are the strongest signal an agent gets: they come from real pages, not opinion.
 5. **One component at a time.** For each component the site offers (every rendering in Available Renderings and in partial designs), collect its evidence: the inventory entry, its code folder, its rendering and template YAML (or the live schema), two real datasources with their live values, its Components Preview page if there is one, its decision notes. Then write the guide's `<component-kebab>.md` reference with `references/component-reference-template.md`. Rules:
    - **Every statement traces to evidence**, and the closing `_Source:_` line lists the files with the extraction date. Code beats prose: a field the code never reads is not guidance.
@@ -100,6 +100,8 @@ Use **every source that is available**; each sees what the others do not. Live s
 - **Components Preview pages hold demo content.** They show every variant, which real pages rarely do, but their copy was written to fill the slots: use them for look and variants, never for page stories or the Example column.
 
 ## Relationship to other skills
+
+All optional: use them if they are installed; every step above works without them.
 
 - `sitecoreai-content-composition`: how an agent composes a page with the Marketer MCP; the guide is its preferred inventory.
 - `content-sdk-component-review`: whether a component is authorable; run it first when the guide keeps saying "(unverified)".
