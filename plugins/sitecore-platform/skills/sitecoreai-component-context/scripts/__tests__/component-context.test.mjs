@@ -442,6 +442,7 @@ test('check-guide: screenshot line, next move, publishing claims', () => {
   assert.doesNotMatch(warns({}), /G02[69]|G03[45]/, 'the good guide has none of these warnings');
   assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero').replace(/\*\*Screenshot:\*\*.*\n/, '') }), /G029/);
   assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero').replace('none taken (no live access)', '`screens/hero.jpg` (live)') }), /G035 .*screens\/hero\.jpg/);
+  assert.doesNotMatch(warns({ 'references/hero.md': REF('Hero', 'Hero').replace('**Screenshot:** none taken', '**Screenshots:** none taken') }), /G029/, 'two screenshots on one line');
   assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero', '- Too few images.\n') .replace('- Sometimes → use `Cta` instead.', '- Too few images.') }), /G026/);
   assert.doesNotMatch(warns({ 'references/hero.md': REF('Hero', 'Hero').replace('- Sometimes → use `Cta` instead.', '- Too few images → no alternative: leave it out.') }), /G026|G028/);
   assert.match(warns({ 'references/hero.md': REF('Hero', 'Hero', '- Changes reach live only after a production redeploy.\n') }), /G034/);

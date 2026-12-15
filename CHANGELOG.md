@@ -13,7 +13,7 @@ Marketplace versions. Each plugin and skill also carries its own version.
     - Reads `params` in a component's direct project-local imports too, and reports params the code reads that no parameters-template field defines (`paramsWithoutTemplateField`; `parametersTemplateIncomplete` when a base template is not serialized). Method calls (`params.get(…)`) and file paths are not params.
   - `check-guide.mjs`:
     - G034 warns on a publishing, caching or redeploy claim that cites no decision (an ADR or a decision-note anchor) and is not `(unverified)`.
-    - G029 warns on a missing `**Screenshot:**` line, and G035 on a named screenshot that is not in the guide folder.
+    - G029 warns on a missing `**Screenshot:**` line (`**Screenshots:**` for several), and G035 on a named screenshot that is not in the guide folder.
     - G026 accepts `→ no alternative: <what to do>` when the right move is to leave the component out.
   - SKILL.md and templates:
     - Orders and counts come from data.

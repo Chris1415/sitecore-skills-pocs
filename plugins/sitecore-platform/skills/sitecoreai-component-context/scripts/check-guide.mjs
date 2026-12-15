@@ -85,7 +85,7 @@ for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
       if (!/→|use `/.test(line)) warn(rel, 'G026', `"Do not use when" line names no alternative: end it with "→ use \`Other\` instead", or "→ no alternative: <what to do>" when the right move is to leave the component out: ${line.slice(0, 80)}`);
     }
     // the screenshot line is always there: it names the file, or says why there is none
-    const shot = src.match(/^\*\*Screenshot:\*\*\s*(.*)$/m);
+    const shot = src.match(/^\*\*Screenshots?:\*\*\s*(.*)$/m);
     if (!shot) warn(rel, 'G029', 'no "**Screenshot:**" line: name the file, or write "**Screenshot:** none taken (<why>)"');
     else for (const m of shot[1].matchAll(/`(screens\/[^`]+)`/g)) if (!existsSync(join(dir, m[1]))) warn(rel, 'G035', `names ${m[1]}, which is not in the guide folder`);
     // publishing, caching and redeploy behaviour changes with later decisions: such a line cites the one it rests on
