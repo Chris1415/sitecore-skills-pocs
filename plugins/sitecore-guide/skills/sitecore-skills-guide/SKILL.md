@@ -50,6 +50,7 @@ Hand over to the entry skill. Each one routes further.
 | Build a new component (code plus the rendering in Sitecore) | `content-sdk-app-router-component-scaffold` (or `content-sdk-pages-router-component-scaffold`), then `content-sdk-create-component` |
 | Check a finished component | `content-sdk-component-review` |
 | Upgrade the Content SDK | `content-sdk-upgrade-assistant` |
+| Assess an XM/XP site before migrating it to SitecoreAI | `migration-assessment` (plugin `sitecore-migration`, prerelease) |
 | Call a SitecoreAI API (auth first) | `sitecoreai-auth`, then the API skill |
 | Build or debug a Marketplace app | `marketplace-sdk-client` |
 | Use Blok components | `blok-setup` |

@@ -167,4 +167,4 @@ Install in Claude Code: `/plugin install sitecore-migration@sitecore-skills-pocs
 
 | Skill | What it covers and when to use it |
 |---|---|
-| `migration-assessment` | Honest, read-only migration assessment of an existing site: fingerprint the source (ask, detect, confirm), report what has a proven path and what is manual work, no estimates. Use when sizing or scoping a migration. Not the migration itself. |
+| `migration-assessment` | Read-only migration assessment of an existing site, today Sitecore XM/XP to SitecoreAI: fingerprint the source, report what has a proven path and what is manual work, no estimates. Use when scoping a migration. Not the migration itself. |

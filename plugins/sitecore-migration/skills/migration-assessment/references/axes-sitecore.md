@@ -1,6 +1,6 @@
 # Sitecore source: the eleven axes
 
-Generated from the source pack's variation map; do not edit by hand. Each row is one value an axis can take, with its status:
+Generated from the author's variation map, which is not in this repository: report a correction as an issue with its evidence. Each row is one value an axis can take, with its status:
 
 - **proven**: a migration ran this path.
 - **documented**: Sitecore documents a path and no migration has run it.
@@ -47,7 +47,7 @@ Total: 94 rows (28 proven, 29 documented, 37 open).
 | JSS Angular | documented |
 | JSS Vue or other frameworks | open |
 | ASP.NET Core rendering SDK head | open |
-| Redesign onto a new front end (`presentation_values: redesign`) | open |
+| Redesign onto a new front end | open |
 | Presentation intent: clone (rebuild the components from the visuals against the migrated model) | proven |
 | Presentation intent: port (carry a headless source onto the Content SDK) | documented |
 | Presentation intent: none (content migrated, no presentation carried) | open |
@@ -63,7 +63,7 @@ Total: 94 rows (28 proven, 29 documented, 37 open).
 | Grid and column sublayouts to stock Container + Column Splitter | proven |
 | Layout stored on page-template standard values | open |
 | Page branches for landing and campaign pages | open |
-| Per-language layout delta (`composition_by_language`) | open |
+| Per-language layout delta | open |
 | Per-page-type page designs beyond header/footer | open |
 | Devices (mobile, print layouts) | documented |
 
@@ -84,7 +84,7 @@ Total: 94 rows (28 proven, 29 documented, 37 open).
 |---|---|
 | Single site into one collection | proven |
 | Several sibling sites from one instance, each recreated | proven |
-| Site config definitions to collection + site + Site Grouping; rename, swap and split (/migrate step 7d) | proven |
+| Site config definitions to collection + site + Site Grouping; rename, swap and split | proven |
 | `Global` / shared content folder to site `Data` folder | proven |
 | Shared site for cross-site content | open |
 | Microsites and sister sites as sites in one collection with sharing | open |
@@ -119,7 +119,7 @@ Total: 94 rows (28 proven, 29 documented, 37 open).
 | Value | Status |
 |---|---|
 | WFFM (Web Forms for Marketers, 8.x / 9.0) | documented |
-| Sitecore Forms (XP 9.1+) | documented |
+| Sitecore Forms (XP 9.0+) | documented |
 | Custom MVC or WebForms forms posting to controllers or handlers | documented |
 | BYOC or external forms | documented |
 | Render path in the head app (Content SDK `Form` component, FormId) | documented |

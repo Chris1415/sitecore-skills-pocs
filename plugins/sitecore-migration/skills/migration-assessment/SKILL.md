@@ -1,8 +1,8 @@
 ---
 name: migration-assessment
-description: "Honest, read-only migration assessment of an existing site: fingerprint the source (ask, detect, confirm), report what has a proven path and what is manual work, no estimates. Use when sizing or scoping a migration. Not the migration itself."
+description: "Read-only migration assessment of an existing site, today Sitecore XM/XP to SitecoreAI: fingerprint the source, report what has a proven path and what is manual work, no estimates. Use when scoping a migration. Not the migration itself."
 license: Apache-2.0
-compatibility: "Any agent that can read files and ask the operator questions. Node 18+ only for the optional aids that ship in a clone export; without them the same assessment is written by hand."
+compatibility: "Any agent that can read files and ask the operator questions. No scripts: the assessment is written by hand."
 metadata:
   author: Christian Hahn
   version: "0.1.0"
@@ -16,7 +16,7 @@ Sitecore is the first source family (`references/axes-sitecore.md`), not the onl
 
 ## Use it when
 
-A services team, customer or partner wants to size or scope a migration, or to decide whether one is doable, from a repo, a running instance, install packages or an existing neutral model. Not when the migration itself is the task, and not for a health check of a site that already runs on SitecoreAI.
+A services team, customer or partner wants to scope a migration, or to decide whether one is doable, from a repo, a running instance, install packages or an existing neutral model. Not when the migration itself is the task, and not for a health check of a site that already runs on SitecoreAI.
 
 ## The gates (imperatives, never skipped)
 
@@ -49,9 +49,9 @@ A services team, customer or partner wants to size or scope a migration, or to d
 
 ## Aids
 
-Scripts are aids, the gates above are imperatives. A clone export of the migration flow ships them under `.agent/packs/platform/content-sdk/migrate/scripts/`: `fingerprint.mjs --validate <fingerprint.json>` (step 3), `select-recipes.mjs` (step 5), `assess.mjs` (steps 6 and 7) and `assess.mjs --validate <assessment.json>`, which rejects an effort field at any depth and must exit 0. They need the rest of that export (its source pack and schemas), so they are not bundled here. Without them, write the same files by hand against `references/assessment-shape.md` and check the gates yourself.
+The gates above are imperatives; nothing here needs a script. Validators for the fingerprint and the assessment exist in the author's own tooling and are not part of this plugin, so write both files by hand against `references/assessment-shape.md` and check the gates yourself.
 
 ## References
 
-- `references/axes-sitecore.md`: the eleven axes of a Sitecore source with every known value and its status. Generated from the source pack's variation map; do not edit it.
+- `references/axes-sitecore.md`: the eleven axes of a Sitecore source with every known value and its status. Generated from the author's variation map, which is not in this repository: report a correction as an issue with its evidence.
 - `references/assessment-shape.md`: the fingerprint and assessment shapes, the evidence bases and the verdicts.

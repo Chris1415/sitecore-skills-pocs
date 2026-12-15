@@ -10,7 +10,9 @@ Marketplace versions. Each plugin and skill also carries its own version.
 
 ### Changed
 
-- `sitecore-skills-guide` 0.1.8: the catalog lists the new plugin.
+- `sitecore-skills-guide` 0.1.8: the catalog lists the new plugin, and the routing table sends an XM/XP assessment to `migration-assessment`.
+- `tools/release-check.mjs` orders a prerelease suffix as semver does (`0.1.0-pre` is below `0.1.0`); before, a suffix made every comparison come out as not lower, so a version that went down passed.
+- `migration-assessment`, review fixes before release: Sitecore Forms is XP 9.0+, not 9.1+; the description names Sitecore and no longer says "sizing" against its own no-estimate gate; the skill no longer points at scripts, commands and keys this plugin does not ship.
 
 ## 0.31.0 — 2026-11-05
 

@@ -27,7 +27,27 @@ let base;
 try { base = git('merge-base', BASE, 'HEAD').trim(); } catch { console.error(`release-check: cannot resolve base "${BASE}"`); process.exit(2); }
 
 const show = (path) => { try { return git('show', `${base}:${path}`); } catch { return null; } };
-const cmp = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+// Semver order with a prerelease suffix: 0.1.0-pre < 0.1.0, and two suffixes on one core compare part by part
+// (a numeric part below a word, as semver does). Without this a suffix made every comparison NaN.
+const cmp = (a, b) => {
+  const split = (v) => { const [core, ...pre] = String(v).split('+')[0].split('-'); return { core: core.split('.').map(Number), pre: pre.join('-') }; };
+  const x = split(a), y = split(b);
+  for (let i = 0; i < 3; i++) if ((x.core[i] || 0) !== (y.core[i] || 0)) return (x.core[i] || 0) - (y.core[i] || 0);
+  if (x.pre === y.pre) return 0;
+  if (!x.pre) return 1;
+  if (!y.pre) return -1;
+  const p = x.pre.split('.'), q = y.pre.split('.');
+  for (let i = 0; i < Math.max(p.length, q.length); i++) {
+    if (p[i] === undefined) return -1;
+    if (q[i] === undefined) return 1;
+    if (p[i] === q[i]) continue;
+    const n = /^\d+$/.test(p[i]), m = /^\d+$/.test(q[i]);
+    if (n && m) return Number(p[i]) - Number(q[i]);
+    if (n !== m) return n ? -1 : 1;
+    return p[i] < q[i] ? -1 : 1;
+  }
+  return 0;
+};
 // Committed changes since the base plus uncommitted and untracked ones, so it also works before a commit.
 const changed = new Set([...git('diff', '--name-only', base, 'HEAD').split('\n'), ...git('diff', '--name-only', 'HEAD').split('\n'),
   ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean));

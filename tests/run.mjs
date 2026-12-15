@@ -168,6 +168,21 @@ writeFileSync(join(relU, 'plugins', 'alpha', 'skills', 'alpha-new', 'SKILL.md'),
 expect('release: new untracked skill without plugin bump fails', run(REL, ['--root', relU, '--base', 'base']), 1, 'RB001');
 writeFileSync(relPlugin, JSON.stringify({ ...JSON.parse(readFileSync(relPlugin, 'utf8')), version: '0.0.9' }));
 expect('release: lower version fails', relCheck(), 1, 'RB003');
+// prerelease suffixes order as semver does: 0.2.0-pre is above 0.1.1, 0.1.1-pre is below 0.1.1
+const setPlugin = (v) => writeFileSync(relPlugin, JSON.stringify({ ...JSON.parse(readFileSync(relPlugin, 'utf8')), version: v }));
+setPlugin('0.1.1'); g('add', '-A'); g('commit', '-q', '-m', 'bumped'); g('tag', 'bumped');
+const relFrom = () => run(REL, ['--root', rel, '--base', 'bumped']);
+writeFileSync(relSkill, readFileSync(relSkill, 'utf8').replace('version: "0.1.1"', 'version: "0.1.2"') + '\nAnother trap.\n');
+setPlugin('0.2.0-pre');
+expect('release: a higher prerelease version passes', relFrom(), 0);
+setPlugin('0.1.1-pre');
+expect('release: a prerelease of the same version is lower', relFrom(), 1, 'RB003');
+g('add', '-A'); g('commit', '-q', '-m', 'pre'); g('tag', 'pre');
+writeFileSync(relSkill, readFileSync(relSkill, 'utf8').replace('version: "0.1.2"', 'version: "0.1.3"') + '\nOne more.\n');
+setPlugin('0.1.1-pre.2');
+expect('release: a later prerelease part is higher', run(REL, ['--root', rel, '--base', 'pre']), 0);
+setPlugin('0.1.0');
+expect('release: the release below a prerelease is lower', run(REL, ['--root', rel, '--base', 'pre']), 1, 'RB003');
 expect('release: unknown base exits 2', run(REL, ['--root', rel, '--base', 'no-such-ref']), 2);
 
 rmSync(TMP, { recursive: true, force: true });
