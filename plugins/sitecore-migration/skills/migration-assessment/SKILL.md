@@ -49,7 +49,7 @@ A services team, customer or partner wants to scope a migration, or to decide wh
 
 ## Aids
 
-The gates above are imperatives; nothing here needs a script. Validators for the fingerprint and the assessment exist in the author's own tooling and are not part of this plugin, so write both files by hand against `references/assessment-shape.md` and check the gates yourself.
+The gates above are imperatives; nothing here needs a script. Validators for the fingerprint and the assessment exist in the author's own tooling and are not part of this plugin, so write both files by hand against `references/assessment-shape.md` and check the gates yourself. This plugin ships no recipes either: where a step asks for one, a `proven` row of the axes file stands for it, so put that row's label in `recipe`. A row that is not `proven` has none.
 
 ## References
 
