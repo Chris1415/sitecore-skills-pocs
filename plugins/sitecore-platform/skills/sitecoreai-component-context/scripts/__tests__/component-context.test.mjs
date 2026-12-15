@@ -1,0 +1,262 @@
+// node --test scripts/__tests__/component-context.test.mjs
+// Fixtures are built at run time from a fictional site ("Acme"), so no real tenant content is committed.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { parseScs, languageFields } from '../lib/scs.mjs';
+import { parseLayout, resolveOrder, parseParams } from '../lib/layout.mjs';
+
+const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const run = (script, args) => spawnSync(process.execPath, [join(SCRIPTS, script), ...args], { encoding: 'utf8' });
+
+const G = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const B = (n) => `{${G(n).toUpperCase()}}`;
+const TEMPLATE = 'ab86861a-6030-46c5-b394-e8f99e8b87db';
+const SECTION = 'e269fbb5-3750-427a-9149-7aa950b49301';
+const FIELD = '455a3e98-a627-4b40-8035-e683a0331ac7';
+
+function yml({ id, parent = G(999), template = G(998), path, shared = {}, langs = {} }) {
+  const L = ['---', `ID: "${id}"`, `Parent: "${parent}"`, `Template: "${template}"`, `Path: "${path}"`];
+  const fieldLines = (obj, ind) => Object.entries(obj).flatMap(([hint, v]) => {
+    const pad = ' '.repeat(ind);
+    const val = String(v).includes('\n') ? [`${pad}  Value: |`, ...String(v).split('\n').map((l) => `${pad}    ${l}`)] : [`${pad}  Value: "${v}"`];
+    return [`${pad}- ID: "${G(Math.floor(Math.random() * 1e6))}"`, `${pad}  Hint: ${hint}`, ...val];
+  });
+  if (Object.keys(shared).length) L.push('SharedFields:', ...fieldLines(shared, 0));
+  if (Object.keys(langs).length) {
+    L.push('Languages:');
+    for (const [lang, fields] of Object.entries(langs)) {
+      L.push(`- Language: ${lang}`, '  Versions:', '  - Version: 1', '    Fields:', ...fieldLines(fields, 4));
+    }
+  }
+  return `${L.join('\n')}\n`;
+}
+
+const LAYOUT_SHARED = `<r xmlns:p="p" xmlns:s="s" p:p="1">
+  <d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}">
+    <r uid="${B(501)}" p:before="*" s:id="${B(10)}" s:ds="${B(60)}" s:ph="/headless-main" />
+    <r uid="${B(502)}">
+      <rls>
+        <ruleset><rule uid="${B(700)}"><actions><a uid="X" s:id="${B(701)}" /></actions></rule></ruleset>
+      </rls>
+    </r>
+    <r uid="${B(503)}" p:after="r[@uid='${B(501)}']" s:id="${B(11)}" s:ds="local:/Data/Quote" s:par="FieldNames=${B(80)}&amp;Columns=3" s:ph="/headless-main" />
+    <r uid="${B(504)}" p:after="*[1=2]" s:id="${B(12)}" s:ph="/headless-main" />
+  </d>
+</r>`;
+
+function buildFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'cc-fixture-'));
+  const w = (rel, item) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, yml(item)); };
+  const T = '/sitecore/templates/Project/Acme';
+  const S = '/sitecore/content/Acme/acme';
+  // templates
+  w('t/Hero.yml', { id: G(20), template: TEMPLATE, path: `${T}/Hero`, shared: { '__Base template': B(21) } });
+  w('t/Hero/Content.yml', { id: G(22), template: SECTION, path: `${T}/Hero/Content` });
+  w('t/Hero/Content/Headline.yml', { id: G(23), template: FIELD, path: `${T}/Hero/Content/Headline`, shared: { Type: 'Single-Line Text', __Sortorder: 100 }, langs: { en: { Title: 'Headline', '__Short description': 'One line' } } });
+  w('t/Hero/Content/Image.yml', { id: G(24), template: FIELD, path: `${T}/Hero/Content/Image`, shared: { Type: 'Image', __Sortorder: 200 } });
+  w('t/Base.yml', { id: G(21), template: TEMPLATE, path: `${T}/Base`, shared: { '__Base template': B(888) } });
+  w('t/Base/Meta.yml', { id: G(25), template: SECTION, path: `${T}/Base/Meta` });
+  w('t/Base/Meta/Eyebrow.yml', { id: G(26), template: FIELD, path: `${T}/Base/Meta/Eyebrow`, shared: { Type: 'Single-Line Text', Shared: '1' } });
+  w('t/Hero/__Standard Values.yml', { id: G(27), template: G(20), path: `${T}/Hero/__Standard Values`, shared: { Eyebrow: 'Welcome' } });
+  // renderings
+  w('r/Hero.yml', { id: G(10), path: '/sitecore/layout/Renderings/Project/Acme/Hero', shared: { componentName: 'Hero', 'Datasource Template': `${T}/Hero` } });
+  w('r/Quote.yml', { id: G(11), path: '/sitecore/layout/Renderings/Project/Acme/Quote', shared: { componentName: 'Quote' } });
+  w('r/Cta.yml', { id: G(12), path: '/sitecore/layout/Renderings/Project/Acme/Cta', shared: { componentName: 'Cta' } });
+  w('r/Footer.yml', { id: G(13), path: '/sitecore/layout/Renderings/Project/Acme/Footer', shared: { componentName: 'Footer' } });
+  // site
+  w('s/Presentation.yml', { id: G(30), path: `${S}/Presentation` });
+  w('s/Home.yml', { id: G(31), path: `${S}/Home`, template: G(40), shared: { 'Page Design': B(33), __Renderings: LAYOUT_SHARED } });
+  w('s/Home/About.yml', { id: G(32), path: `${S}/Home/About`, template: G(40), langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(601)}" s:id="${B(12)}" s:ph="headless-main" /><r uid="${B(602)}" s:id="${B(12)}" s:ph="/headless-main" /></d></r>` } } });
+  w('s/Home/Data/Quote.yml', { id: G(60), path: `${S}/Home/Data/Quote`, shared: { __Renderings: LAYOUT_SHARED } });
+  w('s/AR.yml', { id: G(34), path: `${S}/Presentation/Available Renderings/Page Content`, shared: { Renderings: `${B(10)}\n${B(11)}\n${B(12)}` } });
+  w('s/PD.yml', { id: G(33), path: `${S}/Presentation/Page Designs/Default`, shared: { PartialDesigns: B(35) } });
+  w('s/PartialFooter.yml', { id: G(35), path: `${S}/Presentation/Partial Designs/Footer`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(801)}" s:id="${B(13)}" s:ph="headless-footer" /></d></r>` } });
+  w('s/HV.yml', { id: G(36), path: `${S}/Presentation/Headless Variants/Quote` });
+  w('s/HV/Wide.yml', { id: G(80), path: `${S}/Presentation/Headless Variants/Quote/Wide` });
+  // head app
+  const app = join(root, 'app', 'src', 'components');
+  mkdirSync(join(app, 'Hero'), { recursive: true });
+  writeFileSync(join(app, 'Hero', 'Hero.tsx'), 'export const Default = ({ fields, params }) => fields.Headline && params?.Theme;\nexport const Split = () => null;\n');
+  mkdirSync(join(app, 'Orphan'), { recursive: true });
+  writeFileSync(join(app, 'Orphan', 'Orphan.tsx'), 'export default function Orphan() { return null; }\n');
+  return { root, app: join(root, 'app') };
+}
+
+test('parseScs reads shared, versioned and block values', () => {
+  const it = parseScs(yml({ id: G(1), path: '/a/b', shared: { Renderings: `${B(2)}\n${B(3)}` }, langs: { en: { Title: 'Hi' } } }));
+  assert.equal(it.path, '/a/b');
+  assert.equal(it.shared.Renderings.split('\n').length, 2);
+  assert.equal(languageFields(it).en.Title, 'Hi');
+});
+
+test('layout: delta order, personalization rules dropped and flagged, unmatched selector appends', () => {
+  const { renderings } = parseLayout(LAYOUT_SHARED);
+  assert.equal(renderings.length, 4, 'rule actions inside <rls> are not renderings');
+  assert.equal(renderings[1].personalized, true);
+  const order = resolveOrder([], renderings).filter((r) => r.renderingId).map((r) => r.renderingId.slice(-2));
+  assert.deepEqual(order, ['10', '11', '12']);
+  assert.equal(parseParams('FieldNames=%7BX%7D&Columns=3').FieldNames, '{X}');
+});
+
+test('layout: p:d removes a rendering from the base', () => {
+  const base = resolveOrder([], parseLayout(LAYOUT_SHARED).renderings);
+  const out = resolveOrder(base, [{ uid: G(503), deleted: true }]);
+  assert.ok(!out.some((r) => r.uid === G(503)));
+});
+
+test('inventory: renderings, inherited fields, designs, variants, page stories, app cross-check', () => {
+  const { root, app } = buildFixture();
+  const out = join(root, 'inv.json');
+  const r = run('inventory.mjs', ['--items', root, '--app', app, '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const inv = JSON.parse(readFileSync(out, 'utf8'));
+  const hero = inv.renderings.find((x) => x.componentName === 'Hero');
+  assert.deepEqual(hero.datasourceTemplate.fields.map((f) => f.name), ['Headline', 'Image', 'Eyebrow']);
+  assert.equal(hero.datasourceTemplate.fields.find((f) => f.name === 'Eyebrow').standardValue, 'Welcome');
+  assert.equal(hero.datasourceTemplate.fields[0].helpShort, 'One line');
+  assert.deepEqual(hero.datasourceTemplate.unresolvedBaseTemplates, [`{${G(888)}}`]);
+  const site = inv.sites[0];
+  assert.equal(site.root, '/sitecore/content/Acme/acme');
+  assert.deepEqual(site.availableRenderings[0].renderings, ['Hero', 'Quote', 'Cta']);
+  assert.deepEqual(site.partialDesigns[0].renderings.map((x) => x.rendering), ['Footer']);
+  assert.deepEqual(site.headlessVariants[0].variants.map((v) => v.name), ['Wide']);
+  const home = site.pages.find((p) => p.path.endsWith('/Home'));
+  const story = home.layouts.shared.renderings;
+  assert.deepEqual(story.map((x) => x.rendering), ['Hero', 'Quote', 'Cta']);
+  assert.equal(story[1].variant, 'Wide');
+  assert.equal(story[1].datasource, '/sitecore/content/Acme/acme/Home/Data/Quote');
+  assert.deepEqual(story[1].params, { Columns: '3' });
+  assert.ok(!site.pages.some((p) => p.path.includes('/Data/')), 'datasources under Data are not pages');
+  const about = site.pages.find((p) => p.path.endsWith('/About'));
+  assert.equal(about.warnings.length, 1, 'same rendering twice in one placeholder is flagged');
+  assert.deepEqual(inv.app.codeWithoutRendering, ['Orphan']);
+  assert.deepEqual(inv.app.components.find((c) => c.folder === 'Hero').variantExports, ['Split']);
+  assert.deepEqual(inv.app.components.find((c) => c.folder === 'Hero').paramsRead, ['Theme']);
+});
+
+test('inventory: unknown site exits 1, missing --items exits 2', () => {
+  const { root } = buildFixture();
+  assert.equal(run('inventory.mjs', ['--items', root, '--site', '/sitecore/content/Nope']).status, 1);
+  assert.equal(run('inventory.mjs', []).status, 2);
+});
+
+// ── check-guide ──────────────────────────────────────────────────────────────
+const REF = (name, comp, extra = '') => `# ${name} (\`${comp}\`)
+
+**Summary:** A thing.
+
+## Use when
+- Always.
+
+## Do not use when
+- Sometimes → use \`Cta\` instead.
+
+## Placement
+- headless-main
+
+## Fields (datasource template \`${comp}\`)
+| Field | Type | Required | Guidance | Length / format | Example |
+|---|---|---|---|---|---|
+| Headline | Single-Line Text | Yes | Say it | 1 line | Hello |
+
+## Variants
+None.
+
+## Rendering parameters / styles
+- None.
+
+## Look and feel
+Big.
+
+## Gotchas
+- None known.
+${extra}
+_Source: src/components/${comp}/${comp}.tsx · extracted 2026-12-15_
+`;
+const STRUCT = `# Site structure
+
+**Summary:** How pages are built.
+
+## Page template
+Page.
+
+## Placeholders
+headless-main.
+
+## Typical page stories
+1. Home: Hero → Cta.
+
+_Source: serialization · extracted 2026-12-15_
+`;
+const SKILLMD = (rows) => `# Acme Components
+
+## When to use
+Composing Acme pages.
+
+## Procedure
+1. Read references/_site-structure.md.
+
+## Quality checks
+- Fine.
+
+## Component index
+| Reference | Component | Job | Variants |
+|---|---|---|---|
+| \`references/_site-structure.md\` | Site structure | Read first | - |
+${rows.map((r) => `| \`references/${r}.md\` | ${r} | job | None |`).join('\n')}
+
+_Generated on 2026-12-15._
+`;
+function guide(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'cc-guide-'));
+  mkdirSync(join(dir, 'references'), { recursive: true });
+  for (const [rel, body] of Object.entries(files)) writeFileSync(join(dir, rel), body);
+  return dir;
+}
+const good = () => ({
+  'SKILL.md': SKILLMD(['hero', 'cta']),
+  'references/_site-structure.md': STRUCT,
+  'references/hero.md': REF('Hero', 'Hero'),
+  'references/cta.md': REF('CTA', 'Cta'),
+});
+
+test('check-guide: a good guide passes', () => {
+  const r = run('check-guide.mjs', [guide(good())]);
+  assert.equal(r.status, 0, r.stdout);
+});
+
+test('check-guide: each broken guide fails with its rule', () => {
+  const cases = [
+    ['G004', { 'SKILL.md': SKILLMD(['hero', 'cta']).replace('## Procedure', '## Steps') }],
+    ['G010', { 'references/hero.png': 'x' }],
+    ['G011', { 'SKILL.md': SKILLMD(['hero', 'cta', 'ghost']) }],
+    ['G012', { 'references/orphan.md': REF('Orphan', 'Orphan') }],
+    ['G021', { 'references/hero.md': REF('Hero', 'Hero').replace('**Summary:**', 'Summary') }],
+    ['G022', { 'references/hero.md': REF('Hero', 'Hero').replace(/_Source.*_/, '') }],
+    ['G024', { 'references/hero.md': REF('Hero', 'Hero').replace('## Gotchas', '## Notes') }],
+    ['G025', { 'references/hero.md': REF('Hero', 'Hero').replace('(`Hero`)', '') }],
+    ['G001', { 'SKILL.md': SKILLMD(['hero', 'cta']) }, ['--target', 'claude']],
+  ];
+  for (const [rule, patch, extra = []] of cases) {
+    const files = { ...good(), ...patch };
+    const r = run('check-guide.mjs', [guide(files), ...extra]);
+    assert.equal(r.status, 1, `${rule}: ${r.stdout}`);
+    assert.match(r.stdout, new RegExp(rule), rule);
+  }
+});
+
+test('check-guide: coverage against the inventory', () => {
+  const { root } = buildFixture();
+  const inv = join(root, 'inv.json');
+  run('inventory.mjs', ['--items', root, '--out', inv]);
+  const r = run('check-guide.mjs', [guide({ ...good(), 'references/ghost.md': REF('Ghost', 'Ghost'), 'SKILL.md': SKILLMD(['hero', 'cta', 'ghost']) }), '--inventory', inv]);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /G030 .*`Quote`/, 'offered component without a reference');
+  assert.match(r.stdout, /G030 .*`Footer`/, 'partial-design component without a reference');
+  assert.match(r.stdout, /G031 .*`Ghost`/, 'invented component');
+});
