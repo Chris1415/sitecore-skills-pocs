@@ -48,7 +48,7 @@ None — one presentation. | a table:
 - <empty-state behaviour>
 - <shared field, Dictionary label, anchor dependency, child-item rows>
 
-_Source: <code files>, <rendering yml>, <template folder>, <real datasources>, <real page> · extracted <YYYY-MM-DD>_
+_Source: <code files>, <rendering yml>, <template folder or live schema>, <real datasources>, <real page>, <live reads: tool + item, e.g. Marketer MCP get_content_item_by_path …> · extracted <YYYY-MM-DD>_
 ````
 
 ## Where each part comes from

@@ -2,6 +2,18 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.43.0 — 2026-12-15
+
+### Changed
+
+- `sitecore-platform` 0.25.0, `sitecoreai-component-context` 0.4.0: the skill now names every source it gathers from, and gathers from all that are available, read-only.
+  - The base is still serialized items and the head app, read by `inventory.mjs`.
+  - A new step fills the gaps live: the Developer MCP for components and templates, the Marketer MCP for real content and pages, a Components Preview test-page tree for how each variant looks, and Authoring GraphQL or the management APIs when a client is configured.
+  - Without serialized items, the same facts are built live, and the checker runs without `--inventory`.
+  - New reference `sources.md`: what each source gives, its limits, the order to use them in, and which wins on a conflict.
+  - Templates record live reads in their `_Source:_` lines, and the README lists the sources that were not available.
+  - New trap: test pages hold demo content, never page stories or examples.
+
 ## 0.42.0 — 2026-12-15
 
 ### Changed

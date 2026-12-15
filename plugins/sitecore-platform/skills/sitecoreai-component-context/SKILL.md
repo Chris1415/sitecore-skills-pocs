@@ -2,15 +2,15 @@
 name: sitecoreai-component-context
 description: "Documents a site's components for AI agents (component catalog: page stories, use when, fields, variants, look) as an Agentic Studio skill. Use when agents pick the wrong component or a guide needs regenerating. Not for component review."
 license: Apache-2.0
-compatibility: "SitecoreAI sites with a Content SDK head app and serialized items (Sitecore Content Serialization). Scripts need Node 18+ and no dependencies. Agentic Studio custom skills with reference files (documented 2026-12); a live tenant read is optional."
+compatibility: "SitecoreAI sites with a Content SDK head app. Reads serialized items (Sitecore Content Serialization) and, when connected, the Developer MCP, Marketer MCP and Authoring GraphQL, read-only. Scripts need Node 18+, no dependencies. Agentic Studio custom skills (documented 2026-12)."
 metadata:
   author: Christian Hahn
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Component context for AI agents
 
-An agent composing a page sees a component's **name, ID and datasource options** and little else (the Marketer MCP `get_component` documents exactly that). It cannot tell two heroes apart, does not know which components only belong in a partial design, and guesses field lengths. This skill turns what the project already knows (head-app code, serialized items, real pages, build notes) into a **component guide**: a short procedure plus one reference file per component, written for an agent to choose, order and fill components.
+An agent composing a page sees a component's **name, ID and datasource options** and little else (the Marketer MCP `get_component` documents exactly that). It cannot tell two heroes apart, does not know which components only belong in a partial design, and guesses field lengths. This skill turns everything the project and the tenant can tell (head-app code, serialized items, the Developer and Marketer MCPs, test pages, the authoring API, build notes) into a **component guide**: a short procedure plus one reference file per component, written for an agent to choose, order and fill components.
 
 The guide's default package is an **Agentic Studio custom skill** (body + reference Markdown files). The same folder works as a Claude skill or as a human-readable components map.
 
@@ -26,14 +26,17 @@ First produced on 2026-12-14 for one site (29 components, 15 real pages with 12 
 
 ## Inputs
 
-| Input | Required | Use |
-|---|---|---|
-| Serialized items of the site (`*.yml`) | yes | renderings, templates, Available Renderings, variants, designs, real pages |
-| Head-app source (`src/components/`) | yes | what the code reads, empty states, variant exports, params |
-| The project's decision notes (e.g. `docs/build-decisions.md`) | no | intent, the "why" behind odd fields |
-| Brand voice source (spec, brand kit) | no | tone of the example content; never invent a voice |
-| Live site or preview URL | no | screenshots for human reviewers |
-| Live tenant (Marketer MCP or Authoring GraphQL) | no | confirm facts the snapshot may have wrong; confirm the tenant binding with the operator first |
+Use **every source that is available**; each sees what the others do not. Live sources are read **read-only**, and only after the operator confirmed which tenant they are bound to. What each gives, its limits and which wins on a conflict: `references/sources.md`.
+
+| Source | Gives |
+|---|---|
+| Serialized items (`*.yml`) | renderings, templates, Available Renderings, variants, designs, real pages: the base, read by `inventory.mjs` |
+| Head-app source (`src/components/`) | what the code reads, empty states, variant exports, params |
+| Developer MCP | components and templates with their fields, live: fills schema gaps, or replaces a missing snapshot |
+| Marketer MCP | **real content**: pages, components on each page, datasource values, allowed components per placeholder, HTML and screenshots |
+| Components Preview test pages | every component and variant rendered with full content: how each variant looks and what it shows (demo content, never a page story) |
+| Authoring GraphQL / management APIs, if a client is configured | anything else: field help text and sources, standard values, insert options, site settings |
+| Decision notes (e.g. `docs/build-decisions.md`), spec, brand voice | intent, the "why" behind odd fields, tone; never invent a voice |
 
 ## Procedure
 
@@ -44,9 +47,12 @@ First produced on 2026-12-14 for one site (29 components, 15 real pages with 12 
    - per rendering: display name, datasource and parameter fields (type, help text, standard values, inherited fields), **child rows as they really exist** (templates of the children of every serialized datasource, with rows per datasource; template standard values and branches are not counted as datasources), and the real pages that use it;
    - with `--app`: per component its files, exports, the `params`/`fields` read **in the component's own files** and its project-local imports (helpers that read params live there: add them to the evidence pack), plus components without a rendering and renderings without code. A component is named by its file, as the generated component map names it, so a kebab-case folder holding `HeroBanner.tsx` is `HeroBanner`; a key in `.sitecore/component-map.ts` counts as code.
 
+   No serialized items? Build the same facts live (`references/sources.md` § Order and precedence) and run the checker without `--inventory`.
+
    Read its warnings (stderr and the `--md` output): a `Presentation` folder with no start item, a site with no pages or no Available Renderings. It exits 1 when the named site, or any site, is not found. The snapshot is only as fresh as the last serialization pull: confirm on the live tenant anything load-bearing you cannot see in code, or mark it `(unverified)`. A site is a folder holding `Presentation`; its start item is the `StartItem` of `Settings/Site Grouping`, else a child named `Home`.
-3. **Site structure first.** Write the guide's `_site-structure.md` reference from the inventory using `references/site-structure-template.md`: page template, designs, placeholders, which components are chrome (partial designs only), and the **real page stories** top to bottom. Page stories are the strongest signal an agent gets: they come from real pages, not opinion.
-4. **One component at a time.** For each component the site offers (every rendering in Available Renderings and in partial designs), collect its evidence: the inventory entry, its code folder, its rendering and template YAML, two real datasources, its decision notes. Then write the guide's `<component-kebab>.md` reference with `references/component-reference-template.md`. Rules:
+3. **Fill the gaps live.** List what the inventory could not show (a template not serialized, empty help text, a page not in the snapshot, a variant you cannot picture, a row count with no real datasource) and ask the narrowest live source for each: schema from the Developer MCP or Authoring GraphQL, real pages and content from the Marketer MCP, variant looks from the Components Preview pages. Note each fact's source; what no source shows stays `(unverified)`.
+4. **Site structure first.** Write the guide's `_site-structure.md` reference from the inventory using `references/site-structure-template.md`: page template, designs, placeholders, which components are chrome (partial designs only), and the **real page stories** top to bottom. Page stories are the strongest signal an agent gets: they come from real pages, not opinion.
+5. **One component at a time.** For each component the site offers (every rendering in Available Renderings and in partial designs), collect its evidence: the inventory entry, its code folder, its rendering and template YAML (or the live schema), two real datasources with their live values, its Components Preview page if there is one, its decision notes. Then write the guide's `<component-kebab>.md` reference with `references/component-reference-template.md`. Rules:
    - **Every statement traces to evidence**, and the closing `_Source:_` line lists the files with the extraction date. Code beats prose: a field the code never reads is not guidance.
    - **"Do not use when" always names the alternative** (`→ use \`OtherComponent\` instead`). This is what separates look-alike components.
    - **Fields table:** type, required (from the code's empty-state behaviour, not only template validation), guidance, length or format, and a **real example** from existing content.
@@ -55,12 +61,12 @@ First produced on 2026-12-14 for one site (29 components, 15 real pages with 12 
    - Unknowns are written as `(unverified)`, never guessed. Do not invent people, products or claims in examples.
    - Renderings offered from outside the project (Forms, FEaaS) get no reference: name them in the site structure as outside the guide, so the agent knows they exist and that the guide does not cover them.
    - For a large palette, give each component to a fresh sub-agent with only its evidence pack and the template, so one component's details do not leak into another's.
-5. **The guide body.** Write `SKILL.md` from `references/guide-skill-template.md`: when to use, the selection procedure (page story → shortlist by job → check placement with the allowed-components tool → pick the variant → fill fields → check gotchas → report), quality checks, and the component index (one row per reference). No frontmatter for Agentic Studio.
-6. **Check, by script.** From this skill's folder: `node scripts/check-guide.mjs <guide dir> --inventory inventory.json --site <site item path>`. It fails on a missing section, a reference not in the index table (the agent would never open it), a missing `Summary:` or `_Source:_` line, an image in `references/`, an offered component without a reference, a reference for a component that is no rendering at all (G031) or belongs to another site: neither offered here nor placed on one of its real pages (G033), or a variant the site does not have. It does not compare page stories: check those by hand against `inventory.mjs --md`. Fix every error; read every warning.
-7. **Screenshots (optional, humans only).** Capture each component once from the live site or preview at 1440 px into `screens/<component>.jpg` and name it under the reference's summary. Never upload them as references: nothing documents images inside an Agentic Studio skill.
-8. **Human review.** A person who knows the site reads every reference, starting with the `(unverified)` markers the checker counts. Until then the guide says "not yet reviewed by a human" in its footer.
-9. **Deliver and test.** Upload per `references/delivery-agentic-studio.md`, attach the skill to the page-composing agent and **name it in the agent's Instructions** (a skill that is only attached is used unreliably). Then run the with/without protocol in `references/test-protocol-template.md` on a non-production environment. Report the result, good or bad.
-10. **Keep it fresh.** There is no skills API, so the uploaded copy drifts. Regenerate when components change: re-run the inventory, regenerate the references whose evidence changed, re-run the checker, re-upload. The extraction date in every footer shows what is stale.
+6. **The guide body.** Write `SKILL.md` from `references/guide-skill-template.md`: when to use, the selection procedure (page story → shortlist by job → check placement with the allowed-components tool → pick the variant → fill fields → check gotchas → report), quality checks, and the component index (one row per reference). No frontmatter for Agentic Studio.
+7. **Check, by script.** From this skill's folder: `node scripts/check-guide.mjs <guide dir> --inventory inventory.json --site <site item path>`. It fails on a missing section, a reference not in the index table (the agent would never open it), a missing `Summary:` or `_Source:_` line, an image in `references/`, an offered component without a reference, a reference for a component that is no rendering at all (G031) or belongs to another site: neither offered here nor placed on one of its real pages (G033), or a variant the site does not have. It does not compare page stories: check those by hand against `inventory.mjs --md`. Fix every error; read every warning.
+8. **Screenshots (optional, humans only).** Capture each component once from the live site or preview at 1440 px into `screens/<component>.jpg` and name it under the reference's summary. Never upload them as references: nothing documents images inside an Agentic Studio skill.
+9. **Human review.** A person who knows the site reads every reference, starting with the `(unverified)` markers the checker counts. Until then the guide says "not yet reviewed by a human" in its footer.
+10. **Deliver and test.** Upload per `references/delivery-agentic-studio.md`, attach the skill to the page-composing agent and **name it in the agent's Instructions** (a skill that is only attached is used unreliably). Then run the with/without protocol in `references/test-protocol-template.md` on a non-production environment. Report the result, good or bad.
+11. **Keep it fresh.** There is no skills API, so the uploaded copy drifts. Regenerate when components change: re-run the inventory, regenerate the references whose evidence changed, re-run the checker, re-upload. The extraction date in every footer shows what is stale.
 
 ## Output
 
@@ -91,6 +97,7 @@ First produced on 2026-12-14 for one site (29 components, 15 real pages with 12 
 - **The page layout can live on the page template's standard values**; the page then holds only a delta, or nothing. Reading only the page's own fields misses those components.
 - **The site's Placeholder Settings may list nothing**: what an agent may add then comes from Available Renderings, and the live allowed-components tool is the final word.
 - **Field help text is usually empty** in serialized templates, so required-ness and length come from the code's empty-state handling and real content, not from the template.
+- **Components Preview pages hold demo content.** They show every variant, which real pages rarely do, but their copy was written to fill the slots: use them for look and variants, never for page stories or the Example column.
 
 ## Relationship to other skills
 
