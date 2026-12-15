@@ -63,7 +63,8 @@ const COMPONENT_SECTIONS = ['Use when', 'Do not use when', 'Placement', 'Fields'
 const STRUCTURE_SECTIONS = ['Page template', 'Placeholders', 'Typical page stories'];
 const components = new Map(); // componentName -> file
 const variantsNamed = new Map(); // componentName -> [variant names from its Variants table]
-let unverified = 0;
+// markers in the body count too: an unverified claim in the procedure misleads the agent as much as one in a reference
+let unverified = (body.match(/\bunverified\b/gi) ?? []).length;
 for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
   const rel = `references/${f}`;
   const src = readFileSync(join(refDir, f), 'utf8').replace(/\r\n?/g, '\n');
@@ -122,6 +123,7 @@ if (invFile) {
   for (const p of site.pages ?? []) {
     if (p.scaffolding) continue;
     for (const lay of Object.values(p.layouts ?? {})) for (const r of lay.renderings) if (byName.has(r.rendering)) onSite.add(byName.get(r.rendering).componentName);
+    for (const r of p.designRenderings ?? []) if (byName.has(r.rendering)) onSite.add(byName.get(r.rendering).componentName);
   }
   for (const [c, rel] of components) {
     if (!known.has(c)) err(rel, 'G031', `\`${c}\` is not a rendering in the inventory: an invented or renamed component`);

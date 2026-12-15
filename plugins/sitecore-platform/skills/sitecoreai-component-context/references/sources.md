@@ -28,7 +28,9 @@ Run `scripts/inventory.mjs --items <dir>[,<dir>] --site <site path>` over every 
 
 ### Head-app code
 
-Pass `--app <head app>` to the inventory; then read each component's own files. Gives the fields and params the code reads, empty states (what is really required), variant exports and helpers. **Limits:** nothing about content. Without code, every "required" and every behaviour claim is `(unverified)`.
+Pass `--app <head app>` to the inventory; then read each component's own files. Gives the fields and params the code reads, empty states (what is really required), variant exports and helpers. **Limits:** nothing about content.
+
+**Without code**, the rendering's stored `ComponentQuery` (in the inventory) is the best substitute: it names the fields the component really receives, row limits (`first: 6`) and fields read from linked items. Required-ness then comes from the query plus what every real datasource fills; a behaviour claim nothing shows stays `(unverified)`.
 
 ### Marketer MCP: real content and real pages
 

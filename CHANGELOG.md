@@ -6,7 +6,7 @@ Marketplace versions. Each plugin and skill also carries its own version.
 
 ### Changed
 
-- `sitecore-platform` 0.25.0, `sitecoreai-component-context` 0.5.0: the skill now names every source it gathers from, gathers from all that are available (read-only), and works without any other skill or project context.
+- `sitecore-platform` 0.25.0, `sitecoreai-component-context` 0.6.0: the skill now names every source it gathers from, gathers from all that are available (read-only), and works without any other skill or project context.
   - The base is still serialized items and the head app, read by `inventory.mjs`.
   - A new step fills the gaps live: the Developer MCP for components and templates, the Marketer MCP for real content and pages, a Components Preview test-page tree for how each variant looks, and Authoring GraphQL or the management APIs when a client is configured.
   - Without serialized items, the same facts are built live, and the checker runs without `--inventory`.
@@ -15,6 +15,14 @@ Marketplace versions. Each plugin and skill also carries its own version.
     - **Per source:** how to read it (Marketer MCP tool per question; Developer MCP tools as measured; the Authoring GraphQL token flow, endpoint and one introspection-checked query), its limits, the order to use them in, and which wins on a conflict.
   - Without test pages, variants are found on real pages; the skill never builds test pages.
   - Other skills are named as optional depth only.
+  - Fixes from a portability run (a fresh agent with only this skill and a copy of a CM, no head app, no live access):
+    - `inventory.mjs` builds full page stories for design-driven sites: pages with no layout of their own but a page design are included, and each page lists what its page design's partial designs add (`designRenderings`), with `page:` datasources resolved per page.
+    - Branch datasource templates resolve to the template they create, with the branch's default rows. Before, these list components showed no fields and no rows.
+    - Each rendering's stored `ComponentQuery` is reported, as evidence when the head-app code is missing.
+    - `--scaffolding` names test, probe or demo pages.
+    - A page whose datasource is missing from the snapshot now warns.
+    - `check-guide.mjs` counts components from page designs as on the site, and counts `(unverified)` markers in the body too.
+    - SKILL.md: `--out` goes next to the guide, not into the skill folder; any offered rendering that is not serialized (stock SXA, Forms, FEaaS) gets no reference; how to fill a reference without code.
   - Templates record live reads in their `_Source:_` lines, and the README lists the sources that were not available.
   - New trap: test pages hold demo content, never page stories or examples.
 
