@@ -14,16 +14,15 @@ export function parseLayout(xml) {
   if (!xml || !xml.includes('<r')) return { delta: false, renderings: [] };
   const delta = /p:p="1"/.test(xml);
   const dev = xml.match(/<d\b[^>]*>([\s\S]*?)<\/d>/);
-  // personalization rules (<rls>) nest their own <r> elements: drop them, keep a flag on the rendering
+  // personalization rules (<rls>) nest <rule>, <condition> and <action> elements that carry uid and s:id: drop them, keep a flag
   const body = (dev ? dev[1] : xml).replace(/>\s*<rls>[\s\S]*?<\/rls>/g, ' cc:personalized="1">');
   const out = [];
-  const re = /<r\b([^>]*?)\/?>/g;
+  // <r .../> or <r ...>body</r>; a body of <p:d /> deletes the rendering in a delta
+  const re = /<r\b([^>]*?)(?:\/>|>([\s\S]*?)<\/r>)/g;
   let m;
-  let first = true;
   while ((m = re.exec(body))) {
     const tag = m[1];
-    if (first && /xmlns:p=/.test(tag)) { first = false; continue; }
-    first = false;
+    if (/xmlns:p=/.test(tag)) continue;
     const uid = attr(tag, 'uid');
     if (!uid) continue;
     out.push({
@@ -34,7 +33,7 @@ export function parseLayout(xml) {
       params: decode(attr(tag, 's:par') ?? attr(tag, 'par')),
       before: decode(attr(tag, 'p:before')),
       after: decode(attr(tag, 'p:after')),
-      deleted: attr(tag, 'p:d') === '1',
+      deleted: attr(tag, 'p:d') === '1' || /<p:d\s*\/>/.test(m[2] ?? ''),
       personalized: attr(tag, 'cc:personalized') === '1' || undefined,
     });
   }

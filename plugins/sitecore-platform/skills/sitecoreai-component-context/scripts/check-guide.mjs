@@ -13,7 +13,8 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const flag = (k) => args.includes(k);
 const usage = 'usage: check-guide.mjs <guide dir> [--target agentic-studio|claude] [--inventory <file> [--site <path>]] [--max-ref-kb N] [--max-body-kb N] [--json]';
-const dirArg = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+const VALUED = new Set(['--target', '--inventory', '--site', '--max-ref-kb', '--max-body-kb']);
+const dirArg = args.find((a, i) => !a.startsWith('--') && !(i > 0 && VALUED.has(args[i - 1])));
 if (flag('--help') || !dirArg) { console.log(usage); process.exit(dirArg ? 0 : 2); }
 const dir = resolve(dirArg);
 const target = opt('--target', 'agentic-studio');
@@ -42,7 +43,9 @@ if (!/extracted|generated on/i.test(text)) warn('SKILL.md', 'G005', 'no generati
 if (Buffer.byteLength(body) > maxBody) warn('SKILL.md', 'G006', `body is ${(Buffer.byteLength(body) / 1024).toFixed(1)} KB (> ${maxBody / 1024}): move lookup into references`);
 
 // index rows: | `references/x.md` | Component | Job | Variants |
-const indexRefs = [...text.matchAll(/`(references\/[^`]+\.md)`/g)].map((m) => m[1]);
+// only table rows under "## Component index" count: a mention in prose does not make the agent open a file
+const indexSection = text.match(/^## Component index[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/mi)?.[1] ?? '';
+const indexRefs = indexSection.split('\n').filter((l) => /^\|/.test(l)).flatMap((l) => [...l.matchAll(/`(references\/[^`]+\.md)`/g)].map((m) => m[1]));
 const indexed = new Set(indexRefs);
 if (!indexed.size) err('SKILL.md', 'G007', 'the component index names no reference file');
 
@@ -59,6 +62,7 @@ if (!refFiles.includes(STRUCTURE)) err('references', 'G013', `no references/${ST
 const COMPONENT_SECTIONS = ['Use when', 'Do not use when', 'Placement', 'Fields', 'Variants', 'Rendering parameters', 'Look and feel', 'Gotchas'];
 const STRUCTURE_SECTIONS = ['Page template', 'Placeholders', 'Typical page stories'];
 const components = new Map(); // componentName -> file
+const variantsNamed = new Map(); // componentName -> [variant names from its Variants table]
 let unverified = 0;
 for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
   const rel = `references/${f}`;
@@ -77,10 +81,13 @@ for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
     else components.set(comp, rel);
     const dont = src.match(/^## Do not use when\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
     for (const line of dont.split('\n').filter((l) => /^- /.test(l))) {
-      if (!/→|use `|instead|nothing/i.test(line)) warn(rel, 'G026', `"Do not use when" line names no alternative: ${line.slice(0, 80)}`);
+      if (!/→|use `/.test(line)) warn(rel, 'G026', `"Do not use when" line names no alternative ("→ use \`Other\` instead"): ${line.slice(0, 80)}`);
     }
     const fields = src.match(/^## Fields[^\n]*\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
     if (/\|/.test(fields) && !/Example/i.test(fields)) warn(rel, 'G027', 'fields table has no Example column: real example content is what makes length guidance concrete');
+    const vsec = src.match(/^## Variants\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
+    const vnames = vsec.split('\n').filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l)).map((l) => l.split('|')[1].trim().replace(/\*/g, '').replace(/\s*\(.*\)\s*$/, '')).filter((n) => n && !/^variant$/i.test(n));
+    if (comp) variantsNamed.set(comp, vnames);
   }
 }
 
@@ -98,6 +105,7 @@ const invFile = opt('--inventory');
 if (invFile) {
   const inv = JSON.parse(readFileSync(invFile, 'utf8'));
   const sitePath = opt('--site');
+  if (!sitePath && inv.sites.length > 1) { console.error(`the inventory holds ${inv.sites.length} sites: name one with --site`); process.exit(2); }
   const site = sitePath ? inv.sites.find((s) => s.root.toLowerCase() === sitePath.toLowerCase()) : inv.sites[0];
   if (!site) { console.error(`site not in inventory: ${sitePath}`); process.exit(2); }
   const byName = new Map(inv.renderings.map((r) => [r.name, r]));
@@ -107,6 +115,13 @@ if (invFile) {
   for (const c of offered) if (!components.has(c)) err('references', 'G030', `\`${c}\` is offered on the site (Available Renderings or a partial design) and has no reference`);
   const known = new Set(inv.renderings.map((r) => r.componentName));
   for (const [c, rel] of components) if (!known.has(c)) err(rel, 'G031', `\`${c}\` is not a rendering in the inventory: an invented or renamed component`);
+  // variant names must exist as Headless Variants of the component (Default is implicit)
+  const byComp = new Map(inv.renderings.map((r) => [r.componentName, r.name]));
+  for (const [c, names] of variantsNamed) {
+    const hv = site.headlessVariants.find((v) => v.component === c || v.component === byComp.get(c));
+    const real = new Set(['default', ...(hv?.variants ?? []).map((v) => v.name.toLowerCase())]);
+    for (const n of names) if (!real.has(n.toLowerCase())) err(components.get(c), 'G032', `variant "${n}" is not a Headless Variant of \`${c}\` on this site`);
+  }
 }
 
 // ── report ───────────────────────────────────────────────────────────────────

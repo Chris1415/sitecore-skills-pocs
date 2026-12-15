@@ -70,7 +70,7 @@ function buildFixture() {
   w('r/Footer.yml', { id: G(13), path: '/sitecore/layout/Renderings/Project/Acme/Footer', shared: { componentName: 'Footer' } });
   // site
   w('s/Presentation.yml', { id: G(30), path: `${S}/Presentation` });
-  w('s/Home.yml', { id: G(31), path: `${S}/Home`, template: G(40), shared: { 'Page Design': B(33), __Renderings: LAYOUT_SHARED } });
+  w('s/Home.yml', { id: G(31), path: `${S}/Home`, template: G(44), shared: { 'Page Design': B(33), __Renderings: LAYOUT_SHARED } });
   w('s/Home/About.yml', { id: G(32), path: `${S}/Home/About`, template: G(40), langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(601)}" s:id="${B(12)}" s:ph="headless-main" /><r uid="${B(602)}" s:id="${B(12)}" s:ph="/headless-main" /></d></r>` } } });
   w('s/Home/Data/Quote.yml', { id: G(60), path: `${S}/Home/Data/Quote`, shared: { __Renderings: LAYOUT_SHARED } });
   w('s/AR.yml', { id: G(34), path: `${S}/Presentation/Available Renderings/Page Content`, shared: { Renderings: `${B(10)}\n${B(11)}\n${B(12)}` } });
@@ -78,10 +78,21 @@ function buildFixture() {
   w('s/PartialFooter.yml', { id: G(35), path: `${S}/Presentation/Partial Designs/Footer`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(801)}" s:id="${B(13)}" s:ph="headless-footer" /></d></r>` } });
   w('s/HV.yml', { id: G(36), path: `${S}/Presentation/Headless Variants/Quote` });
   w('s/HV/Wide.yml', { id: G(80), path: `${S}/Presentation/Headless Variants/Quote/Wide` });
+  // page template with a base layout on its standard values; a page that only inherits it
+  w('t/Page.yml', { id: G(40), template: TEMPLATE, path: `${T}/Page` });
+  w('t/Page/__Standard Values.yml', { id: G(41), template: G(40), path: `${T}/Page/__Standard Values`, shared: { __Renderings: `<r xmlns:p="p" xmlns:s="s"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(901)}" s:id="${B(10)}" s:ph="headless-main" /></d></r>` } });
+  w('s/Home/Inherit.yml', { id: G(42), path: `${S}/Home/Inherit`, template: G(40) });
+  w('s/Home/Delta.yml', { id: G(43), path: `${S}/Home/Delta`, template: G(40), langs: { en: { '__Final Renderings': `<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}"><r uid="${B(902)}" p:after="r[@uid='${B(901)}']" s:id="${B(12)}" s:ph="headless-main" /></d></r>` } } });
+  // a list component: datasource instances of Hero with child rows
+  w('s/Data/Hero1.yml', { id: G(50), template: G(20), path: `${S}/Data/Hero/One` });
+  w('s/Data/Hero1/Row.yml', { id: G(51), template: G(52), path: `${S}/Data/Hero/One/Row` });
+  w('t/Row.yml', { id: G(52), template: TEMPLATE, path: `${T}/Row` });
   // head app
   const app = join(root, 'app', 'src', 'components');
   mkdirSync(join(app, 'Hero'), { recursive: true });
   writeFileSync(join(app, 'Hero', 'Hero.tsx'), 'export const Default = ({ fields, params }) => fields.Headline && params?.Theme;\nexport const Split = () => null;\n');
+  mkdirSync(join(app, 'lib'), { recursive: true });
+  writeFileSync(join(app, 'lib', 'x.ts'), 'export const x = 1;\n');
   mkdirSync(join(app, 'Orphan'), { recursive: true });
   writeFileSync(join(app, 'Orphan', 'Orphan.tsx'), 'export default function Orphan() { return null; }\n');
   return { root, app: join(root, 'app') };
@@ -103,10 +114,19 @@ test('layout: delta order, personalization rules dropped and flagged, unmatched 
   assert.equal(parseParams('FieldNames=%7BX%7D&Columns=3').FieldNames, '{X}');
 });
 
-test('layout: p:d removes a rendering from the base', () => {
+test('layout: a <p:d /> child element in a delta deletes the rendering (as SCS writes it)', () => {
   const base = resolveOrder([], parseLayout(LAYOUT_SHARED).renderings);
-  const out = resolveOrder(base, [{ uid: G(503), deleted: true }]);
-  assert.ok(!out.some((r) => r.uid === G(503)));
+  const delta = parseLayout(`<r xmlns:p="p" xmlns:s="s" p:p="1"><d id="{FE5D7FDF-89C0-4D99-9AA3-B5FBD009C9F3}">
+    <r
+      uid="${B(503)}">
+      <p:d />
+    </r>
+    <r uid="${B(505)}" p:after="r[@uid='${B(501)}']" s:id="${B(11)}" s:ph="headless-main" />
+  </d></r>`);
+  assert.equal(delta.renderings[0].deleted, true);
+  const out = resolveOrder(base, delta.renderings);
+  assert.ok(!out.some((r) => r.uid === G(503)), 'deleted');
+  assert.deepEqual(out.filter((r) => r.renderingId).map((r) => r.uid.slice(-3)), ['501', '505', '504']);
 });
 
 test('inventory: renderings, inherited fields, designs, variants, page stories, app cross-check', () => {
@@ -135,8 +155,14 @@ test('inventory: renderings, inherited fields, designs, variants, page stories, 
   const about = site.pages.find((p) => p.path.endsWith('/About'));
   assert.equal(about.warnings.length, 1, 'same rendering twice in one placeholder is flagged');
   assert.deepEqual(inv.app.codeWithoutRendering, ['Orphan']);
-  assert.deepEqual(inv.app.components.find((c) => c.folder === 'Hero').variantExports, ['Split']);
-  assert.deepEqual(inv.app.components.find((c) => c.folder === 'Hero').paramsRead, ['Theme']);
+  assert.deepEqual(inv.app.components.find((c) => c.name === 'Hero').paramsReadInComponent, ['Theme']);
+  assert.deepEqual(inv.app.otherEntries, ['lib']);
+  const inherit = site.pages.find((p) => p.path.endsWith('/Inherit'));
+  assert.deepEqual(inherit.layouts.shared.renderings.map((x) => x.rendering), ['Hero'], 'layout from template standard values');
+  const delta = site.pages.find((p) => p.path.endsWith('/Delta'));
+  assert.deepEqual(delta.layouts.en.renderings.map((x) => x.rendering), ['Hero', 'Cta'], 'page delta over the template layout');
+  assert.equal(hero.datasourceTemplate.childRows[0].template, '/sitecore/templates/Project/Acme/Row');
+  assert.equal(home.pageDesign, '/sitecore/content/Acme/acme/Presentation/Page Designs/Default');
 });
 
 test('inventory: unknown site exits 1, missing --items exits 2', () => {
@@ -241,6 +267,7 @@ test('check-guide: each broken guide fails with its rule', () => {
     ['G024', { 'references/hero.md': REF('Hero', 'Hero').replace('## Gotchas', '## Notes') }],
     ['G025', { 'references/hero.md': REF('Hero', 'Hero').replace('(`Hero`)', '') }],
     ['G001', { 'SKILL.md': SKILLMD(['hero', 'cta']) }, ['--target', 'claude']],
+    ['G012', { 'references/orphan.md': REF('Orphan', 'Orphan'), 'SKILL.md': `${SKILLMD(['hero', 'cta'])}\nSee also \`references/orphan.md\`.\n`.replace('## Component index', '## Notes\n`references/orphan.md`\n\n## Component index') }],
   ];
   for (const [rule, patch, extra = []] of cases) {
     const files = { ...good(), ...patch };
@@ -259,4 +286,10 @@ test('check-guide: coverage against the inventory', () => {
   assert.match(r.stdout, /G030 .*`Quote`/, 'offered component without a reference');
   assert.match(r.stdout, /G030 .*`Footer`/, 'partial-design component without a reference');
   assert.match(r.stdout, /G031 .*`Ghost`/, 'invented component');
+  const v = run('check-guide.mjs', [guide({ ...good(), 'references/hero.md': REF('Hero', 'Hero').replace('## Variants\nNone.', '## Variants\n| Variant | When | Look |\n|---|---|---|\n| Zoomy | x | y |') }), '--inventory', inv]);
+  assert.match(v.stdout, /G032 .*Zoomy/, 'variant that the site does not have');
+  const two = JSON.parse(readFileSync(inv, 'utf8'));
+  two.sites.push({ ...two.sites[0], root: '/other' });
+  writeFileSync(inv, JSON.stringify(two));
+  assert.equal(run('check-guide.mjs', [guide(good()), '--inventory', inv]).status, 2, 'several sites need --site');
 });

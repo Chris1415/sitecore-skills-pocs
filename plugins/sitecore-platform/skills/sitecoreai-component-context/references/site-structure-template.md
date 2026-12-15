@@ -22,7 +22,7 @@
 - What Placeholder Settings allow, or that they allow nothing and Available Renderings decides.
 
 ## Available Renderings groups
-- Each group and its components (body vs chrome); groups that hold renderings from outside the project.
+- Each group and its components (body vs chrome); groups that hold renderings from outside the project (Forms, FEaaS: the inventory's `notSerialized`), named as not covered by this guide.
 
 ## Headless Variants
 - Per component, its variants. Stock variant folders that belong to no project component, named as such.

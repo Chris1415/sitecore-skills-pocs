@@ -8,13 +8,15 @@ What is documented, what is not, and the upload steps. Checked against the Sitec
 |---|---|
 | Custom skills: Settings › Skills › Create, by hand or "Upload MD" | documented |
 | A skill takes **reference Markdown files** (path, title, summary, content) and **source URLs**, added in the skill editor after creation | documented |
-| Skills are used by Chat, standard agents and the workflow "Invoke agent" step; a skill is used reliably only when the agent's Instructions name it | documented (the pages disagree on workflows) |
+| Skills are used by Chat, standard agents and the workflow "Invoke agent" step | documented (the pages disagree on workflows) |
+| A skill is used reliably only when the agent's Instructions name it | documented per earlier research, not re-checked |
 | Creating skills needs admin rights and a Builder licence (5 included) | documented, pages contradict each other on who may create vs share |
 | Images inside a skill or reference | **not documented**: describe the look in words |
 | A write API for skills, or skills inside configuration packages | **none found**: uploading is manual |
 | Whether references load on demand, and size limits | **not documented** |
 | Marketer MCP `get_component` returns ID, name and datasource options only | documented; this is the gap the guide fills |
-| Design Studio component `description` and field `helperText` reaching agents | **not documented** |
+| Design Studio component `description` and field `helperText` reaching agents (does `get_component` return the description?) | **not documented**: an open probe |
+| Skill behaviour independent of the Preview `sitecore_context` tool | **not documented**: Sitecore's Claude-skill conversion recipe tells agents to read product data through that tool, so a skill may behave differently where it is off |
 
 ## Step 0: capability check on the tenant (10 minutes, UI)
 
