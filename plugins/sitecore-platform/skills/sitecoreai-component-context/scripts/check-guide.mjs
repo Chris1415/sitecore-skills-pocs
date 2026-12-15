@@ -86,7 +86,10 @@ for (const f of refFiles.filter((x) => x.endsWith('.md'))) {
     const fields = src.match(/^## Fields[^\n]*\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
     if (/\|/.test(fields) && !/Example/i.test(fields)) warn(rel, 'G027', 'fields table has no Example column: real example content is what makes length guidance concrete');
     const vsec = src.match(/^## Variants\n([\s\S]*?)(?=^## )/m)?.[1] ?? '';
-    const vnames = vsec.split('\n').filter((l) => /^\|/.test(l) && !/^\|\s*-/.test(l)).map((l) => l.split('|')[1].trim().replace(/\*/g, '').replace(/\s*\(.*\)\s*$/, '')).filter((n) => n && !/^variant$/i.test(n));
+    // a table's header is the row right above its |---| separator, whatever its first column is called
+    const vlines = vsec.split('\n');
+    const isSep = (l) => /^\|[\s:|-]+\|?\s*$/.test(l ?? '');
+    const vnames = vlines.filter((l, i) => /^\|/.test(l) && !isSep(l) && !isSep(vlines[i + 1])).map((l) => l.split('|')[1].trim().replace(/\*/g, '').replace(/\s*\(.*\)\s*$/, '')).filter(Boolean);
     if (comp) variantsNamed.set(comp, vnames);
   }
 }
