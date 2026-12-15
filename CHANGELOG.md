@@ -2,6 +2,13 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.41.0 — 2026-12-15
+
+### Added
+
+- `sitecore-platform` 0.23.0, new skill `sitecoreai-component-context` 0.1.0: generates an AI-readable guide to one site's components (a `_site-structure.md` of real page stories plus one reference per component: use when, do not use when with the alternative, fields with real examples, variants, look in words, gotchas), packaged as an Agentic Studio custom skill. `scripts/inventory.mjs` reads serialized items and the head app read-only (page order resolved through template standard values and layout deltas, deletions included; personalization flag; child rows from real datasources; code without a rendering); `scripts/check-guide.mjs` gates sections, the index, coverage and variant names against the inventory. Distilled from a hand-run on one site on 2026-12-14 (29 components); whether agents choose better with it is not yet measured, and the skill ships the with/without protocol to measure it.
+- `sitecore-guide` 0.3.8, `sitecore-skills-guide` 0.1.15: catalog lists the new skill.
+
 ## 0.40.1 — 2026-12-15
 
 ### Changed
