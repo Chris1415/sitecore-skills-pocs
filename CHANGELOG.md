@@ -2,6 +2,13 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.40.1 — 2026-12-15
+
+### Changed
+
+- `sitecore-content-sdk` 0.28.1, `content-sdk-layered-image` 0.8.1: the layer budget now matches the query (three to five layers, eight at most; a stop condition asks what each layer beyond five adds). Selecting a layer tile or a sub-layer tile in Pages is now measured (2026-12-14), no longer probe-gated. Sharper description ("Not for making the layer files"), SKILL.md back under its size budget, and a stale "default Depth" mention dropped from the ideas reference.
+- `sitecore-guide` 0.3.7, `sitecore-skills-guide` 0.1.14: catalog entry of `content-sdk-layered-image` follows its new description.
+
 ## 0.40.0 — 2026-12-14
 
 ### Changed

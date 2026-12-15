@@ -1,11 +1,11 @@
 ---
 name: content-sdk-layered-image
-description: "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows as datasource children, depth by row order, sub-layers, pinned scroll, Pages editing. Use for a parallax or depth hero. Not flat images."
+description: "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows, depth by row order, sub-layers, pinned scroll, Pages editing. Use for a parallax or day-to-night hero. Not for making the layer files."
 license: Apache-2.0
 compatibility: "SitecoreAI Authoring GraphQL v1 and Experience Edge. Content SDK head app on Next.js App Router (measured on @sitecore-content-sdk/nextjs 2.x, React 19, 2026-12-14). The Sitecore model is router-neutral; the head-app reference is App Router."
 metadata:
   author: Christian Hahn
-  version: "0.8.0"
+  version: "0.8.1"
 ---
 
 # Layered image component
@@ -25,7 +25,7 @@ Measured on one SitecoreAI tenant and one App Router head app: built, authored t
 | The whole page is one scroll-driven scene | not this. That is a page design, and it does not survive as a reusable authored component |
 | Many unrelated images in a row | a list component (`content-sdk-list-component`) |
 
-Budget: **two to five layers**. Each layer is a full-canvas image download; three is the common case.
+Budget: **three to five layers**, eight at most (the query reads eight rows). Each layer is a full-canvas download; three is the common case.
 
 ## What it is good for
 
@@ -69,9 +69,9 @@ LayeredImage Parameters      (rendering parameters template, each a Droplist ove
 Why each choice:
 
 - **Rows are children, not a Multilist.** A layer belongs to one picture. A child row is added in one action in Pages and travels with the datasource.
-- **Depth is the row's place in the list.** The first row is the farthest layer (travel factor 0.15), the last the nearest (1), the rest evenly between. An editor changes depth by moving a row. Earlier versions had a `Depth` dropdown on every row; it was dropped (2026-12-14) because a dropdown on the layer item was hard to manage in Pages, and order plus a depth value were two things to keep in step. Cost: two layers cannot share a depth, and the spacing is always even.
+- **Depth is the row's place in the list.** The first row is the farthest layer (travel factor 0.15), the last the nearest (1), the rest evenly between. An editor changes depth by moving a row. A per-row `Depth` dropdown was dropped (2026-12-14): hard to manage in Pages, and a second thing to keep in step with order. Cost: two layers cannot share a depth, and the spacing is always even.
 - **Give every row an explicit sort order** (`__Sortorder`, for example 100, 200, 300). Rows created without one arrive by name, not in the order they were authored (measured: three rows came back alphabetically and the picture stacked wrong). The branch's first row carries one; set it on every row you create by script or MCP.
-- **Sub-layers carry a from-to change.** A layer row may hold layer rows: the row template's standard values list the row template itself as insert option. The **first** sub-layer is what its layer turns into on the pinned scroll: same depth, drawn right over its parent, fading in, far layers first. Moving a layer moves its other state with it. Only the first sub-layer is read; sub-layers count neither for depth nor for the picture's name. An earlier model paired neighbouring rows through a row dropdown, and the pairing broke when rows were reordered, so the tree now says it all.
+- **Sub-layers carry a from-to change.** A layer row may hold layer rows: the row template's standard values list the row template itself as insert option. The **first** sub-layer is what its layer turns into on the pinned scroll: same depth, drawn right over its parent, fading in, far layers first. Moving a layer moves its other state with it. Only the first sub-layer is read; sub-layers count neither for depth nor for the picture's name. (A row dropdown that paired neighbours broke on reorder.)
 - **`Time shift` only picks a colour wash.** The scene shifts whenever one layer has a sub-layer with an image; the placement option adds a dusk (`Day to night`) or dawn (`Night to day`) wash mid-way, or none.
 - **The fallback image is its own field on the container, and it is optional.** Filled, it is shown alone while no layer has an image, and its alt names the picture. Empty, it is ignored: the layers' own alts name the picture, far to near. A scene assembled from a library of layers has no matching flat picture. It is not "layer 0", and the component does not swap to it under reduced motion: there the layers stand still, stacked.
 - **Motion options are rendering parameters**, because they describe this placement, not the picture. The same datasource can sit still on one page and move on another.
@@ -147,7 +147,7 @@ Full code for the query mapper, the motion module, the client stack, the compone
 - **`Mood` (placement).** A colour wash over the whole picture, one pseudo-element blended with `soft-light` or `color`. Not a `filter` on the stack: that creates a stacking context and traps the title.
 - **`Ambient` (placement).** One self-running loop (fog, rain, flicker) with a pause button (WCAG 2.2.2), off under reduced motion, a flicker under three changes a second (WCAG 2.3.1).
 
-Worked examples (a layer library, day against night, a personalized scene, a five-layer scene): `references/use-cases.md` § 3.
+Worked examples: `references/use-cases.md` § 3.
 
 ### Title behind the subject
 
@@ -157,11 +157,11 @@ Worked examples (a layer library, day against night, a personalized scene, a fiv
 
 Stacked layers cover each other, so only the top one could be clicked. **In editing mode render no moving stack.** In order:
 
-1. **The assembled still picture**: plain images stacked far to near, no motion, not clickable, sized by the first layer's ratio. Tiles alone were not enough: the first author asked where the finished picture was (2026-12-13).
+1. **The assembled still picture**: plain images stacked far to near, no motion, not clickable, sized by the first layer's ratio. Tiles alone were not enough (2026-12-13).
 2. **One tile per layer** on a checkerboard, captioned "Layer n · farthest" or "· nearest" plus any row option. A sub-layer's tile sits under its layer's tile, set in, captioned "Layer n turns into this on scroll". Adding or moving a sub-layer happens in the content tree.
 3. **The flat image as a separate figure below the list**, captioned as not a layer. In the list an author took it for one.
 
-Captions are plain text, not field components. Not verified: selecting and editing a tile, a sub-layer tile in particular, in the real Pages canvas `[probe-gated]`.
+Captions are plain text, not field components. Measured in Pages (2026-12-14): clicking a layer tile or a sub-layer tile selects that row and opens its Image field.
 
 ## Authoring and upkeep
 
@@ -188,13 +188,13 @@ Publish in dependency order: templates and branch, option items, parameters temp
 - Editing: assembled picture, then the tiles with sub-layers under their layers, then the flat image apart.
 - No console errors.
 
-Verified 2026-12-14 in Chromium at desktop size on a deployed site: a day-to-night scene and a weather scene with sub-layers. Not verified: Firefox, Safari, and editing a sub-layer tile in Pages.
+Verified 2026-12-14 in Chromium at desktop size on a deployed site: a day-to-night scene and a weather scene with sub-layers. Not verified: Firefox and Safari.
 
 ## Stop conditions
 
 - **No separate layer files exist.** Do not fake depth by moving one flat image; build a plain image component.
 - **The layers do not share one canvas.** Fix the files first. Per-layer offset and scale fields would move the problem onto the editor for good.
-- **More than five layers are asked for.** Ask what the fifth adds; every layer is a full-canvas download.
+- **More than five layers are asked for.** Ask what each one beyond five adds; past eight, raise the query's `first` and the budget together.
 
 ## Related
 

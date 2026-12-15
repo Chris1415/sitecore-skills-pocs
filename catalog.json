@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "plugins": [
     {
       "name": "sitecore-guide",
       "displayName": "Sitecore Guide - Start here",
-      "version": "0.3.6",
+      "version": "0.3.7",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "sitecore-skills-guide",
           "description": "Start here for Sitecore skills: which plugin and skill fit a task (Content SDK, SitecoreAI APIs, Marketplace, Blok, setup), and how to install, update or call one. Use when unsure where to begin. Not for doing the task itself.",
           "license": "Apache-2.0",
-          "version": "0.1.13",
+          "version": "0.1.14",
           "path": "plugins/sitecore-guide/skills/sitecore-skills-guide"
         }
       ]
@@ -233,7 +233,7 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.28.0",
+      "version": "0.28.1",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -308,9 +308,9 @@
         },
         {
           "name": "content-sdk-layered-image",
-          "description": "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows as datasource children, depth by row order, sub-layers, pinned scroll, Pages editing. Use for a parallax or depth hero. Not flat images.",
+          "description": "Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows, depth by row order, sub-layers, pinned scroll, Pages editing. Use for a parallax or day-to-night hero. Not for making the layer files.",
           "license": "Apache-2.0",
-          "version": "0.8.0",
+          "version": "0.8.1",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-layered-image"
         },
         {

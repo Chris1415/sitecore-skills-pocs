@@ -133,7 +133,7 @@ Smallest, lowest-risk candidates for a first backend pass: Picture description, 
 - A kit item fixes Aspect, Horizon, Light direction (dropdowns) and a production brief.
 - Library layers link to a kit. The scene links to a kit so the picker can be narrowed.
 - A query Source for that narrowing is untested in Pages. A folder per kit as root Source is the safe default.
-- Library layer fields worth having: Plane (Far/Mid/Near), default Depth, Source type, Cut-out source, "Adds to the picture", Derived from, Variant of.
+- Library layer fields worth having: Plane (Far/Mid/Near, which sets where it sorts in a scene), Source type, Cut-out source, "Adds to the picture", Derived from, Variant of.
 
 **Governance with stock Sitecore.**
 - Image field Source as a plain folder path makes that folder the root. A leading tilde only sets the start folder. Not tested in the Pages media picker.
