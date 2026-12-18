@@ -27,7 +27,7 @@ The layout carries the rendering as `componentName: "Form"`, `dataSource: ""`, `
 - An app set up only from `.env.container.example` has no context id at all, so forms cannot load there **[confirmed 2026-12-17, mock HTML]**.
 - The main Forms docs page still says "JSS 21.6.0 or later" and, for webhook issues, says to set `SITECORE_EDGE_CONTEXT_ID` in the front end. That does not make `Form` load: it reads only the public id. Keep the public id rule.
 - The docs ask for a separate public context id with only the needed scopes, never the server value **[source: docs]**. Which scopes the publisher and the events endpoint need is **[unproven]**.
-- Whether the editing host gets the public id injected, so forms show in Page builder without setting it by hand, is **[unproven]**.
+- The editing host gets the public id from the platform: a form showed and submitted in Page builder with no id set by hand on the editing host **[confirmed 2026-12-18, real form]**. Form events are not sent there (the scaffolded `Bootstrap.tsx` skips init in editing).
 
 ## Loading and re-rendering
 

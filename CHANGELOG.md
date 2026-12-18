@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.2 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.2, `content-sdk-forms` 0.2.2: webhook failure behaviour, measured: an error, a refusal or no answer each make one call with no retry, and the visitor sees the fail message with the fields still filled; the receiver's own message is not shown; a slow answer makes the visitor wait. A submission that fails reCAPTCHA never reaches the webhook. The form works in Page builder, but its events are not sent there, so Forms analytics needs the published site with consent.
+
 ## 0.48.1 — 2026-12-18
 
 ### Changed

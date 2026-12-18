@@ -104,5 +104,5 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 - How to give a form a second language. The SitecoreAI docs are silent on authoring language versions and on the fallback for a missing language.
 - Webhook retries and timeouts (docs silent).
 - Whose reCAPTCHA keys are used, where they are set, and which domains must be registered (docs silent).
-- The webhook payload with file uploads and "Include metadata", and what the visitor sees when the webhook fails or is slow.
+- The webhook payload with file uploads and "Include metadata". (Failure behaviour is measured: `security-and-privacy.md` § 4.)
 - Limits beyond file upload and ten pages (fields per form, submissions per minute).

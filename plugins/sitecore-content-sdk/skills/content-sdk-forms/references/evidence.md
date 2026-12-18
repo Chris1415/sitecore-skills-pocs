@@ -57,6 +57,7 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | Re-run | 2026-12-18 | `probe-publisher.sh` (all checks PASS, 3 `<style>` elements, 1 `<script>`) and `probe-form-render.mjs` (PASS; third-party calls about 20 to 30 ms after insertion in this run) on the real form, read-only, masked output | `scripts/probe-publisher.sh`, `scripts/probe-form-render.mjs` |
 | Theme | 2026-12-18 | A base theme under `.main-form-wrapper form[data-formid][data-formid]` rendered on the real markup with a site's tokens, light and dark: title, labels, inputs, check box, button take the theme's colours; seen again in the editing host after deploy. Builder per-item rules measured up to 0,2,1. Success: the script clears the fields and shows `.success-popup` with an inline `display: block`; hiding the fields on that state tested with the message forced on | `theming.md` |
 | Webhook | 2026-12-18 | One real submission from the editing host to a throwaway receiver: method, headers, auth header, body shape and types recorded (values not kept) | receiver of our own |
+| Webhook fails | 2026-12-18 | Four submissions with the receiver answering 500, slowly (25 s), not at all (120 s) and 400 with a body: calls counted, retries watched for 4 minutes, the visitor's screen recorded. One submission stopped by reCAPTCHA made no call. Form events in the editing host are not sent | receiver of our own |
 
 ## Official documentation
 

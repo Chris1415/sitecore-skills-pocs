@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.5.2, react 2.5.1, content 2.4.1 (local probes 2026-12-17, re-run 2026-12-18), Next.js 16 App Router; real-form probes on a SitecoreAI environment 2026-12-18. Version floors: context id header from content 2.4.0, page language from content 2.3.0. Scripts: Node 18+, bash and curl; browser probes need Playwright."
 metadata:
   author: Christian Hahn
-  version: "0.2.1"
+  version: "0.2.2"
   verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
   verified_on: "2026-12-18"
   verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, a second real form placed, styled and submitted to a receiver of our own, 4 read checks on the environment; end-to-end test: not run yet"
@@ -79,7 +79,7 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 6. **Gate the form behind consent.** The form's scripts call third-party hosts as soon as the HTML is inserted, before any interaction and whether or not a matching field exists **[confirmed 2026-12-18, real form]**. Swap the `Form` entry in the provider's component map for a consent-gated wrapper, and stop `form:engage` when events cannot be sent. Code and reasons: `references/security-and-privacy.md`. The wrapper and the guard are **[unproven]**.
 7. **Allow the form in the CSP.** Host list and directives: `references/security-and-privacy.md`.
 8. **Decide who owns the look: the builder or a base theme in code.** A builder style is per form and one fixed look; a base theme in the head app (one global stylesheet under `.main-form-wrapper form[data-formid][data-formid]`, mapped to the site's tokens) styles every form, follows light and dark, and outranks the builder's rules **[confirmed 2026-12-18, real form]**. With a design system, ship the base theme, then marketers build any form with the defaults. Recipe, markup map, hiding the form after success: `references/theming.md`.
-9. **Check on preview and live.** Publish the page as usual: an unpublished page is a 404 on live **[confirmed 2026-12-18]**. Whether the form shows in the editing host is **[unproven]**.
+9. **Check on preview and live.** Publish the page as usual: an unpublished page is a 404 on live **[confirmed 2026-12-18]**. The form shows and submits in the editing host (Page builder) **[confirmed 2026-12-18, real form]**, but form events are not sent there, so Forms analytics counts only views on the published site with consent **[confirmed 2026-12-18]**. Test webhook changes on an unpublished page in Page builder.
 
 ## What the browser does
 
@@ -92,6 +92,7 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 | Submit | The form's own script posts JSON straight to `edge-platform.sitecorecloud.io/v1/forms/data/{FormId}`. The head app is not in the path | confirmed 2026-12-18, real form |
 | Answer | `{"isSuccessful":true,"responseContent":"<the webhook's answer body>"}`, then the success message and a `SUBMITTED` event | confirmed 2026-12-18, real form |
 | Webhook | Sitecore posts flat JSON by field Name (check boxes as booleans, hidden prefills, `domain`, the reCAPTCHA token) with `x-formid`, `x-formname`, the configured auth and the visitor's user agent and referer. No body signature | confirmed 2026-12-18, real form |
+| Webhook fails | Error, refusal or no answer: one call, no retry, the visitor sees the fail message with the fields still filled. A slow answer makes the visitor wait. Details: `references/security-and-privacy.md` § 4 | confirmed 2026-12-18, real form |
 | Storage | Submitted data is not stored in SitecoreAI; it goes to the webhook. Uploaded files are kept for a short time only | source: docs |
 
 ## Where the docs differ from what we measured
@@ -134,7 +135,7 @@ All three **[confirmed 2026-12-18, real form]**. A visitor sees an empty block f
 
 ## Still unproven
 
-Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; the docs are silent on how an author creates a version and on the fallback for a missing language, and the one-language test form returned the same body for every value), the form in the editing host and preview, what a page shows for a draft or inactive form (docs silent), archived forms, the webhook payload as received, webhook retries and timeouts (docs silent) and the answer to a failing or slow webhook, whose reCAPTCHA keys are used (docs silent), file upload, a form change without a page publish, the scopes a public context id needs, consent and cookies of the form's third-party calls (docs silent), and the consent wrapper and event guard in this skill. Details and the probe for each: `references/evidence.md`.
+Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; the docs are silent on how an author creates a version and on the fallback for a missing language, and the one-language test form returned the same body for every value), the form on the preview deployment, what a page shows for a draft or inactive form (docs silent), archived forms, Sitecore's exact webhook timeout and a retry later than 4 minutes, which domains reCAPTCHA needs (the keys are Sitecore's: the builder has no key setting), file upload, a form change without a page publish, the scopes a public context id needs, consent and cookies of the form's third-party calls (docs silent), and the consent wrapper and event guard in this skill. Details and the probe for each: `references/evidence.md`.
 
 ## Checking it again
 
