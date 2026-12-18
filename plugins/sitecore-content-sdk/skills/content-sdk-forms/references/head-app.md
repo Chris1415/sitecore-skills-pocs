@@ -25,6 +25,7 @@ The layout carries the rendering as `componentName: "Form"`, `dataSource: ""`, `
 
 - Only the public id missing: nothing is fetched, the host div stays empty, no error box (also in editing), one console warning `[MV-006] "clientContextId" is missing. … Form cannot be loaded properly on the client` **[confirmed 2026-12-17, mock HTML]**.
 - An app set up only from `.env.container.example` has no context id at all, so forms cannot load there **[confirmed 2026-12-17, mock HTML]**.
+- The main Forms docs page still says "JSS 21.6.0 or later" and, for webhook issues, says to set `SITECORE_EDGE_CONTEXT_ID` in the front end. That does not make `Form` load: it reads only the public id. Keep the public id rule.
 - The docs ask for a separate public context id with only the needed scopes, never the server value **[source: docs]**. Which scopes the publisher and the events endpoint need is **[unproven]**.
 - Whether the editing host gets the public id injected, so forms show in Page builder without setting it by hand, is **[unproven]**.
 
@@ -43,6 +44,7 @@ The SDK sends the page locale as `?language=` and sets `lang` on the host **[con
 ## Analytics events
 
 - The form's own script dispatches a bubbling `form:engage` with `detail { name, formId, domain }`: `VIEWED` about 25 ms after insertion, even 1,500 px below the fold, and not again on scroll; `INTERACTED` once on the first focus; `SUBMITTED` after a successful submit **[confirmed 2026-12-18, real form]**.
+- The Forms analytics dashboard in the docs names the middle event INTERACTION; the real form dispatched `INTERACTED`. Use the measured name in code and tests.
 - `Form` listens on its host div and calls `events.form(...)`, which posts a `FORM` event; on the wire the data sits in `ext` (`componentInstanceId`, `formId`, `interactionType`), not `extensionData`. `INTERACTED` is forwarded too, although the type names only VIEWED and SUBMITTED **[confirmed 2026-12-17, mock HTML]**. Never send these events by hand as well.
 - No listener in editing or for bots (`sc_bot` cookie or a bot user agent, which includes the headless Chrome UA) **[confirmed 2026-12-17, mock HTML]**.
 - The events need `initContentSdk` with the analytics and events plugins. The scaffolded `Bootstrap.tsx` skips init on `next dev`, in draft and preview mode, and without the public id; a consent gate skips it without consent. In all those cases every `form:engage` becomes an uncaught promise rejection `[IE-002] SDK not initialized` (or `[IE-004]` without the events plugin). The form keeps working **[confirmed 2026-12-17, mock HTML]**. Guard: `security-and-privacy.md`.

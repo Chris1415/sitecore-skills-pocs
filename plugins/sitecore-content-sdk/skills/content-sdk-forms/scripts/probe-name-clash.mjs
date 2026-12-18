@@ -6,7 +6,6 @@
 //   <app-dir> = scaffolded Content SDK App Router app with node_modules (typescript included). USE A SCRATCH
 //   SCAFFOLD: it writes src/components/Form.tsx, regenerates, checks, then removes it and regenerates.
 // Exit: 0 all checks passed · 1 a check failed · 2 usage. Calls no network host.
-// Check ids (F..) refer to the claims in references/evidence.md.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';

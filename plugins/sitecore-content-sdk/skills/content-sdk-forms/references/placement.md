@@ -15,7 +15,12 @@ The Marketer MCP URL names no environment: the target comes from the session. Be
 
 ## 2. A person places it (Page builder)
 
-The author drags the form from the Forms section and picks the form; the author sets the `FormId` parameter there **[source: docs]**. What the picker looks like was not observed **[unproven]**.
+Two documented paths **[source: docs]**:
+
+- Drag the form from the Components tab, Forms section, onto the page.
+- Select the component, click **Form** in the component toolbar, and choose a form in the right-hand **Sitecore Forms** pane.
+
+Either way the author sets the `FormId` parameter there. Whether the pane lists only active forms of this site was not observed **[unproven]**.
 
 ## 3. An agent places it
 

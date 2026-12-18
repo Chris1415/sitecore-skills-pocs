@@ -24,9 +24,12 @@ If questions 1 and 2 favour SitecoreAI Forms and none of 3 to 6 is a hard requir
 | Submit action: none, redirect to a URL, or a success message; a separate fail message | source: docs |
 | Webhook with OAuth2 client credentials, Basic, API key, or no authentication (discouraged); custom headers; a "Test webhook" button | source: docs |
 | A form change goes to live pages without a head-app deploy: the HTML is fetched in the browser on each view | confirmed 2026-12-17, mock HTML (fetch path); "no page publish needed" is unproven |
+| Form logic (Logic tab): conditions such as contains, is equal, is empty; actions hide or show a field, make it required or optional, skip to a page, hide a page; several rule sets | source: docs |
+| Hidden fields with prefill values are sent to the webhook without user input; option fields send their custom values | source: docs |
 | Multilingual form versions, picked by the page language the SDK sends | source: docs and code (authoring and fallback unproven) |
 | Built-in analytics: `form:engage` events VIEWED, INTERACTED and SUBMITTED, forwarded by the SDK as FORM events | confirmed 2026-12-18, real form (events); SDK forwarding confirmed 2026-12-17, mock HTML |
 | "Copy to environment" copies webhook, logic and submit action to another environment | source: docs |
+| Versions (save and restore), comments, templates and saved items or layouts shared across environments | source: docs |
 | An activated form can be limited to some sites ("Forms available on"); default is all sites | source: docs |
 | No form component to code: the SDK ships `Form` and registers it. The head app still needs the consent wrapper and the CSP entries (`security-and-privacy.md`) | confirmed 2026-12-18, local; the wrapper is unproven |
 
@@ -34,17 +37,19 @@ If questions 1 and 2 favour SitecoreAI Forms and none of 3 to 6 is a hard requir
 
 | Limit | Consequence | Status |
 |---|---|---|
-| No documented management API | An agent cannot create, edit, activate, list or copy a form. A person does it | source: docs (absence) |
+| No documented management API | An agent cannot create, edit, activate, list or copy a form. A person does it | inference: no Forms API in the documented API list |
 | Data goes only to the webhook; it is not stored in SitecoreAI | No submission list to read back. If the webhook is down, the data is lost to you (failure handling is unproven) | source: docs |
-| Fields, labels and messages live in the builder | They are not Sitecore items: no Sitecore workflow, not translated with the site's items, not in serialization or git. Languages are the form's own versions (next rows) | source: docs |
+| Fields, labels and messages live in the builder | Our inference: they are not Sitecore items, so no Sitecore workflow, not translated with the site's items, not in serialization or git. The docs say nothing about where forms are stored. Languages are the form's own versions (next rows) | inference (docs silent) |
 | Fixed markup with its own `<style>` block and class names | Head-app CSS must target markup it does not own; a style change in the builder can override yours | confirmed 2026-12-18, real form |
 | Third-party scripts load on insertion (reCAPTCHA, a polyfill CDN, a phone-input library, an icon font) | Needs a consent gate and a wide CSP | confirmed 2026-12-18, real form |
 | Needs inline script allowance in the CSP (or nonce with `'strict-dynamic'`) | A strict CSP without either blocks the form | confirmed 2026-12-17, mock HTML; real markup has one inline script |
 | Any origin can submit; the signature is a fixed public value | The webhook receiver must validate everything | confirmed 2026-12-18, real form |
 | The webhook's answer body goes back to the browser | The receiver must never answer with private data | confirmed 2026-12-18, real form |
 | An untouched form submits unless fields are required | Empty submissions | confirmed 2026-12-18, real form |
-| Webhook must be public HTTPS (no localhost, no private IP) | Local development needs a public tunnel or a test receiver | source: docs |
-| Uploaded files are deleted right after a successful webhook delivery (otherwise within 24 hours of submit, or one hour if never submitted) | The receiver must fetch each file before it answers success | source: docs |
+| Webhook must be public HTTPS (no localhost, no private IP) | Local development needs a public tunnel or a test receiver (the tunnel is our inference) | source: docs |
+| Uploaded files are deleted immediately after a successful webhook delivery; otherwise within 24 hours of upload if the form was submitted, or within an hour of upload if not. The field docs add: files "expire 24 hours after upload, regardless of the form submission time" | The receiver must fetch each file before it answers success | source: docs |
+| File upload limits: 1 to 10 MB per file (default 5), 1 to 10 files, accepted types; "Include metadata" adds file name and type and changes the payload | The receiver must handle the shape you configure | source: docs |
+| Once the SXA Form rendering is in the front-end code, new BYOC forms cannot be added (existing ones keep rendering), and there is no migration path from BYOC forms to SitecoreAI Forms | A site with BYOC forms has to rebuild them by hand | source: docs |
 | reCAPTCHA only on the last page | Multi-page forms are checked at the end | source: docs |
 | "Copy to environment" is manual and partial: no style, comments or versions; the copy is inactive | Every environment needs a person's steps; the form id in the target is read there (whether it differs is unproven) | source: docs |
 | Languages | The docs and the SDK code say the publisher returns the matching multilingual form version for the page language (`?language=`, from content 2.3.0). How an author creates a version and what a page language without a version returns are not settled: the test form had one language, and every value returned the same body | versions: source: docs and code; authoring and fallback: unproven |

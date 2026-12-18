@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.5.2, react 2.5.1, content 2.4.1 (local probes 2026-12-17, re-run 2026-12-18), Next.js 16 App Router; real-form probes on a SitecoreAI environment 2026-12-18. Version floors: context id header from content 2.4.0, page language from content 2.3.0. Scripts: Node 18+, bash and curl; browser probes need Playwright."
 metadata:
   author: Christian Hahn
-  version: "0.1.0"
+  version: "0.1.1"
   verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
   verified_on: "2026-12-18"
   verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, 4 read checks on the environment; end-to-end test: not run yet"
@@ -35,11 +35,11 @@ Status marks:
 - Building a coded form component. Use `content-sdk-feature-planner`, then `content-sdk-app-router-component-scaffold` and `content-sdk-app-router-route-handler-vs-server-action`.
 - The consent banner itself. Use `content-sdk-tracking-consent`.
 - Custom analytics events. Use `content-sdk-analytics-events`.
-- The older Sitecore Forms of XM/XP (`@sitecore-jss/sitecore-jss-forms`). That product is not part of SitecoreAI **[source: docs]**.
+- The older Sitecore Forms of XM/XP (`@sitecore-jss/sitecore-jss-forms`). Our reading: the SitecoreAI docs describe only SitecoreAI Forms ("formerly SXA Forms") and never this package; they do not state the older product's status.
 
 ## Rule zero: agents cannot create or change a SitecoreAI form
 
-The SitecoreAI developer API list names no API for Forms. Creating, editing, activating, copying and listing forms is UI work **[source: docs]** (absence of an API, not proof that none exists). The Marketer MCP has no Forms tool either **[confirmed 2026-12-17]**. So:
+The SitecoreAI developer API list names no API for Forms. Creating, editing, activating, copying and listing forms is documented only as UI work (inference from the absence of a Forms API in the documented API list, not proof that none exists). The Marketer MCP has no Forms tool either **[confirmed 2026-12-17]**. So:
 
 - Never plan a tranche in which an agent "creates the form". Plan a work order for a person and wait for the form id.
 - Never promise that a form is versioned in git, reviewed in a pull request, or moved by serialization. Form definitions live in the Forms builder.
@@ -93,6 +93,10 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 | Answer | `{"isSuccessful":true,"responseContent":"<the webhook's answer body>"}`, then the success message and a `SUBMITTED` event | confirmed 2026-12-18, real form |
 | Storage | Submitted data is not stored in SitecoreAI; it goes to the webhook. Uploaded files are kept for a short time only | source: docs |
 
+## Where the docs differ from what we measured
+
+The main Forms page still asks for "JSS 21.6.0 or later" and, for webhook issues, says to set `SITECORE_EDGE_CONTEXT_ID` in the front end. `Form` uses only the public id (step 5). The docs call `FormId` a GUID; the real id carries a region suffix. The analytics dashboard names the event INTERACTION; the real form dispatched `INTERACTED` **[confirmed 2026-12-18, real form]**. Details: `references/evidence.md`.
+
 ## Status codes for diagnosis
 
 | Answer from the publisher | Means |
@@ -129,7 +133,7 @@ All three **[confirmed 2026-12-18, real form]**. A visitor sees an empty block f
 
 ## Still unproven
 
-Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; unproven is how an author creates a version and what a missing language returns, because the test form had one language and every value returned the same body), the form in the editing host and preview, draft and archived forms, the webhook payload as received and the answer to a failing or slow webhook, file upload, a form change without a page publish, the scopes a public context id needs, and the consent wrapper and event guard in this skill. Details and the probe for each: `references/evidence.md`.
+Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; the docs are silent on how an author creates a version and on the fallback for a missing language, and the one-language test form returned the same body for every value), the form in the editing host and preview, what a page shows for a draft or inactive form (docs silent), archived forms, the webhook payload as received, webhook retries and timeouts (docs silent) and the answer to a failing or slow webhook, whose reCAPTCHA keys are used (docs silent), file upload, a form change without a page publish, the scopes a public context id needs, consent and cookies of the form's third-party calls (docs silent), and the consent wrapper and event guard in this skill. Details and the probe for each: `references/evidence.md`.
 
 ## Checking it again
 

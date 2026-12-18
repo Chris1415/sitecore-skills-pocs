@@ -19,8 +19,16 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
    | ... | | | | |
    - Mark every field that must be filled as REQUIRED. An untouched form
      submits otherwise, and empty submissions reach the webhook.
-   - Use simple keys without spaces or special characters, so the receiver
-     can map them.
+   - Set each field's Name (in the field settings). The Name must be unique
+     on the form and is the key in the webhook payload. Use simple names
+     without spaces or special characters, so the receiver can map them.
+   - Hidden fields with a prefill value: <name = value>. They are sent with
+     every submission without user input.
+   - File upload (if any): max size per file <1-10 MB, default 5>, max files
+     <1-10>, accepted types <...>. "Include metadata" adds file name and type
+     and changes the payload: tell the receiver team.
+   - Logic (Logic tab, if any): <condition -> hide/show field, make
+     required/optional, skip to page, hide page>.
 
 3. Spam protection
    - Add a reCAPTCHA field: <yes / no>. It can only sit on the LAST page.
@@ -48,13 +56,15 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
      means all sites.
 
 8. Activate
+   - Activation needs the webhook AND an action button on every page.
    - Activate the form. Only an activated form can be placed on a page.
-   - An activated form cannot be deleted, only archived; an archived form
+   - An activated form can never be deleted, only archived; an archived form
      stays live on pages that use it.
 
 9. Send back
    - The Form ID exactly as Settings shows it, INCLUDING the suffix after the
-     last dash (for example "-euw"). Copy it with the copy button.
+     last dash (for example "-euw"). The docs call it a GUID; the suffix is
+     part of it all the same. Copy it with the copy button.
    - A screenshot of the "Test webhook" result (no secrets on it).
 
 10. Other environments (only if asked)
@@ -70,12 +80,13 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 |---|---|---|
 | Role Advanced User or Admin | Others cannot create or edit forms | source: docs |
 | Required fields | A click on Submit on an untouched test form sent an empty submission and showed "submitted successfully" | confirmed 2026-12-18, real form |
-| Simple keys | The docs name key mismatches as a usual cause of a "negative response from the webhook". On the wire each field arrives as `<type>_<short id>` | source: docs; key shape confirmed 2026-12-18, real form |
+| Field Name | The Name is the payload key and must be unique (docs). The docs name key mismatches as a usual cause of a "negative response from the webhook". On the wire each field arrives as `<type>_<short id>` | source: docs; key shape confirmed 2026-12-18, real form |
 | reCAPTCHA | The submit endpoint accepts posts from any origin; reCAPTCHA scripts loaded on a form without the field, but no challenge ran | confirmed 2026-12-18, real form |
 | reCAPTCHA on the last page | The builder shows an error otherwise | source: docs |
 | Webhook rules | Documented requirements; a URL outside them is not supported | source: docs |
 | Test webhook, `"test": true` | Lets the receiver tell tests from real data | source: docs |
 | Style re-apply | Editing a style does not update the forms that use it | source: docs |
+| Action button on every page | Required for activation | source: docs |
 | Activate | Draft (webhook or design missing), Inactive (ready), Active. Only active forms are offered in Page builder | source: docs |
 | Form ID with suffix | The publisher answers 404 "Could not find Form Entity" for the id without its region suffix | confirmed 2026-12-18, real form |
 | Copy to environment | Copies only part of the form, and the copy is inactive | source: docs |
@@ -87,7 +98,8 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 
 ## Not covered (unproven)
 
-- How to give a form a second language. No user documentation was found for SitecoreAI Forms languages.
-- Where reCAPTCHA keys are set, and which domains must be registered.
+- How to give a form a second language. The SitecoreAI docs are silent on authoring language versions and on the fallback for a missing language.
+- Webhook retries and timeouts (docs silent).
+- Whose reCAPTCHA keys are used, where they are set, and which domains must be registered (docs silent).
 - What the webhook receives in production (headers, payload with file uploads, "Include metadata"), and what the visitor sees when the webhook fails or is slow.
 - Limits beyond file upload and ten pages (fields per form, submissions per minute).

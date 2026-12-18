@@ -7,7 +7,6 @@
 //   the probe adds temporary components and a temporary CLI config, regenerates the maps, then removes its
 //   files and regenerates with the app's own config. Calls no network host.
 // Exit: 0 all checks passed · 1 a check failed · 2 usage.
-// Check ids (F..) refer to the claims in references/evidence.md.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

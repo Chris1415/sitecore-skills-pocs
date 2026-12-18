@@ -2,6 +2,15 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.47.1 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.29.1, `content-sdk-forms` 0.1.1: checked against the official Sitecore documentation (36 statements: 30 confirmed, 3 corrected, 3 re-marked as our reading or inference).
+  - Corrected: uploaded files are deleted counting from upload, not from submit; Page builder also offers the component toolbar "Form" button with a "Sitecore Forms" pane.
+  - Added from the docs: the field Name is the payload key, hidden prefilled fields are sent, activation needs an action button on every page, file upload limits, the Logic tab, and no new BYOC forms once the SXA Form rendering is present.
+  - Named where the docs are behind what was measured (JSS 21.6.0, `SITECORE_EDGE_CONTEXT_ID`, the event name INTERACTION, `FormId` as a GUID) and where they are silent (language authoring and fallback, webhook retries, reCAPTCHA keys, draft forms on a page, consent and cookies).
+
 ## 0.47.0 — 2026-12-18
 
 ### Added

@@ -7,7 +7,6 @@
 //   <app-dir> = a folder whose node_modules holds @sitecore-content-sdk/{nextjs,react,content,core}, react and
 //   typescript (a scaffolded head app works). Writes a temp folder inside it and removes it again.
 // Exit: 0 all checks passed · 1 a check failed (a rule in SKILL.md is suspect) · 2 usage.
-// Check ids (F..) refer to the claims in references/evidence.md.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';

@@ -56,6 +56,15 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | CSP review | 2026-12-18 | Independent review: the real form rendered under both prescribed CSPs (nonce + `'strict-dynamic'`; `'unsafe-inline'` + host list) with no violation at load, `VIEWED` fired, reCAPTCHA loaded; a nonce without `'strict-dynamic'` blocked the form's script. Not tested: submit under a CSP, a reCAPTCHA challenge (`frame-src`) | by hand, outside this skill's scripts |
 | Re-run | 2026-12-18 | `probe-publisher.sh` (all checks PASS, 3 `<style>` elements, 1 `<script>`) and `probe-form-render.mjs` (PASS; third-party calls about 20 to 30 ms after insertion in this run) on the real form, read-only, masked output | `scripts/probe-publisher.sh`, `scripts/probe-form-render.mjs` |
 
+## Official documentation
+
+Official documentation checked through the vendor's documentation search on 2026-12-18: 36 docs statements, 30 confirmed, 3 differing (corrected), 3 not stated by the docs (re-marked).
+
+- Corrected: file retention counts from upload, not from submit; Page builder has a second path (component toolbar, "Sitecore Forms" pane).
+- Re-marked as our reading or inference: the older XM/XP Forms not being part of SitecoreAI; no Forms API (absence in the documented API list); form fields not being Sitecore items.
+- Docs behind or differing from measurement: "JSS 21.6.0 or later" and `SITECORE_EDGE_CONTEXT_ID` on the main Forms page (the SDK uses only the public id); the dashboard event name INTERACTION (the real form dispatched `INTERACTED`); `FormId` called a GUID (the real id carries a region suffix).
+- Docs silent: authoring of language versions and the missing-language fallback, webhook retries and timeouts, whose reCAPTCHA keys are used, what a page shows for a draft or inactive form, consent and cookies.
+
 ## Still open
 
 | Question | Probe that would settle it |
