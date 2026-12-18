@@ -1,6 +1,6 @@
 # Evidence: which probe proved what
 
-The learning record behind this skill holds a research dossier (95 claims, F01 to F95, each with its source) and 35 planned probes (P01 to P35). The ids in the scripts' output refer to those. This file lists what was run, on what, and with which result. The scripts in `scripts/` are adapted from the learning record's probes: targets come from arguments or environment variables, and each has `--help` and documented exit codes.
+The learning record behind this skill holds a research dossier (95 claims, each with its source) and 35 planned probes (P01 to P35). The probe ids below refer to those. This file lists what was run, on what, and with which result. The scripts in `scripts/` are adapted from the learning record's probes: targets come from arguments or environment variables, and each has `--help` and documented exit codes.
 
 **Versions.** Local probes: `@sitecore-content-sdk/nextjs` 2.5.2, react 2.5.1, content 2.4.1, core 2.1.5, events 2.1.2, analytics-core 2.1.2, Next.js 16.5.3, apps made with `create-content-sdk-app` 2.4.3 (`nextjs-app-router`, and `nextjs-app-router-cache-components` for P19). P02 and P03 also ran on older package sets (content 2.4.0, 2.3.0, 2.2.2; nextjs 2.4.0).
 

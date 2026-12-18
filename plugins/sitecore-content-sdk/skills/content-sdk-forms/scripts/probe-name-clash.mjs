@@ -77,9 +77,9 @@ try {
       console.log(`INFO [${variant}] ${label}: 'Form' entries = ${JSON.stringify(formKeys)}; imports binding Form = ${JSON.stringify(formImports)}`);
       const c = compiles(f);
       if (formImports.length > 1) {
-        check(`F72 [${variant}] ${label}: two imports bind 'Form' -> generated file does NOT compile`, !c.ok, `tsc: ${c.tscErrors.join(' / ') || 'no error'}; node: ${c.nodeErr || 'no error'}`);
+        check(`[${variant}] ${label}: two imports bind 'Form' -> generated file does NOT compile`, !c.ok, `tsc: ${c.tscErrors.join(' / ') || 'no error'}; node: ${c.nodeErr || 'no error'}`);
       } else {
-        check(`F72 [${variant}] ${label}: compiles (one Form import)`, c.ok, `tsc: ${c.tscErrors.join(' / ') || 'ok'}; node: ${c.nodeErr || 'ok'}`);
+        check(`[${variant}] ${label}: compiles (one Form import)`, c.ok, `tsc: ${c.tscErrors.join(' / ') || 'ok'}; node: ${c.nodeErr || 'ok'}`);
         if (c.ok) {
           const userCjs = path.join(scratch, 'UserForm.cjs');
           fs.writeFileSync(userCjs, ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText);

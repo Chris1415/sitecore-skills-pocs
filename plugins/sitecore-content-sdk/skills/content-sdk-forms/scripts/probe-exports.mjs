@@ -40,13 +40,13 @@ console.log('versions:', ['nextjs', 'react', 'content', 'core'].map((p) => `${p}
 // 1. Form from nextjs is the same object as from react (CJS and ESM)
 const nextCjs = req('@sitecore-content-sdk/nextjs');
 const reactCjs = req('@sitecore-content-sdk/react');
-check('F15 cjs: nextjs.Form exists', typeof nextCjs.Form === 'function', typeof nextCjs.Form);
-check('F15 cjs: nextjs.Form === react.Form (no Next wrapper)', nextCjs.Form === reactCjs.Form);
+check('cjs: nextjs.Form exists', typeof nextCjs.Form === 'function', typeof nextCjs.Form);
+check('cjs: nextjs.Form === react.Form (no Next wrapper)', nextCjs.Form === reactCjs.Form);
 const esmUrl = (spec) => pathToFileURL(req.resolve(spec).replace(`${path.sep}cjs${path.sep}`, `${path.sep}esm${path.sep}`)).href;
 try {
   const nextEsm = await import(esmUrl('@sitecore-content-sdk/nextjs'));
   const reactEsm = await import(esmUrl('@sitecore-content-sdk/react'));
-  check('F15 esm: nextjs.Form === react.Form', nextEsm.Form && nextEsm.Form === reactEsm.Form);
+  check('esm: nextjs.Form === react.Form', nextEsm.Form && nextEsm.Form === reactEsm.Form);
 } catch (e) {
   console.log('INFO esm build not importable in plain Node (extensionless specifiers, bundler-only):', e.message.split('\n')[0].split(appDir).join('<app>'));
 }
@@ -66,15 +66,15 @@ const tsCase = (name, code) => {
 };
 try {
   const a = tsCase('form-next', "import { Form } from '@sitecore-content-sdk/nextjs';\nexport const x = Form;\n");
-  check('F15 tsc: import { Form } from nextjs compiles', a.ok, a.out);
+  check('tsc: import { Form } from nextjs compiles', a.ok, a.out);
   const b = tsCase('formprops-next', "import type { FormProps } from '@sitecore-content-sdk/nextjs';\nexport type X = FormProps;\n");
-  check('F15 tsc: FormProps NOT exported from nextjs', !b.ok, b.ok ? 'it compiled' : b.out.trim());
+  check('tsc: FormProps NOT exported from nextjs', !b.ok, b.ok ? 'it compiled' : b.out.trim());
   const c = tsCase('formprops-react', "import type { FormProps } from '@sitecore-content-sdk/react';\nexport type X = FormProps;\n");
-  console.log(`INFO F15/F21 tsc: FormProps from react root ${c.ok ? 'compiles' : 'does not compile: ' + c.out.trim()}`);
+  console.log(`INFO tsc: FormProps from react root ${c.ok ? 'compiles' : 'does not compile: ' + c.out.trim()}`);
   const d = tsCase('formprops-shape', "import { Form } from '@sitecore-content-sdk/react';\nimport type { ComponentProps } from 'react';\ntype P = ComponentProps<typeof Form>;\nconst p: P = { rendering: { componentName: 'Form' }, params: { FormId: 'x', styles: 's', RenderingIdentifier: 'r' } };\nexport default p;\n");
-  check('F21 tsc: Form props accept { rendering, params: { FormId, styles, RenderingIdentifier } }', d.ok, d.out);
+  check('tsc: Form props accept { rendering, params: { FormId, styles, RenderingIdentifier } }', d.ok, d.out);
   const e = tsCase('formprops-extra', "import { Form } from '@sitecore-content-sdk/react';\nimport type { ComponentProps } from 'react';\ntype P = ComponentProps<typeof Form>;\nconst p: P = { rendering: { componentName: 'Form' }, params: { FormId: 'x' }, onSubmit: () => {} };\nexport default p;\n");
-  check('F21 tsc: no onSubmit/callback prop (excess property rejected)', !e.ok, e.ok ? 'onSubmit accepted' : e.out.trim());
+  check('tsc: no onSubmit/callback prop (excess property rejected)', !e.ok, e.ok ? 'onSubmit accepted' : e.out.trim());
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
@@ -83,21 +83,21 @@ try {
 const content = req('@sitecore-content-sdk/content');
 const keys = content.form ? Object.keys(content.form).filter((k) => k !== '__esModule').sort() : [];
 const want = ['executeScriptElements', 'loadForm', 'subscribeToFormSubmitEvent'];
-check('F39 content.form keys are exactly loadForm, executeScriptElements, subscribeToFormSubmitEvent', JSON.stringify(keys) === JSON.stringify(want), keys.join(','));
+check('content.form keys are exactly loadForm, executeScriptElements, subscribeToFormSubmitEvent', JSON.stringify(keys) === JSON.stringify(want), keys.join(','));
 
 // 4. subpath imports must fail
 for (const spec of ['@sitecore-content-sdk/content/form', '@sitecore-content-sdk/core/form']) {
   let resolved = null;
   try { resolved = req.resolve(spec); } catch (e) { /* expected */ }
-  check(`F39/F40 ${spec} does not resolve`, resolved === null, resolved || 'ERR_PACKAGE_PATH_NOT_EXPORTED');
+  check(`${spec} does not resolve`, resolved === null, resolved || 'ERR_PACKAGE_PATH_NOT_EXPORTED');
 }
-// 5. core root no longer holds the form utilities (F40: 2.x moved them to content)
+// 5. core root no longer holds the form utilities (2.x moved them to content)
 const core = req('@sitecore-content-sdk/core');
 const coreHas = ['loadForm', 'executeScriptElements', 'subscribeToFormSubmitEvent', 'form'].filter((k) => k in core);
-check('F40 core root has no form utilities', coreHas.length === 0, coreHas.join(',') || 'none');
-// 6. Form.js test hooks (F39 side note)
+check('core root has no form utilities', coreHas.length === 0, coreHas.join(',') || 'none');
+// 6. Form.js test hooks (side note)
 const reactHooks = ['mockFormModule', 'mockAnalyticsInternalModule'].filter((k) => k in reactCjs);
-console.log(`INFO F39 test hooks on react root export: ${reactHooks.join(',') || 'none'}`);
+console.log(`INFO test hooks on react root export: ${reactHooks.join(',') || 'none'}`);
 
 console.log(fails ? `RESULT FAIL (${fails} failed)` : 'RESULT PASS');
 process.exit(fails ? 1 : 0);

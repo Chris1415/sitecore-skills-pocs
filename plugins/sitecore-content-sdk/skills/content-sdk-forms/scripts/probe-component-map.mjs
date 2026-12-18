@@ -37,19 +37,19 @@ const tmpFiles = [path.join(app, 'src/components/ProbeClient.tsx'), path.join(ap
 try {
   // 0. checked-in or generated?
   const gi = fs.readFileSync(path.join(app, '.gitignore'), 'utf8');
-  check('F19 .sitecore/ is gitignored', /^\.sitecore\/?\s*$/m.test(gi), gi.split('\n').filter((l) => l.includes('sitecore')).join(' | '));
+  check('.sitecore/ is gitignored', /^\.sitecore\/?\s*$/m.test(gi), gi.split('\n').filter((l) => l.includes('sitecore')).join(' | '));
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
-  check('F19 build runs generate-map first', /generate-map/.test(pkg.scripts['sitecore-tools:generate-map'] || '') && /^.*sitecore-tools:generate-map.*next:build/.test(pkg.scripts.build || ''), pkg.scripts.build);
-  check('F19 dev runs generate-map and --watch', /sitecore-tools:generate-map/.test(pkg.scripts.dev || '') && /--watch/.test(pkg.scripts['sitecore-tools:generate-map:watch'] || ''), pkg.scripts.dev);
+  check('build runs generate-map first', /generate-map/.test(pkg.scripts['sitecore-tools:generate-map'] || '') && /^.*sitecore-tools:generate-map.*next:build/.test(pkg.scripts.build || ''), pkg.scripts.build);
+  check('dev runs generate-map and --watch', /sitecore-tools:generate-map/.test(pkg.scripts.dev || '') && /--watch/.test(pkg.scripts['sitecore-tools:generate-map:watch'] || ''), pkg.scripts.dev);
   const tplHasForm = fs.readdirSync(path.join(app, 'src/components'), { recursive: true }).filter((f) => /(^|\/)Form\.(t|j)sx?$/.test(String(f)));
-  check('F16 the scaffold ships no own Form component file', tplHasForm.length === 0, tplHasForm.join(',') || 'none');
+  check('the scaffold ships no own Form component file', tplHasForm.length === 0, tplHasForm.join(',') || 'none');
 
   // 1. default generation
   gen();
   let m = read();
-  check("F16 server map: ['Form', { ...Form, componentType: 'client' }]", entry(m.server, 'Form') === "{ ...Form, componentType: 'client' }", entry(m.server, 'Form'));
-  check("F16 server map imports Form from '@sitecore-content-sdk/nextjs'", /import \{ Form \} from '@sitecore-content-sdk\/nextjs'/.test(m.server), '');
-  check("F16 client map: ['Form', Form]", entry(m.client, 'Form') === 'Form', entry(m.client, 'Form'));
+  check("server map: ['Form', { ...Form, componentType: 'client' }]", entry(m.server, 'Form') === "{ ...Form, componentType: 'client' }", entry(m.server, 'Form'));
+  check("server map imports Form from '@sitecore-content-sdk/nextjs'", /import \{ Form \} from '@sitecore-content-sdk\/nextjs'/.test(m.server), '');
+  check("client map: ['Form', Form]", entry(m.client, 'Form') === 'Form', entry(m.client, 'Form'));
   console.log(`INFO default server keys: ${keys(m.server).join(', ')}`);
   console.log(`INFO default client keys: ${keys(m.client).join(', ')}`);
 
@@ -58,9 +58,9 @@ try {
   fs.writeFileSync(tmpFiles[1], 'export default function ProbeServer() { return <p>server</p>; }\n');
   gen();
   m = read();
-  check('F73 default client map also lists the app client component (ProbeClient)', keys(m.client).includes('ProbeClient'), keys(m.client).join(', '));
-  check('F73 default client map leaves out the app server component (ProbeServer)', !keys(m.client).includes('ProbeServer'), keys(m.client).join(', '));
-  check('F16 Form still in both maps', keys(m.server).includes('Form') && keys(m.client).includes('Form'), '');
+  check('default client map also lists the app client component (ProbeClient)', keys(m.client).includes('ProbeClient'), keys(m.client).join(', '));
+  check('default client map leaves out the app server component (ProbeServer)', !keys(m.client).includes('ProbeServer'), keys(m.client).join(', '));
+  check('Form still in both maps', keys(m.server).includes('Form') && keys(m.client).includes('Form'), '');
 
   // 3. clientComponentMap=false
   const own = fs.readFileSync(path.join(app, 'sitecore.cli.config.ts'), 'utf8');
@@ -69,8 +69,8 @@ try {
   gen(path.basename(tmpFiles[2]));
   m = read();
   const builtins = ['BYOCWrapper', 'FEaaSWrapper', 'Form'];
-  check('F73 clientComponentMap=false: client map holds built-ins only', JSON.stringify(keys(m.client)) === JSON.stringify(builtins), keys(m.client).join(', '));
-  check('F16 clientComponentMap=false: Form still in server and client map', keys(m.server).includes('Form') && keys(m.client).includes('Form'), `server: ${keys(m.server).join(', ')}`);
+  check('clientComponentMap=false: client map holds built-ins only', JSON.stringify(keys(m.client)) === JSON.stringify(builtins), keys(m.client).join(', '));
+  check('clientComponentMap=false: Form still in server and client map', keys(m.server).includes('Form') && keys(m.client).includes('Form'), `server: ${keys(m.server).join(', ')}`);
 } finally {
   for (const f of tmpFiles) fs.rmSync(f, { force: true });
   gen();
