@@ -38,7 +38,7 @@ The Edge side (credential, registering the webhook, `lastRuns`, auto-disable) li
 | 2.2.0 – 2.4.x | Route exists. **Item-level OSR cannot match a cached page**, three upstream defects (below) |
 | `2.5.0-canary.20261001115411` | All three fixed. Same line **removes `tags[]`** from the request body |
 | **2.4.1** (2026-10-12) | **First stable floor.** Release notes list all three fixes, and the shipped handler no longer reads `tags` from the body (code read 2026-10-13; not re-measured live) |
-| 2.5.x stable | As the canary (code read, nextjs 2.5.2; not live), plus § 3 secret check and § 4 item-tag builder |
+| 2.5.x stable | As the canary (code read, nextjs 2.5.2; not live), plus § 4 item-tag builder (2.5.0), § 3 constant-time secret (2.5.2) |
 
 The three 2.4.0 defects (fixed upstream in #619, #620, #623):
 
@@ -72,10 +72,10 @@ export const { POST } = createSitecoreRevalidateRouteHandler({
 
 | Option | Default | Effect |
 |---|---|---|
-| `secret` | `SITECORE_REVALIDATE_SECRET` | Compared to the `x-revalidate-secret` header: in constant time on 2.5.x (`secretsEqual`; code read, 2.5.2), plain `!==` on 2.4.x. No header: `401` on both |
+| `secret` | `SITECORE_REVALIDATE_SECRET` | Checked against the `x-revalidate-secret` header in constant time from 2.5.2 (`secretsEqual`), plain `!==` before (code read). No header: `401` |
 | `cacheProfile` | `'max'` | Passed to `revalidateTag(tag, profile)` |
 | `defaultLocale` | `'en'` | Locale for rows without `entity_culture` |
-| `sites` | none | 2.4.0: appends every site's `sc:dict` on every call. 2.4.1+: maps `DictionaryEntry` rows to `sc:dict:<site>:<locale>` by longest site-name prefix; an unknown site is skipped with a debug log only (site-name match case-insensitive on 2.5.x; code read, 2.5.2) |
+| `sites` | none | 2.4.0: appends every site's `sc:dict` on every call. 2.4.1+: maps `DictionaryEntry` rows to `sc:dict:<site>:<locale>` by longest site-name prefix; an unknown site is skipped (debug log only) (site-name match case-insensitive from 2.4.1; code read) |
 
 Responses: `200 { revalidated: true, tagsCount, invocation_id, continues }` · `401` secret mismatch · `400` body not JSON, not an object, or **zero resolved tags** · `500` error.
 

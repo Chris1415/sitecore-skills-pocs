@@ -87,7 +87,7 @@ import * as PromoTraining        from 'src/components/Promo_Training/Promo_Train
 ['Promo_Training', { ...PromoTrainingMinimal, ...PromoTrainingFull, ...PromoTrainingFancy, ...PromoTraining }]
 ```
 
-The import alias is always PascalCased (`_` and `-` dropped); the key is the file name before the first dot on content 2.3.0 to 2.4.1 (code read). The underscore in this example name is itself a trap on other versions: name a new component without `_` or `-` (`content-sdk-component-naming-traps`).
+The import alias is PascalCased (`_` and `-` dropped) from content 2.2.1; content 2.2.0 only strips non-word characters, so `_` stays (code read, content 2.2.0 – 2.4.1). The key is the file name before the first dot on content 2.3.0 to 2.4.1 (code read). The underscore in this example name is itself a trap on other versions: name a new component without `_` or `-` (`content-sdk-component-naming-traps`).
 
 All variant exports merge into one map entry keyed by `componentName`. The merged object carries:
 - Named exports for each variant (`Default`, `Fancy`, `Full`, `Minimal`)

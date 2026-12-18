@@ -16,8 +16,8 @@
  *                                                                        the given folders do not cover)
  *
  * It also prints the KEY RULE of the installed `@sitecore-content-sdk/content` package, read off
- * its own source rather than a table: `verbatim` (key = file name; content ≥ 2.3.0) or
- * `pascal-split` (key = toPascalCase(name), splits on [-_]; content 2.2.x, announced to return
+ * its own source rather than a table: `verbatim` (key = file name; content 2.2.0 and ≥ 2.3.0) or
+ * `pascal-split` (key = toPascalCase(name), splits on [-_]; content 2.2.1 and 2.2.2, announced to return
  * at the next major). Under `pascal-split` a `sep-in-name` finding is promoted to exit 1,
  * because the key cannot match the file name at all.
  *
@@ -65,10 +65,15 @@ export function keyRuleFromSource(js) {
   // Comments go first: the file's JSDoc carries an example `componentName: 'ComponentName'` above the
   // code, and a first-match on the raw text reads that example instead of the assignment.
   const s = norm(js).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
-  // The value runs to the `moduleName:` that follows it; the cjs build writes `(0, exports.toPascalCase)(name)`.
+  // The value runs to the `moduleName:` that follows it; the cjs build of content 2.2.1 and 2.2.2 writes
+  // `(0, exports.toPascalCase)(name)`, that of 2.3.0+ `(0, component_builder_1.toPascalCase)` in moduleName only.
   const m = s.match(/componentName:\s*([^\n]*?),\s*moduleName:/) ?? s.match(/componentName:\s*([^\n]+)/);
   if (!m) return 'unknown';
-  return /toPascalCase/.test(m[1]) ? 'pascal-split' : 'verbatim';
+  let v = m[1].trim();
+  // A bare identifier other than the file name (`const key = toPascalCase(name); … componentName: key`): read its assignment.
+  const id = /^[A-Za-z_$][\w$]*$/.test(v) && v !== 'name' && s.match(new RegExp(`(?:const|let|var)\\s+${v.replace(/\$/g, '\\$')}\\s*=\\s*([^;\\n]+)`));
+  if (id) v = id[1];
+  return /toPascalCase/.test(v) ? 'pascal-split' : 'verbatim';
 }
 
 function selfCheck() {
@@ -83,6 +88,12 @@ function selfCheck() {
     // The shape of the real file (content 2.4.1): a JSDoc example above the assignment. The comment must not decide.
     [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    // TODO: enabled using `toPascalCase()` with the next major\n    componentName: name,\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'verbatim'],
     [keyRuleFromSource("({\n  componentName: (0, exports.toPascalCase)(name),\n  moduleName: (0, exports.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n})"), 'pascal-split'],
+    // The real cjs shape of content 2.3.0 – 2.4.1: toPascalCase only in moduleName.
+    [keyRuleFromSource("    return {\n        filePath,\n        componentName: name,\n        moduleName: (0, component_builder_1.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n    };"), 'verbatim'],
+    [keyRuleFromSource("({\n  componentName: (0, component_builder_1.toPascalCase)(name),\n  moduleName: x,\n})"), 'pascal-split'],
+    // The key computed into a variable first.
+    [keyRuleFromSource("const key = (0, exports.toPascalCase)(name);\nreturn { componentName: key, moduleName: key.replace(/x/, '') };"), 'pascal-split'],
+    [keyRuleFromSource("const key = name.trim();\nreturn { componentName: key, moduleName: toPascalCase(name) };"), 'verbatim'],
     [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    componentName: toPascalCase(name),\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'pascal-split'],
     [keyRuleFromSource('nothing here'), 'unknown'],
   ];

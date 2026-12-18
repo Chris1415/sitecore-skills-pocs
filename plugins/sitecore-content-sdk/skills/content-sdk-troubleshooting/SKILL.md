@@ -23,7 +23,7 @@ A Content SDK page passes through eight layers before a visitor sees it, and mos
 5. **Assert the first HTTP status, unfollowed.** `curl -L` behind SSO or a login shell follows to a sign-in page and reports 200. Use `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}'`.
 6. **Preview is the permissive runtime.** Route-path forms, media resolution, the 404 page and cache semantics are all looser on preview. A preview pass proves nothing about live; budget one assertion against live.
 7. **Clear the build cache after any CM write** (`rm -rf .next`) before trusting a build-time read: `.sitecore/sites.json`, the component map and SSG output are snapshots.
-8. **Never print secrets.** On nextjs 2.4.x `DEBUG=content-sdk:editing` logs the real editing secret on a mismatch (`sent "…" expected "…"`); nextjs 2.5.2 logs a fixed message and redacts the secret in the logged query and headers (code read). Edge Admin webhook reads echo secrets too. Redact before pasting anything into a ticket, and rotate a secret that reached a log.
+8. **Never print secrets.** On nextjs 2.4.x, 2.5.0 and 2.5.1 `DEBUG=content-sdk:editing` logs the real editing secret on a mismatch (`sent "…" expected "…"`); from nextjs 2.5.2 it logs a fixed message and redacts the secret in the logged query and headers (code read, 2.4.0 – 2.5.2). Edge Admin webhook reads echo secrets too. Redact before pasting anything into a ticket, and rotate a secret that reached a log.
 
 ## Step 1: classify the symptom to a layer
 

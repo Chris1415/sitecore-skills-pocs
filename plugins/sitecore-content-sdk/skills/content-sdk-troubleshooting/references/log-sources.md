@@ -19,7 +19,7 @@ Ordered from the visitor inward. Each entry: where, how to fetch, how to read, w
 |---|---|---|
 | `common`, `http`, `init` | core | shared helpers, **every GraphQL request with timing**, SDK initialisation |
 | `layout`, `dictionary`, `errorpages` | content | page, dictionary and error-page fetches |
-| `editing` | content, nextjs | editing render/config routes, preview proxy. **On nextjs 2.4.x it prints the sent and expected editing secret on a mismatch**; 2.5.2 logs a fixed "invalid editing secret" line and redacts the secret in the logged query (code read) |
+| `editing` | content, nextjs | editing render/config routes, preview proxy. **On nextjs 2.4.x, 2.5.0 and 2.5.1 it prints the sent and expected editing secret on a mismatch**; from 2.5.2 it logs a fixed "invalid editing secret" line and redacts the secret in the logged query (code read, 2.4.0 – 2.5.2) |
 | `locale`, `multisite`, `redirects`, `personalize` | content | the proxy chain steps |
 | `robots`, `sitemap`, `llmsTxt` | content | the SEO route handlers |
 | `form` | content | form submissions |

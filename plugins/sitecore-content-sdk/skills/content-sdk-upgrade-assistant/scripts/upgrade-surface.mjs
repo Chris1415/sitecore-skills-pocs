@@ -16,7 +16,7 @@
  * It also prints the component-map KEY RULE of the installed and the target
  * `@sitecore-content-sdk/content` — `verbatim` (key = file name) or `pascal-split` (key =
  * toPascalCase(name), which eats `_` and `-`) — read off each package's own templating
- * source (the assignment, not the JSDoc example above it), because the rule flipped between content 2.2.x and 2.3.0 and is announced to flip
+ * source (the assignment, not the JSDoc example above it), because the rule flipped between content 2.2.2 and 2.3.0 (2.2.0 was verbatim too) and is announced to flip
  * back at the next major (content-sdk-component-naming-traps, trap 6). A differing pair plus
  * any `[-_]` folder under src/components/ is a WARN: that component's key changes on the bump
  * and no other gate sees a generated file change meaning.
@@ -91,10 +91,15 @@ export function keyRuleFromSource(js) {
   // Comments go first: the file's JSDoc carries an example `componentName: 'ComponentName'` above the
   // code, and a first-match on the raw text reads that example instead of the assignment.
   const s = norm(js).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
-  // The value runs to the `moduleName:` that follows it; the cjs build writes `(0, exports.toPascalCase)(name)`.
+  // The value runs to the `moduleName:` that follows it; the cjs build of content 2.2.1 and 2.2.2 writes
+  // `(0, exports.toPascalCase)(name)`, that of 2.3.0+ `(0, component_builder_1.toPascalCase)` in moduleName only.
   const m = s.match(/componentName:\s*([^\n]*?),\s*moduleName:/) ?? s.match(/componentName:\s*([^\n]+)/);
   if (!m) return 'unknown';
-  return /toPascalCase/.test(m[1]) ? 'pascal-split' : 'verbatim';
+  let v = m[1].trim();
+  // A bare identifier other than the file name (`const key = toPascalCase(name); … componentName: key`): read its assignment.
+  const id = /^[A-Za-z_$][\w$]*$/.test(v) && v !== 'name' && s.match(new RegExp(`(?:const|let|var)\\s+${v.replace(/\$/g, '\\$')}\\s*=\\s*([^;\\n]+)`));
+  if (id) v = id[1];
+  return /toPascalCase/.test(v) ? 'pascal-split' : 'verbatim';
 }
 
 /** Added/removed lines of a unified diff between two normalized texts, each checked
@@ -130,6 +135,12 @@ function selfCheck() {
     // The shape of the real file (content 2.4.1): a JSDoc example above the assignment. The comment must not decide.
     [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    // TODO: enabled using `toPascalCase()` with the next major\n    componentName: name,\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'verbatim'],
     [keyRuleFromSource("({\n  componentName: (0, exports.toPascalCase)(name),\n  moduleName: (0, exports.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n})"), 'pascal-split'],
+    // The real cjs shape of content 2.3.0 – 2.4.1: toPascalCase only in moduleName.
+    [keyRuleFromSource("    return {\n        filePath,\n        componentName: name,\n        moduleName: (0, component_builder_1.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n    };"), 'verbatim'],
+    [keyRuleFromSource("({\n  componentName: (0, component_builder_1.toPascalCase)(name),\n  moduleName: x,\n})"), 'pascal-split'],
+    // The key computed into a variable first.
+    [keyRuleFromSource("const key = (0, exports.toPascalCase)(name);\nreturn { componentName: key, moduleName: key.replace(/x/, '') };"), 'pascal-split'],
+    [keyRuleFromSource("const key = name.trim();\nreturn { componentName: key, moduleName: toPascalCase(name) };"), 'verbatim'],
     [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    componentName: toPascalCase(name),\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'pascal-split'],
     [keyRuleFromSource('no templating here'), 'unknown'],
     [JSON.stringify(hunkReport('x\ny', 'x\nz', 'q\nz')), JSON.stringify([{ sign: '+', line: 'z', inApp: true }, { sign: '-', line: 'y', inApp: false }])],

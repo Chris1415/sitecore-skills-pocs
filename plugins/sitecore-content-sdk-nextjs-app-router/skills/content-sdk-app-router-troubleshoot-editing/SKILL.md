@@ -37,10 +37,10 @@ Diagnose and fix editing, preview, and design library issues without breaking th
 - Check that both component maps include all components used in the layout; missing registration causes "component not found" in editor.
 - Environment: editingSecret and API config must be set (in env); document in .env.example only. Do not log or commit secrets.
 - **Symptom: Pages shows a German body but English labels and `<html lang="en">`** → the editing render takes `[locale]` from `route`, not `sc_lang` (measured 2026-10-02); see `content-sdk-app-router-dictionary-and-i18n` § 8.
-- **New Design Library symptoms from nextjs 2.5** (code read, nextjs 2.5.2 and content 2.4.1; not seen on a live editing host; 2.4 has none of these checks):
-  - **Server-component update fails with `Unauthorized`** → the Design Library server actions need a valid `x-sitecore-editing-secret` header, which only `/api/editing/render` sets. The POST did not pass through that route, or the secret is wrong.
-  - **Browser console warns `Component Library: event skipped - invalid origin`** → messages are accepted only from the parent frame and its origin; the page is framed by another origin (2.4 accepted any).
-  - **`DEBUG=content-sdk:editing` no longer shows the sent and expected secret** → it logs a fixed "invalid editing secret" line; compare the values in the environment settings.
+- **New Design Library symptoms** (code read, nextjs 2.4.0 – 2.5.2 and content 2.4.0 – 2.4.1; not seen on a live editing host; each bullet names its first version):
+  - **Server-component update fails with `Unauthorized`** → the Design Library server actions need a valid `x-sitecore-editing-secret` header, which only `/api/editing/render` sets. The POST did not pass through that route, or the secret is wrong. From nextjs 2.5.1, and in 2.4.2; nextjs 2.4.0, 2.4.1 and 2.5.0 do not check.
+  - **Browser console warns `Component Library: event skipped - invalid origin`** → messages are accepted only from the parent frame and its origin; the page is framed by another origin. From content 2.4.1; content 2.4.0 accepted any origin.
+  - **`DEBUG=content-sdk:editing` no longer shows the sent and expected secret** → it logs a fixed "invalid editing secret" line; compare the values in the environment settings. From nextjs 2.5.2; 2.4.x, 2.5.0 and 2.5.1 still log both values.
 - **Design Library `library-low-code` mode / `atoms:*` events** (beta.atoms only) → `content-sdk-app-router-atoms`.
 
 ## Stop Conditions
