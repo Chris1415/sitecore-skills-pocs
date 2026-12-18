@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.4 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.4, `content-sdk-forms` 0.2.4: the event hold now always delays the view event by one task. On the real form, `VIEWED` fires 1 ms before `Form` starts listening, so with consent already stored the 0.2.3 hold let it through to no listener and the view was still lost.
+
 ## 0.48.3 — 2026-12-18
 
 ### Changed
