@@ -57,8 +57,9 @@ export function installFormEventHold(root: EventTarget): () => void {
   const onEngage = (e: Event) => {
     if (replays.has(e) || !e.target) return;
     const name = (e as CustomEvent).detail?.name;
-    // VIEWED fires before Form listens, so it is always held; the visitor's events pass once ready.
-    if (eventsReady() && name !== 'VIEWED') return;
+    // VIEWED fires before Form listens, so it is always held; the visitor's events pass once ready,
+    // unless something is still held (nothing may overtake a waiting VIEWED).
+    if (eventsReady() && name !== 'VIEWED' && held.length === 0) return;
     e.stopPropagation(); // capture phase: before the SDK listener on the host div
     held.push({ target: e.target, detail: (e as CustomEvent).detail });
     if (held.length === 1) whenEventsReady().then(() => setTimeout(flush, 0)); // one task later: Form has subscribed
