@@ -2,10 +2,12 @@
 name: content-sdk-search
 description: "SitecoreAI integrated search in a Content SDK head app: search hooks vs server SearchService, client-only rule, facets and sorting, starter port, consent-gated events. Use when adding search UI. Not Sitecore Search (rfk) or source setup."
 license: Apache-2.0
-compatibility: "@sitecore-content-sdk/nextjs 2.4.0 (pins @sitecore-content-sdk/search 0.5.0), Next.js 16 App Router, Node 24 (search engines.node >=24). Facets + locale need nextjs 2.3+, suggest + MLT need 2.4+. Scripts: Node 18+, no dependencies."
+compatibility: "@sitecore-content-sdk/nextjs 2.4.0-2.5.2 (pins @sitecore-content-sdk/search 0.5.0; code re-read against nextjs 2.5.2 on 2026-12-17, live measurements keep their own dates), Next.js 16 App Router, Node 24 (search engines.node >=24). Facets + locale need nextjs 2.3+, suggest + MLT need 2.4+. Scripts: Node 18+, no dependencies."
 metadata:
   author: Christian Hahn
-  version: "0.1.2"
+  version: "0.1.3"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/search@0.5.0"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK: integrated search (head-app side)

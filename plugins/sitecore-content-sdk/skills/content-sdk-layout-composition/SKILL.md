@@ -2,10 +2,12 @@
 name: content-sdk-layout-composition
 description: "Authored page layout in a Content SDK head app: Container, row and column splitters, grid params, dynamic placeholders, layout policy, container-query fit tiers. Use for columns or nested layout, or a splitter renders stacked. Not variants."
 license: Apache-2.0
-compatibility: "@sitecore-content-sdk/nextjs 2.4.x App Router (placeholder resolution read in react 2.4.0); Pages Router uses the same keys with <Placeholder>. Measured on a SitecoreAI CM with the JSS Experience Accelerator Page Structure renderings and the Bootstrap 5 grid, 2026-10-15; field-tested the same day on a live site (human-built and agent-built pages, preview only). Scripts: check-layout-wiring.mjs and lint-layout.mjs Node 18+, test-layout-params.mjs Node 22.18+; no dependencies."
+compatibility: "@sitecore-content-sdk/nextjs 2.4.x-2.5.x App Router (placeholder resolution read in react 2.4.0, re-read against react 2.5.1 / content 2.4.1 on 2026-12-17; live measurements keep their own dates); Pages Router uses the same keys with <Placeholder>. Measured on a SitecoreAI CM with the JSS Experience Accelerator Page Structure renderings and the Bootstrap 5 grid, 2026-10-15; field-tested the same day on a live site (human-built and agent-built pages, preview only). Scripts: check-layout-wiring.mjs and lint-layout.mjs Node 18+, test-layout-params.mjs Node 22.18+; no dependencies."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK: layout composition

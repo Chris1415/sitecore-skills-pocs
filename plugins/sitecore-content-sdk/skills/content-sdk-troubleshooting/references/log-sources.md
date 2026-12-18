@@ -19,14 +19,16 @@ Ordered from the visitor inward. Each entry: where, how to fetch, how to read, w
 |---|---|---|
 | `common`, `http`, `init` | core | shared helpers, **every GraphQL request with timing**, SDK initialisation |
 | `layout`, `dictionary`, `errorpages` | content | page, dictionary and error-page fetches |
-| `editing` | content, nextjs | editing render/config routes, preview proxy. **Prints the editing secret on a mismatch** |
+| `editing` | content, nextjs | editing render/config routes, preview proxy. **On nextjs 2.4.x it prints the sent and expected editing secret on a mismatch**; 2.5.2 logs a fixed "invalid editing secret" line and redacts the secret in the logged query (code read) |
 | `locale`, `multisite`, `redirects`, `personalize` | content | the proxy chain steps |
 | `robots`, `sitemap`, `llmsTxt` | content | the SEO route handlers |
 | `form` | content | form submissions |
 | `revalidate` | nextjs | the revalidate route and Edge webhook handling (secret mismatch, invalid body, unresolved site) |
 | `search` | search | integrated search |
 
-- **Read:** `content-sdk:http` first: if the request to Edge is wrong (site, language, routePath with `%20` instead of a hyphen), the rest follows.
+- **Namespaces re-read 2026-12-17** on core 2.1.5, content 2.4.1, nextjs 2.5.2, search 0.5.0: the same list (code read).
+- **Read:** `content-sdk:http` first: if the request to Edge is wrong (site, language, routePath with `%20` instead of a hyphen), the rest follows. On content 2.3.x (nextjs 2.4) these values sit in the logged query text. From content 2.4.1 (nextjs 2.5) the default layout request carries them in the logged `variables` object; an app with a custom `formatLayoutQuery` still has them inline in the query (code read).
+- **Forcing a site by query:** `?sc_site=<name>` works on every request. `?site=<name>` works on any request on nextjs 2.4; from nextjs 2.5 it selects a site only in draft mode (code read, nextjs 2.5.2). Read `content-sdk:multisite` for the resolved site.
 - **Build vs dev:** `npm run build` and `npm run dev` run Edge reads that `npx next dev` skips (site info for `.sitecore/sites.json`, static params, error pages, dictionary). A green dev server and a red build usually means one of those calls.
 - **Windows:** under Git Bash, Turbopack can fail every page spawning its PostCSS worker; launch `next dev` from PowerShell.
 

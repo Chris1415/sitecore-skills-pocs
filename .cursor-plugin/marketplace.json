@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-    "version": "0.45.0"
+    "version": "0.46.0"
   },
   "plugins": [
     {
@@ -20,7 +20,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "description": "Content SDK skills for Next.js App Router head apps, including Content SDK Atoms (BETA). Install with 'Sitecore Content SDK - Core'.",
-      "version": "0.13.2",
+      "version": "0.13.3",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -38,7 +38,7 @@
     {
       "name": "sitecore-content-sdk",
       "description": "Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, upgrades. Install with a router plugin.",
-      "version": "0.28.1",
+      "version": "0.28.2",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
@@ -74,7 +74,7 @@
     {
       "name": "sitecore-setup",
       "description": "The scaffold decision tree plus the per-target scaffolds for Content SDK head apps and both Marketplace app shapes. Cross-domain by design.",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",

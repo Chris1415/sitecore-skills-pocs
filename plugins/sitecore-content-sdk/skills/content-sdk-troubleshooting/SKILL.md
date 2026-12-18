@@ -2,10 +2,12 @@
 name: content-sdk-troubleshooting
 description: "Triage for a misbehaving Content SDK head app: symptom to layer (browser, server, editing host, Edge, publishing, CM, build, hosting) to its logs and the right skill. Use for blank pages, preview vs live gaps or stale content. Not a health audit."
 license: Apache-2.0
-compatibility: "Content SDK head apps (App Router or Pages Router) on SitecoreAI. Debug namespaces verified on @sitecore-content-sdk/nextjs 2.4.1, content 2.3.1, core 2.1.4, search 0.5.0. Monitoring API reads need an org automation client; Vercel reads need the Vercel CLI."
+compatibility: "Content SDK head apps (App Router or Pages Router) on SitecoreAI. Code re-read against @sitecore-content-sdk/nextjs 2.5.2, content 2.4.1, core 2.1.5, search 0.5.0 on 2026-12-17; live measurements keep their own dates. Monitoring API reads need an org automation client; Vercel reads need the Vercel CLI."
 metadata:
   author: Christian Hahn
-  version: "0.1.4"
+  version: "0.1.5"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/content@2.4.1, @sitecore-content-sdk/core@2.1.5, @sitecore-content-sdk/search@0.5.0"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK troubleshooting (triage hub)
@@ -21,7 +23,7 @@ A Content SDK page passes through eight layers before a visitor sees it, and mos
 5. **Assert the first HTTP status, unfollowed.** `curl -L` behind SSO or a login shell follows to a sign-in page and reports 200. Use `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}'`.
 6. **Preview is the permissive runtime.** Route-path forms, media resolution, the 404 page and cache semantics are all looser on preview. A preview pass proves nothing about live; budget one assertion against live.
 7. **Clear the build cache after any CM write** (`rm -rf .next`) before trusting a build-time read: `.sitecore/sites.json`, the component map and SSG output are snapshots.
-8. **Never print secrets.** `DEBUG=content-sdk:editing` logs the real editing secret on a mismatch (`sent "…" expected "…"`); the revalidate handler and Edge Admin webhook reads echo secrets too. Redact before pasting anything into a ticket, and rotate a secret that reached a log.
+8. **Never print secrets.** On nextjs 2.4.x `DEBUG=content-sdk:editing` logs the real editing secret on a mismatch (`sent "…" expected "…"`); nextjs 2.5.2 logs a fixed message and redacts the secret in the logged query and headers (code read). Edge Admin webhook reads echo secrets too. Redact before pasting anything into a ticket, and rotate a secret that reached a log.
 
 ## Step 1: classify the symptom to a layer
 

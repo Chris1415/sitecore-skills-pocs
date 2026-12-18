@@ -1,11 +1,11 @@
-# LocaleProxy matching (nextjs 2.4.0)
+# LocaleProxy matching (nextjs 2.4.0 and 2.5.2)
 
-Source: `@sitecore-content-sdk/nextjs/dist/esm/proxy/locale-proxy.js` (2.4.0).
+Source: `@sitecore-content-sdk/nextjs/dist/esm/proxy/locale-proxy.js` (2.4.0; re-read in 2.5.2 on 2026-12-17, same line numbers).
 
 ## Algorithm
 
 1. **Skip** when the pathname contains `.` (`disabled()`, L84), or the proxy matcher excludes the path (`api/`, `_next/`, `sitemap`, `robots`, `-/`, `healthz`, …).
-2. **Detect** (L92): `locales.find((l) => path.includes('/' + l + '/') || path.endsWith('/' + l))`. Substring, case-sensitive, first match in `locales` order.
+2. **Detect** (L92): `locales.find((l) => path.includes('/' + l + '/') || path.endsWith('/' + l))`. Substring, case-sensitive, first match in `locales` order. Which path: on 2.4 always the request path; from 2.5 `this.getPathname(req, res)` (L20), which is the `x-sc-rewrite` header an earlier proxy's rewrite set, else the request path (`proxy.js` `getPathname`; code read, nextjs 2.5.2). The dot-skip in step 1 still reads the request path. Nothing before LocaleProxy in the scaffold chain rewrites, so only a custom rewriting proxy placed before it changes the result, and the matrix below is not affected.
 3. **Fallback** when nothing matches: `x-sc-locale` request header → `nextUrl.locale` → `nextUrl.defaultLocale` → `defaultLanguage` option → `'en'`.
 4. **Rewrite** an unprefixed path to `/<locale><path>` and set `x-sc-locale`. A path that already "contains" a locale is not rewritten.
 5. `AppRouterMultisiteProxy` (cannot be skipped in App Router) prefixes `/<site>`; the catch-all gets `/[site]/[locale]/[[...path]]`.

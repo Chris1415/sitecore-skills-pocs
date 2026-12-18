@@ -2,10 +2,12 @@
 name: content-sdk-analytics-events
 description: "Sends Content SDK analytics events: analytics and events plugins, pageView, event, form, identity, field limits, client vs server, bot and editing suppression. Use when adding or debugging tracking calls. Not consent or personalization."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/nextjs 2.4.x with events + analytics-core 2.1.2 and core 2.1.x, Next.js 16 (src/proxy.ts), a SitecoreAI Edge context id, and an analytics identifier on each tracked site language. BotTrackingProxy and botPageView need nextjs/events >= 2.1.0. App Router first; Pages Router deltas noted."
+compatibility: "Requires @sitecore-content-sdk/nextjs 2.4.x or 2.5.x with events + analytics-core 2.1.2 and core 2.1.x (code re-read against nextjs 2.5.2 / core 2.1.5 on 2026-12-17; live measurements keep their own dates), Next.js 16 (src/proxy.ts), a SitecoreAI Edge context id, and an analytics identifier on each tracked site language. BotTrackingProxy and botPageView need nextjs/events >= 2.1.0. App Router first; Pages Router deltas noted."
 metadata:
   author: Christian Hahn
-  version: "0.1.5"
+  version: "0.1.6"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/events@2.1.2, @sitecore-content-sdk/analytics-core@2.1.2, @sitecore-content-sdk/core@2.1.5"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK analytics events

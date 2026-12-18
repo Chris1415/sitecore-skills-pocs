@@ -1,6 +1,6 @@
 # PersonalizeProxy and `personalize` config: lookup
 
-Verified against `@sitecore-content-sdk/nextjs` 2.4.0 / `content` 2.3.0. Paths are relative to `node_modules/@sitecore-content-sdk/`.
+Verified against `@sitecore-content-sdk/nextjs` 2.4.0 / `content` 2.3.0; code re-read against `nextjs` 2.5.2 / `content` 2.4.1 on 2026-12-17. Paths are relative to `node_modules/@sitecore-content-sdk/`.
 
 ## Skip and execution order
 
@@ -68,6 +68,6 @@ Observed in the OOTB condition template code (read via the Marketer MCP, 2026-10
 ## Chain notes
 
 - Scaffold: `defineProxy(preview, botTracking, locale, multisite, redirects, personalize).exec(req)`, built inside the exported `proxy(req, event)` so `BotTrackingProxy` gets `fetchEvent` for `waitUntil`.
-- The scaffold matcher excludes `api/`, `_next/`, `sitecore/api/`, `-/`, `healthz`, sitemap and robots, so a Route Handler under `/api` never passes through the proxy.
-- `sc_bot` is also set on root `public/` files for bot UAs, because the matcher covers them.
+- The scaffold matcher excludes `api/`, `_next/`, `sitecore/api/`, `-/`, `healthz`, sitemap and robots, so a Route Handler under `/api` never passes through the proxy. From `create-content-sdk-app` 2.4.3 (installs nextjs 2.5) it also excludes any path ending in a static extension (`svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|css|js|map|webmanifest`); the 2.4.0 template excluded only `favicon.ico` and `sc_logo.svg` (template read, 2.4.0 and 2.4.3).
+- `sc_bot` on `public/` files for bot UAs depends on that matcher: with the 2.4.0 matcher it is set on every root `public/` file; with the 2.4.3 matcher only on files whose extension is not in the list (`.txt`, `.xml`, `.json`, `.pdf`). An app scaffolded earlier keeps the old matcher until it is changed by hand.
 - Bot tracking skips on localhost and in development unless `SITECORE_ENABLE_BOT_TRACKING=true`; a non-localhost Host header also enables it in a local production build.

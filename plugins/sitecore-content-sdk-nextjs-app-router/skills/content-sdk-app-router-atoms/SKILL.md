@@ -2,10 +2,10 @@
 name: content-sdk-app-router-atoms
 description: "Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps."
 license: Apache-2.0
-compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261021204512 (cli 2.4.0-) and 20261104151713 (cli 2.5.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.0."
+compatibility: "Only @sitecore-content-sdk/nextjs 3.0.0-beta.atoms, exact pins. Measured on 20261021204512 (cli 2.4.0-) and 20261104151713 (cli 2.5.0-); events, personalize and analytics-core are 2.2.0-. Next 16.2+, React 19.2+, Zod 4. Node 18+ for scripts/. Not in latest 2.5.x."
 metadata:
   author: Christian Hahn
-  version: "0.4.1"
+  version: "0.4.2"
   status: beta
   verified: "2026-11-05: upgrade to stamp 20261104151713, Content Kit Container, editing config capabilities (build + start + mock MMS); Design Studio atoms panel seen on 20261021204512. 2026-10-29: scaffold + Content Kit install + custom atom + mock MMS (stamp 20261021204512); tenant facts from 2026-10-02"
 ---
@@ -21,7 +21,7 @@ npm view @sitecore-content-sdk/nextjs dist-tags   # measured on …2026102120451
 ```
 
 - **Atoms exist only under the `beta.atoms` dist-tag.**
-  - It is not in `latest` (2.5.0) or `canary` (3.0.0-canary): neither has an atoms export in `npm view` on 2026-11-04, while `beta.atoms` does. Nor is it in `beta`.
+  - It is not in `latest` (2.5.x) or `canary` (3.0.0-canary): neither has an atoms export in `npm view` on 2026-11-04, while `beta.atoms` does (`latest` re-checked 2026-12-18 on nextjs 2.5.2 / react 2.5.1: still no `./atoms` export). Nor is it in `beta`.
   - `beta` is a stale July canary with no atoms. Never use it.
 - **The tag moves often: it moved three times on 2026-11-04.** On 2026-11-05 `beta.atoms` is `3.0.0-beta.atoms.20261104151713`. Upgrading from `20261021204512` took the pins and § 4's `generateMetadata` line. Re-diff with `content-sdk-upgrade-assistant` for anything newer.
 - **Exact pins only.** The scaffold pins every `@sitecore-content-sdk/*` dependency to one stamp; the package lines differ (nextjs `3.0.0-`, cli `2.4.0-`, events/personalize/analytics-core `2.2.0-`). A `^` range or a mixed stamp is unsupported.

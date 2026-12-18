@@ -2,10 +2,12 @@
 name: content-sdk-component-naming-traps
 description: "Traps when adding or renaming Content SDK components: everything in src/components/ becomes a rendering, map keys are SDK-version sensitive, parameter names collide with template fields. Use when scaffolding, refactoring src/ or upgrading."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/nextjs ≥ 2.x and `sitecore-tools project component generate-map` (ships with @sitecore-content-sdk/cli). Trap 6 fires on @sitecore-content-sdk/content 2.2.x (nextjs 2.3.0) and is reverted on content 2.3.0 (nextjs 2.4.0) with an upstream TODO to re-enable it at the next major — verified against the installed source 2026-09-18. Treat the key derivation as version-sensitive; scripts/assert-map-keys.mjs reads the rule off the installed package."
+compatibility: "Requires @sitecore-content-sdk/nextjs ≥ 2.x and `sitecore-tools project component generate-map` (@sitecore-content-sdk/cli). Trap 6 fires on content 2.2.x (nextjs 2.3.0); content 2.3.0 to 2.4.1 (nextjs 2.4.0 to 2.5.2) key by the verbatim file name, with an upstream TODO to split again at the next major. Code re-read against content 2.4.1 and nextjs 2.5.2 on 2026-12-17; live measurements keep their own dates."
 metadata:
   author: Christian Hahn
-  version: "0.6.4"
+  version: "0.6.5"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/content@2.4.1"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK — Component Naming Traps
@@ -47,7 +49,7 @@ The `sitecore-tools generate-map` step that produces `.sitecore/component-map.ts
 
 - **Stop and ask** if the `componentName` from the rendering contains characters that aren't valid in file paths on Windows (e.g. `<>:"|?*`). Suggest the user rename the rendering in Sitecore first.
 - **Don't relocate the existing `src/components/content-sdk/` folder** — it holds SDK-provided helpers (CdpPageView, SitecoreStyles) and is explicitly excluded in `sitecore.cli.config.ts`.
-- **Don't create a component with a `componentName` that matches a built-in** (`BYOCWrapper`, `FEaaSWrapper`, `Form`) — those are always registered first and your version will be shadowed.
+- **Don't create a component with a `componentName` that matches a built-in** (`BYOCWrapper`, `FEaaSWrapper`, `Form`). The built-ins are registered first, but the app's file does not lose (code read, content 2.4.1 / nextjs 2.5.2; same on content 2.3.0). A file named `Form` makes the generated map import `Form` twice, a duplicate-identifier build error; so do `BYOCWrapper` / `FEaaSWrapper` on Pages Router. In the App Router maps those two are imported under other names (`BYOCServerWrapper`, `BYOCClientWrapper`, …), so there the app's file silently replaces the built-in (the later `Map` key wins) and BYOC / FEaaS stop rendering.
 
 ## Verification
 
@@ -138,7 +140,7 @@ After regen, `.sitecore/component-map.ts` is pristine — `['Navigation_Custom',
 
 ## Worked example #3 — trap 6: the underscore an SDK upgrade ate
 
-**Version window, measured from the installed source.** `@sitecore-content-sdk/content` 2.2.x (shipped with `nextjs` 2.3.0) derives the key with `toPascalCase`; content **2.3.0** (with `nextjs` 2.4.0) sets `componentName: name` again — the verbatim file name — with a `// TODO: enabled using toPascalCase() … with NextJS CSDK major release` beside it (verified 2026-09-18 in `dist/esm/tools/templating/components.js` across three apps on content 2.3.0, and one of them carries a working `['Navigation_Custom', …]` key). So the trap fires in one minor window today and is announced to return at 3.0. **It has not returned in the `3.0.0-beta.atoms` stamp** (measured 2026-10-02): `Foo_Bar.tsx` → key `Foo_Bar` verbatim, and dotted files are **keyed by prefix, not dropped** (`Promo.WithText.tsx` → `Promo` as a variant, `foo.component.tsx` → `foo`). `scripts/assert-map-keys.mjs` reads the rule off whatever is installed instead of trusting this paragraph.
+**Version window, measured from the installed source.** `@sitecore-content-sdk/content` 2.2.x (shipped with `nextjs` 2.3.0) derives the key with `toPascalCase`; content **2.3.0** (with `nextjs` 2.4.0) sets `componentName: name` again — the verbatim file name — with a `// TODO: enabled using toPascalCase() … with NextJS CSDK major release` beside it (verified 2026-09-18 in `dist/esm/tools/templating/components.js` across three apps on content 2.3.0, and one of them carries a working `['Navigation_Custom', …]` key). So the trap fires in one minor window today and is announced to return at 3.0. **It has not returned in the `3.0.0-beta.atoms` stamp** (measured 2026-10-02): `Foo_Bar.tsx` → key `Foo_Bar` verbatim, and dotted files are **keyed by prefix, not dropped** (`Promo.WithText.tsx` → `Promo` as a variant, `foo.component.tsx` → `foo`). Re-read 2026-12-17 on content 2.4.1 (`nextjs` 2.5.2): still verbatim, same TODO (code read). `scripts/assert-map-keys.mjs` reads the rule off whatever is installed instead of trusting this paragraph (it reads the assignment, not the JSDoc example above it; checked on content 2.2.2, 2.3.0 and 2.4.1).
 
 A head app carried `src/components/Navigation_Custom/Navigation_Custom.tsx` against a rendering whose `componentName` was `Navigation_Custom`. It worked for months on SDK 2.2. The 2.2 → **2.3** bump (`nextjs` versions; content 2.1 → 2.2) regenerated the maps and produced:
 

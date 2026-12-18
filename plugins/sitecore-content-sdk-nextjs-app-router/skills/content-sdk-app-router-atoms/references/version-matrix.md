@@ -4,7 +4,7 @@
 
 | package | latest | beta.atoms | canary |
 |---|---|---|---|
-| @sitecore-content-sdk/nextjs, react | 2.5.0 / 2.5.0 | 3.0.0-beta.atoms.20261104151713 (upgrade measured); matrix measured on 20261021204512 | 3.0.0-canary.20261104060918 |
+| @sitecore-content-sdk/nextjs, react | 2.5.2 / 2.5.1 (checked 2026-12-18; was 2.5.0 / 2.5.0 on 2026-11-05; no `./atoms`, `./instrumentation` or `./server-actions` export in the nextjs package) | 3.0.0-beta.atoms.20261104151713 (upgrade measured); matrix measured on 20261021204512 | 3.0.0-canary.20261104060918 |
 | @sitecore-content-sdk/events, personalize, analytics-core | 2.x | 2.2.0-beta.atoms.20261104151713 | — |
 | @sitecore-content-sdk/cli | 2.4.0 | **2.5.0**-beta.atoms.20261104151713; was **2.4.0**-beta.atoms.20261021204512 (`2.3.0-…20261021…` is E404) | 2.5.0-canary.20261104060918 |
 | create-content-sdk-app | 2.4.2 | 2.5.0-beta.atoms.20261104151713 (template read, not scaffolded); scaffold measured on 20261021204512 | 2.5.0-canary.20261104060918 |

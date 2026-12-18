@@ -62,10 +62,13 @@ export function componentNamesFromYaml(yaml) {
 
 /** Key rule of an installed @sitecore-content-sdk/content, from its own templating source. */
 export function keyRuleFromSource(js) {
-  const s = norm(js);
-  const block = s.match(/componentName:\s*([^,\n]+)/);
-  if (!block) return 'unknown';
-  return /toPascalCase\s*\(/.test(block[1]) ? 'pascal-split' : 'verbatim';
+  // Comments go first: the file's JSDoc carries an example `componentName: 'ComponentName'` above the
+  // code, and a first-match on the raw text reads that example instead of the assignment.
+  const s = norm(js).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+  // The value runs to the `moduleName:` that follows it; the cjs build writes `(0, exports.toPascalCase)(name)`.
+  const m = s.match(/componentName:\s*([^\n]*?),\s*moduleName:/) ?? s.match(/componentName:\s*([^\n]+)/);
+  if (!m) return 'unknown';
+  return /toPascalCase/.test(m[1]) ? 'pascal-split' : 'verbatim';
 }
 
 function selfCheck() {
@@ -77,6 +80,10 @@ function selfCheck() {
     [JSON.stringify(componentNamesFromYaml(yaml)), JSON.stringify(['Foo', 'With Space'])],
     [keyRuleFromSource('x.map((n) => ({ componentName: toPascalCase(n), moduleName: toPascalCase(n) }))'), 'pascal-split'],
     [keyRuleFromSource('// TODO: enabled using toPascalCase()\n({ componentName: name,\n moduleName: toPascalCase(name).replace(/x/, "") })'), 'verbatim'],
+    // The shape of the real file (content 2.4.1): a JSDoc example above the assignment. The comment must not decide.
+    [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    // TODO: enabled using `toPascalCase()` with the next major\n    componentName: name,\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'verbatim'],
+    [keyRuleFromSource("({\n  componentName: (0, exports.toPascalCase)(name),\n  moduleName: (0, exports.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n})"), 'pascal-split'],
+    [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    componentName: toPascalCase(name),\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'pascal-split'],
     [keyRuleFromSource('nothing here'), 'unknown'],
   ];
   const bad = cases.filter(([got, want]) => got !== want);

@@ -16,7 +16,7 @@
  * It also prints the component-map KEY RULE of the installed and the target
  * `@sitecore-content-sdk/content` — `verbatim` (key = file name) or `pascal-split` (key =
  * toPascalCase(name), which eats `_` and `-`) — read off each package's own templating
- * source, because the rule flipped between content 2.2.x and 2.3.0 and is announced to flip
+ * source (the assignment, not the JSDoc example above it), because the rule flipped between content 2.2.x and 2.3.0 and is announced to flip
  * back at the next major (content-sdk-component-naming-traps, trap 6). A differing pair plus
  * any `[-_]` folder under src/components/ is a WARN: that component's key changes on the bump
  * and no other gate sees a generated file change meaning.
@@ -88,9 +88,13 @@ export function pickCliVersion(installed, cliVersions) {
 
 /** Component-map key rule from a content package's templating source (trap 6 is version-sensitive). */
 export function keyRuleFromSource(js) {
-  const m = norm(js).match(/componentName:\s*([^,\n]+)/);
+  // Comments go first: the file's JSDoc carries an example `componentName: 'ComponentName'` above the
+  // code, and a first-match on the raw text reads that example instead of the assignment.
+  const s = norm(js).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+  // The value runs to the `moduleName:` that follows it; the cjs build writes `(0, exports.toPascalCase)(name)`.
+  const m = s.match(/componentName:\s*([^\n]*?),\s*moduleName:/) ?? s.match(/componentName:\s*([^\n]+)/);
   if (!m) return 'unknown';
-  return /toPascalCase\s*\(/.test(m[1]) ? 'pascal-split' : 'verbatim';
+  return /toPascalCase/.test(m[1]) ? 'pascal-split' : 'verbatim';
 }
 
 /** Added/removed lines of a unified diff between two normalized texts, each checked
@@ -123,6 +127,10 @@ function selfCheck() {
     [norm('﻿a\r\nb  \r\n\r\n'), 'a\nb'],
     [keyRuleFromSource('({ componentName: toPascalCase(name), moduleName: toPascalCase(name) })'), 'pascal-split'],
     [keyRuleFromSource('// TODO: enabled using toPascalCase()\n({ componentName: name,\n moduleName: toPascalCase(name).replace(/x/, "") })'), 'verbatim'],
+    // The shape of the real file (content 2.4.1): a JSDoc example above the assignment. The comment must not decide.
+    [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    // TODO: enabled using `toPascalCase()` with the next major\n    componentName: name,\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'verbatim'],
+    [keyRuleFromSource("({\n  componentName: (0, exports.toPascalCase)(name),\n  moduleName: (0, exports.toPascalCase)(name).replace(/[^\\w]+/g, ''),\n})"), 'pascal-split'],
+    [keyRuleFromSource("/**\n * @example\n * {\n *  componentName: 'ComponentName',\n *  moduleName: 'ComponentName'\n * }\n */\nx.map((filePath) => {\n  return {\n    filePath,\n    componentName: toPascalCase(name),\n    moduleName: toPascalCase(name).replace(/[^\\w]+/g, ''),\n  };\n});"), 'pascal-split'],
     [keyRuleFromSource('no templating here'), 'unknown'],
     [JSON.stringify(hunkReport('x\ny', 'x\nz', 'q\nz')), JSON.stringify([{ sign: '+', line: 'z', inApp: true }, { sign: '-', line: 'y', inApp: false }])],
   ];

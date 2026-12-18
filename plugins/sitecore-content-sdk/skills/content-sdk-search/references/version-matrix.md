@@ -10,8 +10,9 @@ You pin `@sitecore-content-sdk/search` by pinning `@sitecore-content-sdk/nextjs`
 | 2.1 / 2.2 | ^0.3.0 | CDP `sessionId` |
 | 2.3.0 | ^0.4.0 | `locale`, `facet` |
 | **2.4.0** | **^0.5.0** | `suggest()`, MLT (`seedItemId`, `seedItemUrl`) |
+| 2.5.x (nextjs 2.5.2 / react 2.5.1) | ^0.5.0 | — (same `search` 0.5.0 files, same hooks; package diff, 2026-12-17) |
 
-npm dist-tags on 2026-10-02: `latest` 0.5.0; `canary` 0.5.0-canary.20260908 (older than latest); `beta.atoms` 0.4.0-beta.atoms.20260930 — **behind** `latest` for search (no facets, suggest or MLT) despite the newer date. Do not use it for search.
+npm dist-tags on 2026-12-17: `latest` 0.5.0; `canary` 0.6.0-canary.20261217; `beta.atoms` 0.6.0-beta.atoms.20261217; `canary-hotfix` 0.5.1-canary-hotfix.20261208. The `beta.atoms` 0.6.0 tarball has the same `types/` and `dist/` as 0.5.0 (tarball diff, 2026-12-17), so it carries facets, suggest and MLT. On 2026-10-02 `beta.atoms` was 0.4.0 and behind `latest` (no facets, suggest or MLT): tags move, so run `npm view @sitecore-content-sdk/search dist-tags` and read the types before using a pre-release for search.
 
 - `search` declares `engines.node >= 24`. Check the hosting Node major (Vercel project setting) before relying on it.
 - The SYNC starter's component code uses none of facets, suggest, MLT or locale even where its lockfile allows them: that is non-adoption, not a version lock.

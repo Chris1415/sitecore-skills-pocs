@@ -2,6 +2,16 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.46.0 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.28.2, `sitecore-content-sdk-nextjs-app-router` 0.13.3, `sitecore-setup` 0.6.1: 17 skills re-checked against Content SDK 2.5 (nextjs 2.5.2, react 2.5.1, content 2.4.1, core 2.1.5). Both package sets were installed side by side and compared; 28 findings survived a second, adversarial check and are fixed. All of it is read from the packages and the scaffolder. Nothing was run on a live system, so dated live measurements keep the versions they were taken on.
+  - Wrong before, right now: item-level revalidation no longer needs a canary (stable 2.5.2 has the fixes); the item cache-tag builder is public from 2.5; the webhook site match is not case-sensitive; debug logging no longer prints the editing secret on 2.5; a component named like a built-in breaks the generated map (it is not shadowed); the generated-map sample uses the real import names.
+  - New in 2.5 and now covered: style head links need the client context id; `?site=` switches the site only in draft mode; `javascript:` URLs are removed from links and rich text; LocaleProxy reads the rewritten path; RedirectsProxy recognises the request locale; three new Design Library failure modes; the layout request carries site, path and language as variables.
+  - Scripts: `assert-map-keys.mjs` and `upgrade-surface.mjs` read the component-map key rule from the code, no longer from a JSDoc example.
+  - Ten skills now state what they were re-read against as `metadata.verified_against` and `metadata.verified_on`.
+
 ## 0.45.0 — 2026-12-15
 
 ### Changed
