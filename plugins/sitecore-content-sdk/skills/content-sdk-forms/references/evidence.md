@@ -59,7 +59,7 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | Webhook | 2026-12-18 | One real submission from the editing host to a throwaway receiver: method, headers, auth header, body shape and types recorded (values not kept) | receiver of our own |
 | Webhook fails | 2026-12-18 | Four submissions with the receiver answering 500, slowly (25 s), not at all (120 s) and 400 with a body: calls counted, retries watched for 4 minutes, the visitor's screen recorded. One submission stopped by reCAPTCHA made no call. Form events in the editing host are not sent | receiver of our own |
 | Redirect | 2026-12-18 | Submit action "Redirect to URL" with a published thank-you page: one live submission landed on it; the script's redirect code read (`window.top`, `http://` prefix, field values as parameters, a `summary-page` lookup not followed up) | live site, by hand |
-| Analytics live | 2026-12-18 | Published page, consent given: the Forms dashboard showed 2 interactions, 1 submission, 0 views within minutes. Browser trace: `VIEWED` dispatched at 248 ms, Events SDK started seconds later, no FORM `VIEWED` POST; `INTERACTED` sent. Hold-and-replay fix: live `FORM VIEWED` POST when consent was given on the page; with consent stored, `VIEWED` fired 1 ms before `Form` added its listener on five of five loads and was still lost, so the hold now always delays `VIEWED` one task. After that: one `FORM VIEWED` POST on six of six loads (consent given on the page, then five reloads with consent stored) | live site, browser trace |
+| Analytics live | 2026-12-18 | Published page, consent given: the Forms dashboard showed 2 interactions, 1 submission, 0 views within minutes. Browser trace: `VIEWED` dispatched at 248 ms, Events SDK started seconds later, no FORM `VIEWED` POST; `INTERACTED` sent. Hold-and-replay fix: live `FORM VIEWED` POST when consent was given on the page; with consent stored, `VIEWED` fired 1 ms before `Form` added its listener on five of five loads and was still lost, so the hold now always delays `VIEWED` one task. After that: one `FORM VIEWED` POST on six of six loads (consent given on the page, then five reloads with consent stored). The dashboard then showed 3 views for 7 `FORM VIEWED` POSTs from automated test loads (the docs say it counts every `VIEWED` event); why 4 were not counted is open | live site, browser trace |
 
 ## Official documentation
 
@@ -84,6 +84,7 @@ Official documentation checked through the vendor's documentation search on 2026
 | Field, validation, page and style rules of the builder | P33 (all `[source: docs]` today) |
 | reCAPTCHA keys, domains, challenge behaviour | partly seen 2026-12-18: the builder has no key setting; invisible reCAPTCHA showed a picture challenge to a headless browser and nothing was sent |
 | The consent wrapper | section 5 of `security-and-privacy.md` |
+| Why the dashboard counted 3 of 7 `FORM VIEWED` POSTs (deduplication, bot filtering or delay) | count POSTs from separate real browsers and compare a day later |
 | What the `summary-page` element of the form script does | read the script and build a form with a summary page |
 | Submit under a CSP; a reCAPTCHA challenge under a CSP | P28 with a CSP on the page |
 | Cookies set by the third-party hosts | not planned yet |
