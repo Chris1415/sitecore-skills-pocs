@@ -22,7 +22,7 @@ Each of these calls sends the visitor's IP address to a third party. Whether any
 
 ## 2. The consent wrapper and the event hold
 
-The **event hold** is needed in every app. The real form's script sends `VIEWED` while `Form` is still inserting the markup: `Form` adds its listener 1 ms later, on every one of five live loads **[confirmed 2026-12-18, live site]**. So `VIEWED` reaches no listener even when the Events SDK is already running, and a consent-gated or deferred init (seconds later) loses it as well. On a live site with consent, the Forms dashboard then showed interactions and a submission but 0 views **[confirmed 2026-12-18, live site]**. The hold keeps `VIEWED` always, and the other events until init, then sends them one task after init, when `Form` listens. Unit-tested in a real head app (live order, hold, order, pass-through when ready, nothing without consent) **[confirmed 2026-12-18, unit tests]**; the hold's first version (without the one-task delay) sent `FORM VIEWED` live when consent was given on the page **[confirmed 2026-12-18, live site]**; the stored-consent case after the delay is **[unproven]**.
+The **event hold** is needed in every app. The real form's script sends `VIEWED` while `Form` is still inserting the markup: `Form` adds its listener 1 ms later, on every one of five live loads **[confirmed 2026-12-18, live site]**. So `VIEWED` reaches no listener even when the Events SDK is already running, and a consent-gated or deferred init (seconds later) loses it as well. On a live site with consent, the Forms dashboard then showed interactions and a submission but 0 views **[confirmed 2026-12-18, live site]**. The hold keeps `VIEWED` always, and the other events until init, then sends them one task after init, when `Form` listens. Unit-tested in a real head app (live order, hold, order, pass-through when ready, nothing without consent) **[confirmed 2026-12-18, unit tests]**; live, the hold sent one `FORM VIEWED` on every load: consent given on the page and five reloads with consent stored, six of six **[confirmed 2026-12-18, live site]**.
 
 The **consent wrapper** is **[unproven]**: it type-checks (`tsc --noEmit`) in a fresh App Router scaffold with the consent store of `content-sdk-tracking-consent`, and the generated maps still list only the built-in `Form`, but it has not run in a browser. Probe it before you rely on it (section 5).
 
@@ -190,7 +190,7 @@ Not measured **[unproven]**: the `"test": true` flag from "Test webhook", a retr
 
 1. Scratch scaffold, `next build && next start`, desktop user agent, the consent assets installed.
 2. No consent: the page must make no request to any host in section 1, and show the notice.
-3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST after the init, no page error, and a form view on the Forms dashboard.
+3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST after the init, no page error, and a form view on the Forms dashboard (the POST part is confirmed for the hold alone, 2026-12-18).
 4. `next dev` or draft mode: the form works, no uncaught `[IE-002]`, no FORM POST.
 5. Switch the locale in place: the form text follows.
 
