@@ -53,9 +53,8 @@ The SDK sends the page locale as `?language=` and sets `lang` on the host **[con
 ## Styling
 
 - Head-app hooks: `params.styles` becomes the host div's class (trailing space trimmed), `params.RenderingIdentifier` its id **[confirmed 2026-12-17, local]**.
-- The form brings a wrapper with its own style from the builder: three `<style>` elements on the probed form **[confirmed 2026-12-18, real form]**. Class names seen on the real markup include `main-form-wrapper` and `submit-button`; inputs carry a `data-type` attribute; the `<form>` carries `data-formid`, `data-success-action`, `data-fail-action` **[confirmed 2026-12-18, real form]**. `scripts/probe-publisher.sh` lists the class names of your form.
-- Scope your CSS under the host class (for example `.contact-form .submit-button`) so it cannot leak. How your rules and the form's style elements win against each other was not measured **[unproven]**: check in a browser after every builder style change.
-- The builder style is the first choice for look and feel; head-app overrides depend on markup you do not own.
+- The form brings a wrapper with its own style from the builder: three `<style>` elements on the probed form, per-item rules up to specificity 0,2,1 **[confirmed 2026-12-18, real form]**. The `<form>` carries `data-formid`, `data-success-action`, `data-fail-action`.
+- Two ways to own the look, builder style or a base theme in code, and how to build the base theme: `theming.md`.
 
 ## Cache Components
 

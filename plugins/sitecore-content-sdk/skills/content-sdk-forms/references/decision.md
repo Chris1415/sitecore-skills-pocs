@@ -8,7 +8,7 @@ Make this decision at planning time, with the operator, before any component wor
 2. **Where must the data end up, and where may it pass through?** SitecoreAI Forms sends it only to one webhook per form, through Sitecore's endpoint. Anything else (store first, write to two systems, read back later) needs a receiver you build, or a coded form.
 3. **Must labels, hints and messages be Sitecore content?** (Sitecore workflow, translation together with the site's items, editing on the page.) SitecoreAI Forms keeps them in the builder, with its own multilingual form versions.
 4. **What do consent and the CSP allow?** SitecoreAI Forms loads third-party scripts when it is inserted and needs inline script allowance.
-5. **Must the form follow the design system exactly?** SitecoreAI Forms brings its own markup and style elements.
+5. **Must the form follow the design system exactly?** SitecoreAI Forms brings its own markup and style elements. A base theme in code gets every form close to the design system (`theming.md`), but the markup, the custom drop-down and the focus order stay Sitecore's.
 6. **Does the form need app logic** (prefill from a session, a live lookup, steps that depend on your data)?
 
 If questions 1 and 2 favour SitecoreAI Forms and none of 3 to 6 is a hard requirement, choose SitecoreAI Forms. One hard "yes" in 3 to 6 usually means a coded form.

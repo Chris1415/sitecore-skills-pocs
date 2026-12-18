@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.5.2, react 2.5.1, content 2.4.1 (local probes 2026-12-17, re-run 2026-12-18), Next.js 16 App Router; real-form probes on a SitecoreAI environment 2026-12-18. Version floors: context id header from content 2.4.0, page language from content 2.3.0. Scripts: Node 18+, bash and curl; browser probes need Playwright."
 metadata:
   author: Christian Hahn
-  version: "0.1.1"
+  version: "0.2.0"
   verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
   verified_on: "2026-12-18"
   verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, 4 read checks on the environment; end-to-end test: not run yet"
@@ -53,7 +53,7 @@ Decide at planning time. The short version:
 | Marketers must build and change forms without a deploy | The form needs app logic: live lookups, conditional steps from your data, prefill from a session, multi-system writes |
 | A webhook is an acceptable destination | Data must be stored or read back in your own system first, or must not leave your stack through a third party |
 | The builder's fields, validation and multi-page flow are enough | Labels and messages must be Sitecore content (Sitecore workflow, translated with the site's items, edited on the page) |
-| The form's own look (its style elements, fixed class names) can be accepted or overridden | The form must match the design system exactly and pass your own accessibility review |
+| The look can come from the builder, or from a base theme in code that keys on Sitecore's class names | The form must match the design system exactly and pass your own accessibility review |
 | Third-party scripts on load are acceptable behind a consent gate | No third-party call may happen, or a strict CSP without `'unsafe-inline'` is mandatory |
 
 Open `references/decision.md` for the full list of possibilities and limits of each, the questions to ask the operator, and the hand-over to the coded-form skills.
@@ -78,7 +78,7 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 5. **Set the public context id.** `Form` uses only `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (`api.edge.clientContextId`). Without it nothing loads, there is no error box, and the console shows one `[MV-006]` warning **[confirmed 2026-12-17, local]**. The docs ask for a separate public context id with only the needed scopes **[source: docs]**; which scopes the form needs is **[unproven]**.
 6. **Gate the form behind consent.** The form's scripts call third-party hosts as soon as the HTML is inserted, before any interaction and whether or not a matching field exists **[confirmed 2026-12-18, real form]**. Swap the `Form` entry in the provider's component map for a consent-gated wrapper, and stop `form:engage` when events cannot be sent. Code and reasons: `references/security-and-privacy.md`. The wrapper and the guard are **[unproven]**.
 7. **Allow the form in the CSP.** Host list and directives: `references/security-and-privacy.md`.
-8. **Style against what the form gives you.** Details: `references/head-app.md` § Styling.
+8. **Decide who owns the look: the builder or a base theme in code.** A builder style is per form and one fixed look; a base theme in the head app (one global stylesheet under `.main-form-wrapper form[data-formid][data-formid]`, mapped to the site's tokens) styles every form, follows light and dark, and outranks the builder's rules **[confirmed 2026-12-18, real form]**. With a design system, ship the base theme, then marketers build any form with the defaults. Recipe, markup map, hiding the form after success: `references/theming.md`.
 9. **Check on preview and live.** Publish the page as usual: an unpublished page is a 404 on live **[confirmed 2026-12-18]**. Whether the form shows in the editing host is **[unproven]**.
 
 ## What the browser does

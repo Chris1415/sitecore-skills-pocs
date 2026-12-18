@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.0 — 2026-12-18
+
+### Added
+
+- `sitecore-content-sdk` 0.30.0, `content-sdk-forms` 0.2.0: theming. Two ways to own a form's look: the builder style (per form, one fixed look, no deploy) or a base theme in the head app that styles every form, follows light and dark and outranks the builder's rules. New `references/theming.md`: when to use which, why the scope `.main-form-wrapper form[data-formid][data-formid]` wins, a map of the form's markup, a starting stylesheet, hiding the fields after a successful submit, and how to check it. Measured on a real form.
+
 ## 0.47.1 — 2026-12-18
 
 ### Changed

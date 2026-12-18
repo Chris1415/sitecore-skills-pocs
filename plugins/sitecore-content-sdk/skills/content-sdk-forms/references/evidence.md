@@ -55,6 +55,7 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | P28 | 2026-12-18 | Submit body and answer shape; webhook answer passed to the browser; foreign origin accepted; untouched form submits | `scripts/probe-submit.mjs` (WRITES) |
 | CSP review | 2026-12-18 | Independent review: the real form rendered under both prescribed CSPs (nonce + `'strict-dynamic'`; `'unsafe-inline'` + host list) with no violation at load, `VIEWED` fired, reCAPTCHA loaded; a nonce without `'strict-dynamic'` blocked the form's script. Not tested: submit under a CSP, a reCAPTCHA challenge (`frame-src`) | by hand, outside this skill's scripts |
 | Re-run | 2026-12-18 | `probe-publisher.sh` (all checks PASS, 3 `<style>` elements, 1 `<script>`) and `probe-form-render.mjs` (PASS; third-party calls about 20 to 30 ms after insertion in this run) on the real form, read-only, masked output | `scripts/probe-publisher.sh`, `scripts/probe-form-render.mjs` |
+| Theme | 2026-12-18 | A base theme under `.main-form-wrapper form[data-formid][data-formid]` rendered on the real markup with a site's tokens, light and dark: title, labels, inputs, check box, button take the theme's colours; seen again in the editing host after deploy. Builder per-item rules measured up to 0,2,1. Success: the script clears the fields and shows `.success-popup` with an inline `display: block`; hiding the fields on that state tested with the message forced on | `theming.md` |
 
 ## Official documentation
 
@@ -77,7 +78,7 @@ Official documentation checked through the vendor's documentation search on 2026
 | A pushed form change without a page publish | P31 |
 | Scopes a public context id needs | P34 |
 | Field, validation, page and style rules of the builder | P33 (all `[source: docs]` today) |
-| reCAPTCHA keys, domains, challenge behaviour | not planned yet |
+| reCAPTCHA keys, domains, challenge behaviour | partly seen 2026-12-18: the builder has no key setting; invisible reCAPTCHA showed a picture challenge to a headless browser and nothing was sent |
 | The consent wrapper and the event guard | section 5 of `security-and-privacy.md` |
 | Submit under a CSP; a reCAPTCHA challenge under a CSP | P28 with a CSP on the page |
 | Cookies set by the third-party hosts | not planned yet |

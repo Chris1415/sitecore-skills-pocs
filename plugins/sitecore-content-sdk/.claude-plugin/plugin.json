@@ -2,7 +2,7 @@
   "name": "sitecore-content-sdk",
   "displayName": "Sitecore Content SDK - Core",
   "description": "Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, SitecoreAI Forms, upgrades. Install with a router plugin.",
-  "version": "0.29.1",
+  "version": "0.30.0",
   "license": "Apache-2.0",
   "author": {
     "name": "Christian Hahn"

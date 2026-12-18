@@ -50,6 +50,8 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 6. Style
    - Options tab, or a style from the Styles builder. A style edited later is
      NOT applied to forms that use it: re-apply it on each form.
+   - If the site ships a base theme for forms (theming.md), leave colours,
+     fonts, field frames and the button on the defaults: the theme sets them.
 
 7. Where it is available
    - Settings > "Forms available on": <sites>. Saving with no site selected
