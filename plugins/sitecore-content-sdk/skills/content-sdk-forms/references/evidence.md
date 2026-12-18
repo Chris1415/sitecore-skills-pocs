@@ -58,6 +58,8 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | Theme | 2026-12-18 | A base theme under `.main-form-wrapper form[data-formid][data-formid]` rendered on the real markup with a site's tokens, light and dark: title, labels, inputs, check box, button take the theme's colours; seen again in the editing host after deploy. Builder per-item rules measured up to 0,2,1. Success: the script clears the fields and shows `.success-popup` with an inline `display: block`; hiding the fields on that state tested with the message forced on | `theming.md` |
 | Webhook | 2026-12-18 | One real submission from the editing host to a throwaway receiver: method, headers, auth header, body shape and types recorded (values not kept) | receiver of our own |
 | Webhook fails | 2026-12-18 | Four submissions with the receiver answering 500, slowly (25 s), not at all (120 s) and 400 with a body: calls counted, retries watched for 4 minutes, the visitor's screen recorded. One submission stopped by reCAPTCHA made no call. Form events in the editing host are not sent | receiver of our own |
+| Redirect | 2026-12-18 | Submit action "Redirect to URL" with a published thank-you page: one live submission landed on it; the script's redirect code read (`window.top`, `http://` prefix, field values as parameters, a `summary-page` lookup not followed up) | live site, by hand |
+| Analytics live | 2026-12-18 | Published page, consent given: the Forms dashboard showed 2 interactions, 1 submission, 0 views within minutes. Browser trace: `VIEWED` dispatched at 248 ms, Events SDK started seconds later, no FORM `VIEWED` POST; `INTERACTED` sent. Hold-and-replay fix unit-tested in the head app; dashboard after the fix not yet seen | live site, browser trace |
 
 ## Official documentation
 
@@ -81,6 +83,7 @@ Official documentation checked through the vendor's documentation search on 2026
 | Scopes a public context id needs | P34 |
 | Field, validation, page and style rules of the builder | P33 (all `[source: docs]` today) |
 | reCAPTCHA keys, domains, challenge behaviour | partly seen 2026-12-18: the builder has no key setting; invisible reCAPTCHA showed a picture challenge to a headless browser and nothing was sent |
-| The consent wrapper and the event guard | section 5 of `security-and-privacy.md` |
+| The consent wrapper; a form view counted after the event hold | section 5 of `security-and-privacy.md` |
+| What the `summary-page` element of the form script does | read the script and build a form with a summary page |
 | Submit under a CSP; a reCAPTCHA challenge under a CSP | P28 with a CSP on the page |
 | Cookies set by the third-party hosts | not planned yet |

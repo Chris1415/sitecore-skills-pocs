@@ -20,24 +20,60 @@ Each of these calls sends the visitor's IP address to a third party. Whether any
 
 **Rule: do not insert the form before consent.** Which consent category covers these calls is the privacy owner's decision; the code below uses `functional`, in one place.
 
-## 2. The consent wrapper and the event guard [unproven]
+## 2. The consent wrapper and the event hold
 
-Both pieces below are **[unproven]**: they are built from facts that were probed, but the wrapper itself has not been run in a browser. What was checked on 2026-12-18: the three files type-check (`tsc --noEmit`) in a fresh App Router scaffold with the consent store of `content-sdk-tracking-consent`, and the generated maps still list only the built-in `Form`. Probe the behaviour before you rely on it (section 5).
+The **event hold** is needed by every app that starts the Events SDK after the form appears: the form sends `VIEWED` once, about 25 to 250 ms after insertion, and a consent-gated or deferred init finishes seconds later, so the view is lost. On a live site with consent, the Forms dashboard then showed interactions and a submission but 0 views **[confirmed 2026-12-18, live site]**. The hold keeps the events and sends them once init has finished; it ran in a real head app's unit tests (hold, order, pass-through when ready, nothing without consent) **[confirmed 2026-12-18, unit tests]**; the view reaching the dashboard after the fix is **[unproven]**.
+
+The **consent wrapper** is **[unproven]**: it type-checks (`tsc --noEmit`) in a fresh App Router scaffold with the consent store of `content-sdk-tracking-consent`, and the generated maps still list only the built-in `Form`, but it has not run in a browser. Probe it before you rely on it (section 5).
 
 What they rely on:
 
 - `Form` is resolved from the client map that `src/Providers.tsx` passes to `SitecoreProvider` **[source: code]**; removing it from that map changed what rendered **[confirmed 2026-12-17, mock HTML]**. So replacing that one entry swaps the component without touching the generated files.
 - `Form` listens for `form:engage` on its host div, in the bubbling phase **[source: code]**. A capturing listener on an element around it runs first and can stop the event (standard DOM order).
-- Without `initContentSdk`, each forwarded event is an uncaught rejection `[IE-002]` **[confirmed 2026-12-17, mock HTML]**.
+- Without `initContentSdk`, each forwarded event is an uncaught rejection `[IE-002]` **[confirmed 2026-12-17, mock HTML]**, and the event is gone: `initContentSdk` does not replay it.
 
 The files live outside `src/components/`, because every file there becomes a rendering, and a file named `Form` breaks the generated map.
 
 ```ts
 // src/lib/forms/events-ready.ts
 let ready = false;
-/** Call right after initContentSdk(...) in the consent-gated Bootstrap. */
-export const markEventsReady = () => { ready = true; };
+let resolveReady: () => void = () => {};
+const readyPromise = new Promise<void>((r) => { resolveReady = r; });
+/** Call right after initContentSdk(...) resolves in the consent-gated Bootstrap. */
+export const markEventsReady = () => { ready = true; resolveReady(); };
 export const eventsReady = () => ready;
+export const whenEventsReady = () => readyPromise;
+```
+
+```ts
+// src/lib/forms/form-event-hold.ts
+import { eventsReady, whenEventsReady } from './events-ready';
+
+/** Holds form:engage until init has finished, then sends each held event again, in order. */
+export function installFormEventHold(root: EventTarget): () => void {
+  const replays = new WeakSet<Event>();
+  let held: { target: EventTarget; detail: unknown }[] = [];
+  let active = true;
+  const onEngage = (e: Event) => {
+    if (replays.has(e) || eventsReady() || !e.target) return;
+    e.stopPropagation(); // capture phase: before the SDK listener on the host div
+    held.push({ target: e.target, detail: (e as CustomEvent).detail });
+    if (held.length === 1) {
+      whenEventsReady().then(() => {
+        if (!active) return;
+        const queue = held; held = [];
+        for (const { target, detail } of queue) {
+          if (target instanceof Node && !target.isConnected) continue;
+          const replay = new CustomEvent('form:engage', { bubbles: true, detail });
+          replays.add(replay);
+          target.dispatchEvent(replay);
+        }
+      });
+    }
+  };
+  root.addEventListener('form:engage', onEngage, true);
+  return () => { active = false; held = []; root.removeEventListener('form:engage', onEngage, true); };
+}
 ```
 
 ```tsx
@@ -46,22 +82,19 @@ export const eventsReady = () => ready;
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { Form, useSitecore } from '@sitecore-content-sdk/nextjs';
 import { useAllows, openConsentSettings } from 'src/lib/consent/consent-store';
-import { eventsReady } from './events-ready';
+import { installFormEventHold } from './form-event-hold';
 
 type FormProps = ComponentProps<typeof Form>;
 
 export default function ConsentGatedForm(props: FormProps) {
   const { page } = useSitecore();
   const allowed = useAllows('functional'); // the category your privacy owner picked
-  const guardRef = useRef<HTMLDivElement>(null);
+  const holdRef = useRef<HTMLDivElement>(null);
 
-  // Stop form:engage before the SDK listener when events cannot be sent (dev, preview, no consent).
+  // Hold form:engage until the Events SDK is ready (dev, preview, no consent, init still running).
   useEffect(() => {
-    const el = guardRef.current;
-    if (!el) return;
-    const stop = (e: Event) => { if (!eventsReady()) e.stopPropagation(); };
-    el.addEventListener('form:engage', stop, true);
-    return () => el.removeEventListener('form:engage', stop, true);
+    const el = holdRef.current;
+    return el ? installFormEventHold(el) : undefined;
   }, [allowed]);
 
   if (!allowed && !page.mode.isEditing) {
@@ -74,7 +107,7 @@ export default function ConsentGatedForm(props: FormProps) {
     );
   }
   return (
-    <div ref={guardRef}>
+    <div ref={holdRef}>
       <Form key={`${page.locale}:${props.params.FormId}`} {...props} />
     </div>
   );
@@ -94,7 +127,8 @@ Notes:
 
 - `useAllows` and `openConsentSettings` come from the consent store of `content-sdk-tracking-consent`. Call `markEventsReady()` in that skill's Bootstrap, right after `initContentSdk(...)`.
 - In editing the form renders without the gate, so authors see it. `Form` sends no events in editing **[confirmed 2026-12-17, mock HTML]**, but the third-party calls still happen in the editor.
-- A `VIEWED` that fires before init has finished is stopped, not sent. That loses a view rather than throwing.
+- A `VIEWED` that fires before init has finished is held and sent after init. Never just drop it: dropping was this skill's first advice and loses every view. Without consent, or in `next dev` and preview, init never runs and nothing is sent.
+- Without the consent wrapper (the form allowed for everyone), install the hold once on `document` from a small client component next to Bootstrap: same function, `installFormEventHold(document)`.
 - On a change from granted to denied, reload the page, as `content-sdk-tracking-consent` prescribes: inserted scripts cannot be unloaded.
 - The extra wrapper `div` sits outside the host div; `params.styles` still lands on the host.
 
@@ -149,12 +183,12 @@ Not measured **[unproven]**: the `"test": true` flag from "Test webhook", a retr
 
 **What a webhook receiver must do** (building one is not covered by this skill): require the authentication configured in the builder (OAuth2, Basic or API key) so only Sitecore can call it; treat every field and `domain` as untrusted input from anyone on the internet; validate type, length and format of every field and reject the rest; expect empty, duplicate and bot submissions and rate-limit; keep the reCAPTCHA token out of storage and logs (the secret to verify it is Sitecore's, not yours **[confirmed 2026-12-18]**: the builder has no key setting); recognise `"test": true` payloads from the builder's "Test webhook" **[source: docs]**; fetch each uploaded file before answering success, because the docs say files are deleted immediately after a successful webhook delivery (otherwise within 24 hours of upload if the form was submitted, within an hour of upload if not) **[source: docs]**; and answer with a short fixed body that carries no data from your systems, because that body is shown to the browser.
 
-## 5. Probing the wrapper and the guard (still open)
+## 5. Probing the wrapper and the hold (still open)
 
 1. Scratch scaffold, `next build && next start`, desktop user agent, the consent assets installed.
 2. No consent: the page must make no request to any host in section 1, and show the notice.
-3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST, no page error.
+3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST after the init, no page error, and a form view on the Forms dashboard.
 4. `next dev` or draft mode: the form works, no uncaught `[IE-002]`, no FORM POST.
 5. Switch the locale in place: the form text follows.
 
-Until this has run, keep the **[unproven]** mark on section 2 in any plan or review.
+Until this has run, keep the **[unproven]** mark on the wrapper in any plan or review.

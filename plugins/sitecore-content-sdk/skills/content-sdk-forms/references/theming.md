@@ -87,7 +87,7 @@ A starting skeleton (replace the `--your-*` names with your tokens):
 
 With the submit action "Success message", the form's script clears the fields and sets `style="display: block"` on the `.success-popup` inside the form; the fields and the button stay on screen **[confirmed 2026-12-18, real form]** (script read; the cleared form with the message under the button seen in the editing host). On a sign-up form that invites a second submit. Two ways out:
 
-- **Builder (marketer):** submit action "Redirect to URL" with a thank-you page **[source: docs]**.
+- **Builder (marketer):** submit action "Redirect to URL" with a thank-you page **[confirmed 2026-12-18, live site]**. Enter the full live `https://` URL: a value without `http` gets `http://` in front, the URL is fixed per environment (re-set it after "Copy to environment"), and the editor's preview link carries the editing secret into public markup. Leave "Dynamic URL parameters" empty unless the thank-you page needs a value: those field values end up in browser history, server logs and analytics.
 - **Base theme (code):** hide everything but the text items once the success message shows. The fail message leaves the form as it is, so the visitor can try again:
 
 ```css

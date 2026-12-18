@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.5.2, react 2.5.1, content 2.4.1 (local probes 2026-12-17, re-run 2026-12-18), Next.js 16 App Router; real-form probes on a SitecoreAI environment 2026-12-18. Version floors: context id header from content 2.4.0, page language from content 2.3.0. Scripts: Node 18+, bash and curl; browser probes need Playwright."
 metadata:
   author: Christian Hahn
-  version: "0.2.2"
+  version: "0.2.3"
   verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
   verified_on: "2026-12-18"
   verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, a second real form placed, styled and submitted to a receiver of our own, 4 read checks on the environment; end-to-end test: not run yet"
@@ -76,10 +76,10 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 3. **Probe the form before you wire anything:** `scripts/probe-publisher.sh` (read-only). It checks the status codes below and lists the hosts and class names the form HTML names.
 4. **Leave the component to the SDK.** The generated component map registers the built-in `Form` by itself **[confirmed 2026-12-18, local]**. Never add `src/components/Form.tsx`: the generated map then imports two `Form` bindings and does not compile **[confirmed 2026-12-18, local]**. For props, use `ComponentProps<typeof Form>`; `FormProps` is not exported **[confirmed 2026-12-18, local]**.
 5. **Set the public context id.** `Form` uses only `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` (`api.edge.clientContextId`). Without it nothing loads, there is no error box, and the console shows one `[MV-006]` warning **[confirmed 2026-12-17, local]**. The docs ask for a separate public context id with only the needed scopes **[source: docs]**; which scopes the form needs is **[unproven]**.
-6. **Gate the form behind consent.** The form's scripts call third-party hosts as soon as the HTML is inserted, before any interaction and whether or not a matching field exists **[confirmed 2026-12-18, real form]**. Swap the `Form` entry in the provider's component map for a consent-gated wrapper, and stop `form:engage` when events cannot be sent. Code and reasons: `references/security-and-privacy.md`. The wrapper and the guard are **[unproven]**.
+6. **Gate the form behind consent.** The form's scripts call third-party hosts as soon as the HTML is inserted, before any interaction and whether or not a matching field exists **[confirmed 2026-12-18, real form]**. Swap the `Form` entry in the provider's component map for a consent-gated wrapper, and **hold** `form:engage` until the Events SDK has started, then send it: the form fires `VIEWED` before a consent-gated init finishes, and a dropped view never comes back **[confirmed 2026-12-18, live site]**. Code and reasons: `references/security-and-privacy.md`. The wrapper is **[unproven]**; the hold is unit-tested.
 7. **Allow the form in the CSP.** Host list and directives: `references/security-and-privacy.md`.
 8. **Decide who owns the look: the builder or a base theme in code.** A builder style is per form and one fixed look; a base theme in the head app (one global stylesheet under `.main-form-wrapper form[data-formid][data-formid]`, mapped to the site's tokens) styles every form, follows light and dark, and outranks the builder's rules **[confirmed 2026-12-18, real form]**. With a design system, ship the base theme, then marketers build any form with the defaults. Recipe, markup map, hiding the form after success: `references/theming.md`.
-9. **Check on preview and live.** Publish the page as usual: an unpublished page is a 404 on live **[confirmed 2026-12-18]**. The form shows and submits in the editing host (Page builder) **[confirmed 2026-12-18, real form]**, but form events are not sent there, so Forms analytics counts only views on the published site with consent **[confirmed 2026-12-18]**. Test webhook changes on an unpublished page in Page builder.
+9. **Check on preview and live.** Publish the page as usual: an unpublished page is a 404 on live **[confirmed 2026-12-18]**. The form shows and submits in the editing host (Page builder) **[confirmed 2026-12-18, real form]**, but form events are not sent there, so Forms analytics counts only the published site with consent **[confirmed 2026-12-18]**. The dashboard shows today's events within minutes **[confirmed 2026-12-18, live site]**. Expect views, interactions and submissions; 0 views next to interactions means the view was lost (traps). Test webhook changes on an unpublished page in Page builder.
 
 ## What the browser does
 
@@ -93,6 +93,7 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 | Answer | `{"isSuccessful":true,"responseContent":"<the webhook's answer body>"}`, then the success message and a `SUBMITTED` event | confirmed 2026-12-18, real form |
 | Webhook | Sitecore posts flat JSON by field Name (check boxes as booleans, hidden prefills, `domain`, the reCAPTCHA token) with `x-formid`, `x-formname`, the configured auth and the visitor's user agent and referer. No body signature | confirmed 2026-12-18, real form |
 | Webhook fails | Error, refusal or no answer: one call, no retry, the visitor sees the fail message with the fields still filled. A slow answer makes the visitor wait. Details: `references/security-and-privacy.md` § 4 | confirmed 2026-12-18, real form |
+| Redirect | Submit action "Redirect to URL": after a successful submit the script sets `window.top.location.href` to the URL. A value without `http` gets `http://` put in front; selected field values are added as URL parameters | confirmed 2026-12-18, real form (script read, live redirect) |
 | Storage | Submitted data is not stored in SitecoreAI; it goes to the webhook. Uploaded files are kept for a short time only | source: docs |
 
 ## Where the docs differ from what we measured
@@ -128,14 +129,16 @@ All three **[confirmed 2026-12-18, real form]**. A visitor sees an empty block f
 | Only `SITECORE_EDGE_CONTEXT_ID` set | Form stays empty, one console warning | Set the public `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` |
 | Form id copied without `-euw` (or other suffix) | 404 "Could not find Form Entity" | Copy the whole id from Settings |
 | No required fields | Empty submissions reach the webhook | Mark fields required in the builder |
-| Events not initialised (`next dev`, preview, no consent) | Every `form:engage` becomes an uncaught promise rejection `[IE-002]` **[confirmed 2026-12-17, mock HTML]** | Add the guard in `references/security-and-privacy.md` |
+| Events not initialised (`next dev`, preview, no consent) | Every `form:engage` becomes an uncaught promise rejection `[IE-002]` **[confirmed 2026-12-17, mock HTML]** | Add the hold in `references/security-and-privacy.md` |
+| Analytics starts after the form appears (consent gate, deferred Bootstrap) | Dashboard shows 0 form views, but interactions and submissions **[confirmed 2026-12-18, live site]** | Hold `form:engage` until init, then send it; never drop it |
+| Redirect URL from the editor or preview, or a relative path | The preview link carries the editing secret into public markup; a value without `http` becomes `http://…` | One full `https://` live URL per environment, no field values in it (they land in logs and analytics) |
 | Locale switch without a remount | Host `lang` changes, form text stays in the old language **[confirmed 2026-12-17, mock HTML]** | Key the form by locale and `FormId` **[unproven]** |
 | Automated analytics test with the headless UA | No form events at all: the headless UA counts as a bot **[confirmed 2026-12-17, mock HTML]** | Set a desktop user agent |
 | Expecting form changes to need a deploy | They do not: the HTML is fetched in the browser on each view, also with Cache Components **[confirmed 2026-12-17, mock HTML]** | Whether a pushed change shows without a page publish is **[unproven]** |
 
 ## Still unproven
 
-Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; the docs are silent on how an author creates a version and on the fallback for a missing language, and the one-language test form returned the same body for every value), the form on the preview deployment, what a page shows for a draft or inactive form (docs silent), archived forms, Sitecore's exact webhook timeout and a retry later than 4 minutes, which domains reCAPTCHA needs (the keys are Sitecore's: the builder has no key setting), file upload, a form change without a page publish, the scopes a public context id needs, consent and cookies of the form's third-party calls (docs silent), and the consent wrapper and event guard in this skill. Details and the probe for each: `references/evidence.md`.
+Languages (the docs and the SDK code say `?language=` returns the matching multilingual form version; the docs are silent on how an author creates a version and on the fallback for a missing language, and the one-language test form returned the same body for every value), the form on the preview deployment, what a page shows for a draft or inactive form (docs silent), archived forms, Sitecore's exact webhook timeout and a retry later than 4 minutes, which domains reCAPTCHA needs (the keys are Sitecore's: the builder has no key setting), file upload, a form change without a page publish, the scopes a public context id needs, consent and cookies of the form's third-party calls (docs silent), the consent wrapper in this skill, and a form view counted after the event hold. Details and the probe for each: `references/evidence.md`.
 
 ## Checking it again
 
@@ -149,7 +152,7 @@ After an SDK upgrade, on a scratch scaffold: `node scripts/probe-exports.mjs <ap
 | `references/builder-work-order.md` | Writing the work order for the person in the Forms builder |
 | `references/placement.md` | Placing `Form` on a page and setting `FormId` |
 | `references/head-app.md` | Wiring, env, events, styling, languages, caching, version floors |
-| `references/security-and-privacy.md` | Consent gate, event guard, CSP, submit and webhook safety |
+| `references/security-and-privacy.md` | Consent gate, event hold, CSP, submit and webhook safety |
 | `references/evidence.md` | Which probe proved what, and what is still open |
 | `scripts/probe-publisher.sh` | Read a form and its status codes, list hosts and class names |
 | `scripts/probe-form-render.mjs` | Render a saved form body, record events and third-party calls |

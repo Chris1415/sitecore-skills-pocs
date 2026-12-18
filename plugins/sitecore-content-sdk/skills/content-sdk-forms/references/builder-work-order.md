@@ -36,6 +36,8 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 
 4. Submit behaviour (Settings > Choose submit action)
    - <Success message: "..."> or <Redirect to: https://...> or <None>.
+     Redirect: the full live https URL of a published page, never a preview link;
+     no field values as URL parameters unless the page needs them.
    - Fail message: "<...>".
 
 5. Webhook (Settings > submission webhook)

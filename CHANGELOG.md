@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.3 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.3, `content-sdk-forms` 0.2.3: form views were lost on a live site. The form sends its view event once, right after it appears, and a consent-gated Events SDK starts later, so the dashboard showed interactions and a submission but 0 views. The old advice to stop events before init is replaced by a hold that sends them once init has finished. Also the submit redirect, measured: enter the full live `https://` URL (a value without `http` gets `http://` in front), never the editor's preview link, and keep field values out of the URL.
+
 ## 0.48.2 — 2026-12-18
 
 ### Changed
