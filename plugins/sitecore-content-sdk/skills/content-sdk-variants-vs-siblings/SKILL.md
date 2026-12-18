@@ -2,10 +2,12 @@
 name: content-sdk-variants-vs-siblings
 description: "Decides whether a new presentation is a variant of an existing rendering or a sibling component: FieldNames resolution, file convention, variant items, failure modes. Use when adding a visual treatment or a new variant renders MissingComponent."
 license: Apache-2.0
-compatibility: "Requires @sitecore-content-sdk/react ≥ 2.x and the Sitecore CLI's `sitecore-tools project component generate-map` step (ships with @sitecore-content-sdk/cli). Resolution source re-read on @sitecore-content-sdk/react 2.4.0, 2026-09-18 (FieldNames → export, `Default` fallback, MissingComponent on a miss — unchanged). Tested with App Router; same mechanics apply to Pages Router."
+compatibility: "Requires @sitecore-content-sdk/react ≥ 2.x and the Sitecore CLI's `sitecore-tools project component generate-map` step (ships with @sitecore-content-sdk/cli). Resolution source re-read on @sitecore-content-sdk/react 2.5.1 and the map generator on @sitecore-content-sdk/content 2.4.1, 2026-12-17 (FieldNames → export, `Default` fallback, MissingComponent on a miss: same as react 2.4.0); live measurements keep their own dates. Tested with App Router; same mechanics apply to Pages Router."
 metadata:
   author: Christian Hahn
-  version: "0.2.3"
+  version: "0.2.4"
+  verified_against: "@sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK — Variants vs Siblings
@@ -77,13 +79,15 @@ src/components/Promo_Training/
 `sitecore-tools project component generate-map` produces:
 
 ```ts
-import * as Promo_TrainingMinimal from 'src/components/Promo_Training/Promo_Training.Minimal';
-import * as Promo_TrainingFull    from 'src/components/Promo_Training/Promo_Training.Full';
-import * as Promo_TrainingFancy   from 'src/components/Promo_Training/Promo_Training.Fancy';
-import * as Promo_Training        from 'src/components/Promo_Training/Promo_Training';
+import * as PromoTrainingMinimal from 'src/components/Promo_Training/Promo_Training.Minimal';
+import * as PromoTrainingFull    from 'src/components/Promo_Training/Promo_Training.Full';
+import * as PromoTrainingFancy   from 'src/components/Promo_Training/Promo_Training.Fancy';
+import * as PromoTraining        from 'src/components/Promo_Training/Promo_Training';
 
-['Promo_Training', { ...Promo_TrainingMinimal, ...Promo_TrainingFull, ...Promo_TrainingFancy, ...Promo_Training }]
+['Promo_Training', { ...PromoTrainingMinimal, ...PromoTrainingFull, ...PromoTrainingFancy, ...PromoTraining }]
 ```
+
+The import alias is PascalCased (`_` and `-` dropped) from content 2.2.1; content 2.2.0 only strips non-word characters, so `_` stays (code read, content 2.2.0 – 2.4.1). The key is the file name before the first dot on content 2.3.0 to 2.4.1 (code read). The underscore in this example name is itself a trap on other versions: name a new component without `_` or `-` (`content-sdk-component-naming-traps`).
 
 All variant exports merge into one map entry keyed by `componentName`. The merged object carries:
 - Named exports for each variant (`Default`, `Fancy`, `Full`, `Minimal`)

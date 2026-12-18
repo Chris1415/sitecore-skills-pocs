@@ -2,10 +2,12 @@
 name: content-sdk-app-router-dictionary-and-i18n
 description: "Languages in a Content SDK App Router app: routing.ts locales, LocaleProxy, next-intl messages, dictionary keys, hreflang, per-locale links. Use when adding a locale or translations in the head app. Not CM languages."
 license: Apache-2.0
-compatibility: "@sitecore-content-sdk/nextjs 2.4.0 (content 2.3.0), Next.js 16 App Router, next-intl 4. Measured 2026-10-02 on next 16.3.8 + next-intl 4.14.8. The Pages Router (next-localization, native Next i18n, no LocaleProxy) is out of scope. scripts/check-locale-drift.mjs: Node 18+, no dependencies."
+compatibility: "@sitecore-content-sdk/nextjs 2.4.0-2.5.2, Next.js 16 App Router, next-intl 4. Measured 2026-10-02 on nextjs 2.4.0 (content 2.3.0), next 16.3.8 + next-intl 4.14.8; code re-read against nextjs 2.5.2 (content 2.4.1) on 2026-12-17, measurements keep their own dates. The Pages Router (next-localization, native Next i18n, no LocaleProxy) is out of scope. scripts/check-locale-drift.mjs: Node 18+, no dependencies."
 metadata:
   author: Christian Hahn
-  version: "0.6.5"
+  version: "0.6.6"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/content@2.4.1"
+  verified_on: "2026-12-17"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-dictionary-and-i18n
@@ -22,7 +24,7 @@ Tags: **[measured 2026-10-02]** = observed on a real tenant or a production buil
 
 The scaffolded proxy chain is `preview → botTracking → locale → multisite → redirects → personalize` (proxy order: `content-sdk-app-router-multisite-management`).
 
-- **LocaleProxy reads the PATH only.** No cookie, no Accept-Language. Match: `locales.find(l => path.includes('/'+l+'/') || path.endsWith('/'+l))`. No match → `x-sc-locale` header → `nextUrl.locale` → default. It then rewrites to `/<locale><path>`; multisite prefixes `/<site>`, so the catch-all receives `/[site]/[locale]/[[...path]]`.
+- **LocaleProxy reads the PATH only.** No cookie, no Accept-Language. From nextjs 2.5 that path is the one an earlier proxy rewrote to, else the request path (code read, nextjs 2.5.2; `references/locale-proxy-matching.md`). Match: `locales.find(l => path.includes('/'+l+'/') || path.endsWith('/'+l))`. No match → `x-sc-locale` header → `nextUrl.locale` → default. It then rewrites to `/<locale><path>`; multisite prefixes `/<site>`, so the catch-all receives `/[site]/[locale]/[[...path]]`.
 - `locales` comes from `routing.locales` in `src/i18n/routing.ts`, **which the scaffold sets to the default language only**.
 - Measured matrix [measured 2026-10-02], `routing.locales=['en','de-DE']`:
 
@@ -78,6 +80,8 @@ The finding is reported `WAIVED` (exit 0) only while `file` matches `pattern` AN
 | No duplicate `/en/x` | Not handled; redirect `/<default>/…` to `/…` yourself, or set the canonical (§ 7) |
 
 `localePrefix` in `routing.ts` is **inert**: the template uses neither next-intl `createMiddleware` nor `createNavigation`. It only mirrors `appLocalePrefix`.
+
+**Redirects and locale casing** (code read, nextjs 2.4.0 and 2.5.2, not measured): from 2.5 `RedirectsProxy` also treats the request locale as a leading path segment and writes the redirect target with the configured casing (`en-ca` → `en-CA`). On 2.4 it matched on lowercased paths without restoring the casing, so check a redirect on a mixed-case locale such as `de-DE` for a lowercased prefix, which LocaleProxy does not match (§ 1).
 
 ## 4. Messages: one shape, site-namespaced
 

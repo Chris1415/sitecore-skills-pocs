@@ -2,10 +2,10 @@
 name: content-sdk-app-router-cache-components-and-osr
 description: "On-demand revalidation (OSR) for a Content SDK App Router app: template choice, version floor, /api/revalidate contract, cache tags, cacheProfile. Use when content is stale after publish. Not Edge webhook setup."
 license: Apache-2.0
-compatibility: "Next.js 16+ App Router with Cache Components ('use cache', cacheTag, revalidateTag) and @sitecore-content-sdk/nextjs >= 2.2.0 (working item-level OSR needs the 2.5.0 line, see Version floor). Node 18+ for scripts/revalidate-controls.mjs. The Pages Router and the plain nextjs-app-router template have no SDK OSR."
+compatibility: "Next.js 16+ App Router with Cache Components ('use cache', cacheTag, revalidateTag) and @sitecore-content-sdk/nextjs >= 2.2.0 (working item-level OSR needs 2.4.1 or later, see Version floor). Node 18+ for scripts/revalidate-controls.mjs. The Pages Router and the plain nextjs-app-router template have no SDK OSR."
 metadata:
   author: Christian Hahn
-  version: "0.5.5"
+  version: "0.5.6"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 407173b8
   upstream_name: content-sdk-cache-components-and-osr
@@ -38,6 +38,7 @@ The Edge side (credential, registering the webhook, `lastRuns`, auto-disable) li
 | 2.2.0 – 2.4.x | Route exists. **Item-level OSR cannot match a cached page**, three upstream defects (below) |
 | `2.5.0-canary.20261001115411` | All three fixed. Same line **removes `tags[]`** from the request body |
 | **2.4.1** (2026-10-12) | **First stable floor.** Release notes list all three fixes, and the shipped handler no longer reads `tags` from the body (code read 2026-10-13; not re-measured live) |
+| 2.5.x stable | As the canary (code read, nextjs 2.5.2; not live), plus § 4 item-tag builder (2.5.0), § 3 constant-time secret (2.5.2) |
 
 The three 2.4.0 defects (fixed upstream in #619, #620, #623):
 
@@ -45,7 +46,7 @@ The three 2.4.0 defects (fixed upstream in #619, #620, #623):
 2. **Version segment.** The read side tags `:v<N>` when layout reports `itemVersion`, the webhook tags `:latest`. Never matches.
 3. **Dictionary over-invalidation.** With `sites` passed (the template default), every call appends `sc:dict:<site>:<locale>` for every site, and every page carries its site's `sc:dict` tag. So any authorised POST marks every page stale (default locale of each site only). This *masks* 1 and 2: it looks like OSR works. Without `sites`, item OSR is a silent no-op and pages refresh on the 900 s TTL.
 
-   **What 3 does depends on the runtime** (live, 2026-10-02). On a local `next start`, the re-render after the first purge reused the cached layout data, so content stayed stale. **On Vercel the re-render refetched layout, so 2.4.0 + `sites` delivered the new content on every publish** (two of two, plus a direct POST): the cost is that **every authorised POST re-renders every page of every site in `sites.json`** (an unrelated page went `STALE` on an item-only POST; the canary left it `HIT`). A 2.4.0 app on Vercel therefore "works" and hides the defect behind a sitewide purge. Do not read a passing end-to-end test on 2.4.0 as item-level OSR.
+   **What 3 does depends on the runtime** (live, 2026-10-02): on Vercel, 2.4.0 + `sites` refreshes content by re-rendering every page of every site (`references/migration-traps.md` § 7). A passing end-to-end test on 2.4.0 is not item-level OSR.
 
 Rules:
 
@@ -71,16 +72,16 @@ export const { POST } = createSitecoreRevalidateRouteHandler({
 
 | Option | Default | Effect |
 |---|---|---|
-| `secret` | `SITECORE_REVALIDATE_SECRET` | Compared to the `x-revalidate-secret` header with plain `!==` |
+| `secret` | `SITECORE_REVALIDATE_SECRET` | Checked against the `x-revalidate-secret` header in constant time from 2.5.2 (`secretsEqual`), plain `!==` before (code read). No header: `401` |
 | `cacheProfile` | `'max'` | Passed to `revalidateTag(tag, profile)` |
 | `defaultLocale` | `'en'` | Locale for rows without `entity_culture` |
-| `sites` | none | 2.4.0: appends every site's `sc:dict` on every call. 2.4.1+: maps `DictionaryEntry` rows to `sc:dict:<site>:<locale>` by longest site-name prefix; an unknown site is skipped with a debug log only (case-sensitive) |
+| `sites` | none | 2.4.0: appends every site's `sc:dict` on every call. 2.4.1+: maps `DictionaryEntry` rows to `sc:dict:<site>:<locale>` by longest site-name prefix; an unknown site is skipped (debug log only) (site-name match case-insensitive from 2.4.1; code read) |
 
 Responses: `200 { revalidated: true, tagsCount, invocation_id, continues }` · `401` secret mismatch · `400` body not JSON, not an object, or **zero resolved tags** · `500` error.
 
-Mapping: strip a `-layout` / `-media` suffix from `updates[].identifier`, lowercase, strip braces, build `sc:item:…`. `entity_definition` and `operation` are ignored, so a `Delete` row (live: no `entity_definition` key at all, `operation: "Delete"`, sent on unpublish and on delete) resolves to the page's `sc:item` tag like an update, and the next read finds Edge's layout `null`, so the route renders not-found (the rows are live; the 404 render was not run end to end). Only the removed page's own rows arrive: pages linking to it are not refreshed (§ 7). 2.4.0 also accepts `tags[]` (an `sc:`-prefixed string verbatim, a bare value as an item id); 2.5.0 does not: **a tags-only body gets `400`** (live, canary), and `tags[]` next to `updates` is silently ignored.
+Mapping: strip a `-layout` / `-media` suffix from `updates[].identifier`, lowercase, strip braces, build `sc:item:…`. `entity_definition` and `operation` are ignored, so a `Delete` row (live: no `entity_definition` key at all, `operation: "Delete"`, sent on unpublish and on delete) resolves to the page's `sc:item` tag like an update, and the next read finds Edge's layout `null`, so the route renders not-found (the rows are live; the 404 render was not run end to end). Only the removed page's own rows arrive: pages linking to it are not refreshed (§ 7). 2.4.0 also accepts `tags[]` (an `sc:`-prefixed string verbatim, a bare value as an item id); 2.5.x does not: **a tags-only body gets `400`** (live, canary), and `tags[]` next to `updates` is silently ignored.
 
-**An OnUpdate Edge webhook is the only caller that gives item precision.** A CM webhook payload has no `updates`, and an OnEnd static body has no rows: on 2.5.0 both resolve zero tags and get `400`. **Edge retries a non-2xx without backoff until the 10-failure auto-disable, so one such publish disables the webhook** (live, with a 401: 10 deliveries in 7 s; with a 400: 10 over 137 s). The same holds for a wrong secret. **So the secret is verified before the webhook can deliver:** run the controls (Verify 2) against the deployed route first, and only then register (or enable) the OnUpdate webhook (`sitecoreai-edge-admin-webhooks` § 5).
+**An OnUpdate Edge webhook is the only caller that gives item precision.** A CM webhook payload has no `updates`, and an OnEnd static body has no rows: on 2.5.x both resolve zero tags and get `400`. **Edge retries a non-2xx without backoff until the 10-failure auto-disable, so one such publish disables the webhook** (live, with a 401: 10 deliveries in 7 s; with a 400: 10 over 137 s). The same holds for a wrong secret. **So the secret is verified before the webhook can deliver:** run the controls (Verify 2) against the deployed route first, and only then register (or enable) the OnUpdate webhook (`sitecoreai-edge-admin-webhooks` § 5).
 
 ## 4. Tag vocabulary
 
@@ -94,7 +95,7 @@ Mapping: strip a `-layout` / `-media` suffix from `updates[].identifier`, lowerc
 - `collectSitecorePageCacheTags({ site, locale, path, route })` returns route + item tag. **Pass `route`**, or the page is reachable by URL only.
 - The dictionary helper runs from `src/i18n/request.ts`, so **every page carries `sc:dict`**.
 - Next silently drops tags over **256 characters** and keeps at most **128 tags** per entry.
-- Public builders: `collectSitecorePageCacheTags`, `buildSitecoreDictionaryCacheTag`. The item / route / webhook builders are `@internal`: do not import them.
+- Public builders: `collectSitecorePageCacheTags`, `buildSitecoreDictionaryCacheTag` and, from 2.5.x, `buildSitecoreItemCacheTag({ itemId, locale })` for an extra GraphQL read (code read, 2.5.2; not exported on 2.4.0; `references/cache-helpers.md`). The route and webhook builders are `@internal`: do not import them.
 
 ## 5. `cacheProfile`: `'max'` vs `{ expire: 0 }`
 

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), and access to a SitecoreAI Edge endpoint with valid Edge context values (SITECORE_EDGE_CONTEXT_ID etc.)."
 metadata:
   author: Sitecore
-  version: "0.6.5"
+  version: "0.6.6"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-site-setup-and-env
@@ -40,14 +40,14 @@ Central config in sitecore.config.ts; all secrets and environment-specific value
 
 ## Personalization and analytics settings
 
-Verified against `@sitecore-content-sdk/content` 2.3.0 `dist/cjs/config/define-config.js` (defaults, lines 46-59; `deepMerge` skips `undefined`/`''`, lines 99-121; NaN fallback, lines 133-138), `@sitecore-content-sdk/nextjs` 2.4.0 `dist/cjs/config/define-config.js:15` (the Next.js pre-fill), `@sitecore-content-sdk/nextjs` 2.4.0 `dist/cjs/proxy/bot-tracking-proxy.js:128`, and the `create-content-sdk-app@2.4.0` App Router template.
+Verified against `@sitecore-content-sdk/content` 2.3.0 `dist/cjs/config/define-config.js` (defaults, lines 46-59; `deepMerge` skips `undefined`/`''`, lines 99-121; NaN fallback, lines 133-138), `@sitecore-content-sdk/nextjs` `dist/cjs/config/define-config.js` (the Next.js pre-fill: line 15 on 2.4.0, line 18 on 2.5.2, same behaviour), `@sitecore-content-sdk/nextjs` 2.4.0 `dist/cjs/proxy/bot-tracking-proxy.js:128`, and the `create-content-sdk-app@2.4.0` App Router template.
 
 | Var / key | Effect |
 |---|---|
 | `personalize.enabled` (no env var) | Defaults to `NODE_ENV !== 'development'`, so **on in every production build**. Each request the proxy does not skip pays one Edge lookup (up to `edgeTimeout`), even on a site with no personalization. **Set `enabled: false` when the site does not personalize** |
 | `SITECORE_PERSONALIZE_SCOPE` → `CSDK_PUBLIC_PERSONALIZE_SCOPE` → `NEXT_PUBLIC_PERSONALIZE_SCOPE` | `personalize.scope`. The base chain takes the first non-empty, **but on Next.js** the nextjs `defineConfig` pre-fills `scope` from `NEXT_PUBLIC_PERSONALIZE_SCOPE`, so a non-empty `NEXT_PUBLIC_` value **wins** over `SITECORE_`. Set one name, not two that disagree. Must equal the CM environment's `PAGES_PERSONALIZE_SCOPE`. The template's `.env.remote.example` lists only `NEXT_PUBLIC_`, which `CdpPageView` also needs in the browser |
 | `PERSONALIZE_MIDDLEWARE_EDGE_TIMEOUT` / `PERSONALIZE_MIDDLEWARE_CDP_TIMEOUT` | `personalize.edgeTimeout` / `cdpTimeout` in ms, default 400 each |
-| `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` | `api.edge.clientContextId`: the browser context id Bootstrap and `<Form>` use. **Its presence enables browser tracking**: the template's `Bootstrap.tsx` calls `initContentSdk` only when it is set (and never in development or preview) |
+| `NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID` | `api.edge.clientContextId`: the browser context id Bootstrap and `<Form>` use. **Its presence enables browser tracking**: the template's `Bootstrap.tsx` calls `initContentSdk` only when it is set (and never in development or preview). **Do not leave it unset to switch tracking off on SDK 2.5:** from content 2.4.0 `client.getHeadLinks()` reads only this id (code read, content 2.3.0 – 2.4.1; content 2.3.x used the server context id first and this one only as a fallback), so without it the page gets no content-styles or theme `<link>` and a console warning. Turn tracking off in `Bootstrap` or by consent instead |
 | `NEXT_PUBLIC_SITECORE_EDGE_PLATFORM_HOSTNAME` | `api.edge.edgeUrl`; empty = `https://edge-platform.sitecorecloud.io` |
 | `SITECORE_ENABLE_BOT_TRACKING=true` | Turns `BotTrackingProxy` on in development / localhost, where it is off by default |
 

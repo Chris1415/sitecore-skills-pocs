@@ -51,5 +51,11 @@ Related: a proxy that sets a cookie on every response makes every server action 
 
 - A provider that changes its context value after hydration (a theme provider) makes React discard the hydrated tree.
 - Motion code that mutates streamed DOM before hydration raises React #418; "hydrates clean" specs on harness pages missed it, a real-route spec caught it.
-- Navigation has no SDK tag: request-time nav under `<Suspense>` broke soft navigation; cache it per linked item (`sc:item` per locale) with a short `cacheLife` fallback.
+- Navigation has no SDK tag: request-time nav under `<Suspense>` broke soft navigation; cache it per linked item (`sc:item` per locale) with a short `cacheLife` fallback. On 2.5.x build that tag with `buildSitecoreItemCacheTag({ itemId, locale })` from `@sitecore-content-sdk/nextjs` instead of a hand-written string (code read, nextjs 2.5.2: it also turns a 32-hex GUID into the hyphenated form, which a hand-built string can miss); on 2.4.x the builder is not exported.
 - On a shared Edge context every brand's publish reaches the webhook; wrap the route so a zero-tag batch answers 2xx, or ten 400s auto-disable it.
+
+## 7. The 2.4.0 dictionary over-invalidation, by runtime
+
+Moved from SKILL.md § 2 (defect 3), wording unchanged.
+
+**What 3 does depends on the runtime** (live, 2026-10-02). On a local `next start`, the re-render after the first purge reused the cached layout data, so content stayed stale. **On Vercel the re-render refetched layout, so 2.4.0 + `sites` delivered the new content on every publish** (two of two, plus a direct POST): the cost is that **every authorised POST re-renders every page of every site in `sites.json`** (an unrelated page went `STALE` on an item-only POST; the canary left it `HIT`). A 2.4.0 app on Vercel therefore "works" and hides the defect behind a sitewide purge. Do not read a passing end-to-end test on 2.4.0 as item-level OSR.

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires Node 18+, npx, and access to a SitecoreAI Edge endpoint. Edge context values needed at .env.local: SITECORE_EDGE_CONTEXT_ID, NEXT_PUBLIC_SITECORE_EDGE_CONTEXT_ID, NEXT_PUBLIC_DEFAULT_SITE_NAME, NEXT_PUBLIC_DEFAULT_LANGUAGE, SITECORE_EDITING_SECRET. Optional: dotnet Sitecore CLI for serialized item push."
 metadata:
   author: Christian Hahn
-  version: "0.3.5"
+  version: "0.3.6"
 ---
 
 # Content SDK Head Application Scaffold
@@ -59,10 +59,10 @@ Pick by how a publish must reach the live site. The template is the irreversible
 
 - **Redeploy after publish, or a revalidate window, is acceptable** → `nextjs-app-router` (the default).
 - **Fresh within minutes of a publish, no redeploy** → `nextjs-app-router-cache-components`, then the Edge webhook (`sitecoreai-edge-admin-webhooks`).
-- **Version floor.** Up to 2.4.x item-level OSR cannot match a cached page, so every publish purges the whole site. The fix (upstream #619/#620/#623) is only in the 2.5.0 canary as of 2026-10-02. Choosing OSR means choosing explicitly: `@latest` with the sitewide purge, or `@<exact canary version>` from `npm view create-content-sdk-app dist-tags.canary`. Never pin a canary silently, and never use the floating `@canary` tag.
+- **Version floor.** OSR needs `@sitecore-content-sdk/nextjs` 2.4.1 or later. On 2.4.0 and earlier item-level OSR cannot match a cached page, so every publish purges the whole site; the fix (upstream #619/#620/#623) is in stable 2.4.1 and in 2.5.x (code read, nextjs 2.5.2). Scaffold with `@latest`, then confirm the installed nextjs version from the lockfile (`npm ls @sitecore-content-sdk/nextjs`). No canary pin is needed, and never use the floating `@canary` tag.
 
 ```bash
-npx --yes create-content-sdk-app@<latest|exact-canary-version> --yes --template nextjs-app-router-cache-components --destination <app-folder-path>
+npx --yes create-content-sdk-app@latest --yes --template nextjs-app-router-cache-components --destination <app-folder-path>
 ```
 
 An existing app keeps its template. Never re-scaffold it to change freshness.
@@ -120,7 +120,7 @@ If the CLI errors (network, permissions, non-empty directory without `--force`),
 ## Greenfield checklist
 
 - [ ] **Picked the template by router (STEP 0)** — `--template nextjs-app-router` for App Router (the default for new work), bare `nextjs` only if Pages Router was explicitly requested.
-- [ ] **Picked plain vs cache-components (STEP 0b)** by publish freshness; under OSR, recorded which version line (stable sitewide purge vs exact canary pin).
+- [ ] **Picked plain vs cache-components (STEP 0b)** by publish freshness; under OSR, confirmed from the lockfile that `@sitecore-content-sdk/nextjs` is 2.4.1 or later.
 - [ ] Ran the CLI **literally**, non-interactive form: `npx --yes create-content-sdk-app@<version> --yes --template <nextjs-app-router|nextjs-app-router-cache-components|nextjs> --destination …`.
 - [ ] **Verified the router post-scaffold** — App Router: `src/app/` exists and `src/pages/` does not (Pages Router: the reverse). Cache-components: `src/app/api/revalidate/route.ts` exists and `cacheComponents: true` is set. HARD STOPPED on any other outcome instead of hand-converting.
 - [ ] Did not use `solo-website` / starter clone as a silent substitute for the CLI.

@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Requires @sitecore-content-sdk/* 2.x (peer dependencies: Next.js 16.2+, React 19.2+), Node 20.9+ (Next.js 16) with npx and registry access (the script scaffolds reference apps), and a SitecoreAI Edge endpoint with valid Edge context values for the post-upgrade editing/preview check."
 metadata:
   author: Sitecore
-  version: "0.6.8"
+  version: "0.6.9"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 70eccc43
   upstream_name: content-sdk-upgrade-assistant

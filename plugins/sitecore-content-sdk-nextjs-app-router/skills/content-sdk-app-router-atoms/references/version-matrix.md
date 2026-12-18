@@ -1,18 +1,18 @@
 # Version matrix
 
-**Dist-tags last checked: 2026-11-05** (`npm view <pkg> dist-tags`). The capability matrix below was measured on 2026-10-29; the stamp `20261104151713` notes under it on 2026-11-05. Older than about two weeks means stale: re-run the check before trusting a cell.
+**Dist-tags last checked: 2026-12-18** (`npm view <pkg> dist-tags`; the 2026-12-18 values are tags and `exports` only, nothing installed). The capability matrix below was measured on 2026-10-29; the stamp `20261104151713` notes under it on 2026-11-05. Older than about two weeks means stale: re-run the check before trusting a cell.
 
 | package | latest | beta.atoms | canary |
 |---|---|---|---|
-| @sitecore-content-sdk/nextjs, react | 2.5.0 / 2.5.0 | 3.0.0-beta.atoms.20261104151713 (upgrade measured); matrix measured on 20261021204512 | 3.0.0-canary.20261104060918 |
-| @sitecore-content-sdk/events, personalize, analytics-core | 2.x | 2.2.0-beta.atoms.20261104151713 | — |
-| @sitecore-content-sdk/cli | 2.4.0 | **2.5.0**-beta.atoms.20261104151713; was **2.4.0**-beta.atoms.20261021204512 (`2.3.0-…20261021…` is E404) | 2.5.0-canary.20261104060918 |
-| create-content-sdk-app | 2.4.2 | 2.5.0-beta.atoms.20261104151713 (template read, not scaffolded); scaffold measured on 20261021204512 | 2.5.0-canary.20261104060918 |
+| @sitecore-content-sdk/nextjs, react | 2.5.2 / 2.5.1 (checked 2026-12-18; was 2.5.0 / 2.5.0 on 2026-11-05; no `./atoms`, `./instrumentation` or `./server-actions` export in the nextjs package) | 2.6.0-beta.atoms.20261217133424 on 2026-12-18 (exports `./atoms`; not measured); was 3.0.0-beta.atoms.20261104151713 on 2026-11-05 (upgrade measured); matrix measured on 20261021204512 | 2.6.0-canary.20261217110928 on 2026-12-18 (no `./atoms`); was 3.0.0-canary.20261104060918 |
+| @sitecore-content-sdk/events, personalize, analytics-core | 2.x | 2.2.0-beta.atoms.20261217133424 on 2026-12-18 (the events tag; personalize and analytics-core have no tag and are pinned at this stamp by nextjs's peer dependencies); was 2.2.0-beta.atoms.20261104151713 | — |
+| @sitecore-content-sdk/cli | 2.4.0 | 2.5.0-beta.atoms.20261217133424 on 2026-12-18; **2.5.0**-beta.atoms.20261104151713 on 2026-11-05; was **2.4.0**-beta.atoms.20261021204512 (`2.3.0-…20261021…` is E404) | 2.5.0-canary.20261217110928 on 2026-12-18; was 2.5.0-canary.20261104060918 |
+| create-content-sdk-app | 2.4.3 (2026-12-18; was 2.4.2 on 2026-11-05) | 2.5.0-beta.atoms.20261217133424 on 2026-12-18; was 2.5.0-beta.atoms.20261104151713 (template read, not scaffolded); scaffold measured on 20261021204512 | 2.5.0-canary.20261217110928 on 2026-12-18 |
 | Content Kit registry (content-kit.vercel.app/r/*) | — | pins `…20261103095219` (cli `2.4.0-`), older than the tag | — |
 
 The `beta` dist-tag (3.0.0-canary.20260707…) is stale and has **no** atoms. Intermediate stamps `20261015085016` / `20261015110227` exist but are not tagged.
 
-**Build history.** Numbering changed to 3.0.0 from 2026-08-24. The live source branch is `release/betas/atoms` in `Sitecore/content-sdk`; `atoms-epic` and `release/betas/atoms.pre` are stale (July). Since `20261021204512` (#666, a squash merge of `dev`) the beta tracks **stable 2.4.1 + atoms**.
+**Build history.** Numbering changed to 3.0.0 from 2026-08-24, and back to 2.6.0 from 2026-11-27 (`npm view @sitecore-content-sdk/nextjs time`, read 2026-12-18). The live source branch is `release/betas/atoms` in `Sitecore/content-sdk`; `atoms-epic` and `release/betas/atoms.pre` are stale (July). Since `20261021204512` (#666, a squash merge of `dev`) the beta tracks **stable 2.4.1 + atoms**.
 
 ## Capability matrix
 

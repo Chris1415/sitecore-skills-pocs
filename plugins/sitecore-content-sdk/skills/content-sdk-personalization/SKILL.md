@@ -2,10 +2,12 @@
 name: content-sdk-personalization
 description: "Personalization in a Content SDK head app: PersonalizeProxy page and component variants, scope, variant rewrite, editing, calling personalize() yourself. Use when a variant does not show. Not creating variants in SitecoreAI."
 license: Apache-2.0
-compatibility: "Content SDK 2.x head app on Next.js 16 with src/proxy.ts. Verified against @sitecore-content-sdk/nextjs 2.4.0, content 2.3.0, personalize 2.1.0, analytics-core 2.1.2, core 2.1.4. sc_variant editing needs nextjs/content >= 2.2.0. Needs a SitecoreAI tenant with embedded Personalize and an analytics identifier per site language. App Router examples; Pages Router differs only in where Bootstrap mounts."
+compatibility: "Content SDK 2.x head app on Next.js 16 with src/proxy.ts. Code re-read against @sitecore-content-sdk/nextjs 2.5.2, content 2.4.1, personalize 2.1.0, analytics-core 2.1.2, core 2.1.5 on 2026-12-17; live measurements keep their own dates. sc_variant editing needs nextjs/content >= 2.2.0. Needs a SitecoreAI tenant with embedded Personalize and an analytics identifier per site language. App Router examples; Pages Router differs only in where Bootstrap mounts."
 metadata:
   author: Christian Hahn
-  version: "0.2.3"
+  version: "0.2.4"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/content@2.4.1, @sitecore-content-sdk/personalize@2.1.0, @sitecore-content-sdk/analytics-core@2.1.2, @sitecore-content-sdk/core@2.1.5"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK personalization (head app)

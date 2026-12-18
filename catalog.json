@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.45.0",
+  "version": "0.46.0",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -21,7 +21,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "displayName": "Sitecore Content SDK - Next.js App Router",
-      "version": "0.13.2",
+      "version": "0.13.3",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -35,14 +35,14 @@
           "name": "content-sdk-app-router-atoms",
           "description": "Content SDK Atoms (beta.atoms only): catalog, atomsConfig, ComponentRef rendering, lock CI gate, runtime CSS, Content Kit install, null-render traps. Use when wiring atoms or a low-code component renders nothing. Not code components or stable apps.",
           "license": "Apache-2.0",
-          "version": "0.4.1",
+          "version": "0.4.2",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-atoms"
         },
         {
           "name": "content-sdk-app-router-cache-components-and-osr",
           "description": "On-demand revalidation (OSR) for a Content SDK App Router app: template choice, version floor, /api/revalidate contract, cache tags, cacheProfile. Use when content is stale after publish. Not Edge webhook setup.",
           "license": "Apache-2.0",
-          "version": "0.5.5",
+          "version": "0.5.6",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-cache-components-and-osr"
         },
         {
@@ -56,7 +56,7 @@
           "name": "content-sdk-app-router-component-level-navigation",
           "description": "Navigation via component-level GraphQL in a Content SDK App Router app: server fetches top levels, client lazy-loads deeper ones via a route handler. Use for main, footer or sidebar nav, or when the SXA nav resolver returns empty.",
           "license": "Apache-2.0",
-          "version": "0.2.3",
+          "version": "0.2.4",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-component-level-navigation"
         },
         {
@@ -84,7 +84,7 @@
           "name": "content-sdk-app-router-dictionary-and-i18n",
           "description": "Languages in a Content SDK App Router app: routing.ts locales, LocaleProxy, next-intl messages, dictionary keys, hreflang, per-locale links. Use when adding a locale or translations in the head app. Not CM languages.",
           "license": "Apache-2.0",
-          "version": "0.6.5",
+          "version": "0.6.6",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-dictionary-and-i18n"
         },
         {
@@ -105,7 +105,7 @@
           "name": "content-sdk-app-router-multisite-management",
           "description": "Multisite in a Content SDK App Router app: site resolution, .sitecore/sites.json, hostnames and the src/proxy.ts chain. Use when working with multiple sites, hosts or the proxy. Not personalization or consent logic.",
           "license": "Apache-2.0",
-          "version": "0.5.4",
+          "version": "0.5.5",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-multisite-management"
         },
         {
@@ -140,7 +140,7 @@
           "name": "content-sdk-app-router-troubleshoot-editing",
           "description": "Troubleshoots SitecoreAI Pages editing, preview and design library in a Content SDK App Router app: draftMode, preview data, locale, component maps. Use when editing or preview is broken, chromes are missing or data is wrong.",
           "license": "Apache-2.0",
-          "version": "0.4.8",
+          "version": "0.4.9",
           "path": "plugins/sitecore-content-sdk-nextjs-app-router/skills/content-sdk-app-router-troubleshoot-editing"
         }
       ]
@@ -233,14 +233,14 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.28.1",
+      "version": "0.28.2",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "content-sdk-analytics-events",
           "description": "Sends Content SDK analytics events: analytics and events plugins, pageView, event, form, identity, field limits, client vs server, bot and editing suppression. Use when adding or debugging tracking calls. Not consent or personalization.",
           "license": "Apache-2.0",
-          "version": "0.1.5",
+          "version": "0.1.6",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-analytics-events"
         },
         {
@@ -261,7 +261,7 @@
           "name": "content-sdk-component-naming-traps",
           "description": "Traps when adding or renaming Content SDK components: everything in src/components/ becomes a rendering, map keys are SDK-version sensitive, parameter names collide with template fields. Use when scaffolding, refactoring src/ or upgrading.",
           "license": "Apache-2.0",
-          "version": "0.6.4",
+          "version": "0.6.5",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-component-naming-traps"
         },
         {
@@ -317,7 +317,7 @@
           "name": "content-sdk-layout-composition",
           "description": "Authored page layout in a Content SDK head app: Container, row and column splitters, grid params, dynamic placeholders, layout policy, container-query fit tiers. Use for columns or nested layout, or a splitter renders stacked. Not variants.",
           "license": "Apache-2.0",
-          "version": "0.2.2",
+          "version": "0.2.3",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-layout-composition"
         },
         {
@@ -338,7 +338,7 @@
           "name": "content-sdk-personalization",
           "description": "Personalization in a Content SDK head app: PersonalizeProxy page and component variants, scope, variant rewrite, editing, calling personalize() yourself. Use when a variant does not show. Not creating variants in SitecoreAI.",
           "license": "Apache-2.0",
-          "version": "0.2.3",
+          "version": "0.2.4",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-personalization"
         },
         {
@@ -359,42 +359,42 @@
           "name": "content-sdk-search",
           "description": "SitecoreAI integrated search in a Content SDK head app: search hooks vs server SearchService, client-only rule, facets and sorting, starter port, consent-gated events. Use when adding search UI. Not Sitecore Search (rfk) or source setup.",
           "license": "Apache-2.0",
-          "version": "0.1.2",
+          "version": "0.1.3",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-search"
         },
         {
           "name": "content-sdk-site-setup-and-env",
           "description": "Site and environment configuration for a Content SDK app: sitecore.config.ts, environment variables, default site and language, personalize and analytics settings. Use when configuring the app or env vars. Not proxy or tracking code.",
           "license": "Apache-2.0",
-          "version": "0.6.5",
+          "version": "0.6.6",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-site-setup-and-env"
         },
         {
           "name": "content-sdk-tracking-consent",
           "description": "Consent-gated tracking for a Content SDK App Router app: authorable banner, consent categories mapped to SDK switches, gated tracking, cookie wipe on withdrawal. Use when shipping a head app or touching tracking. Not third-party CMPs.",
           "license": "Apache-2.0",
-          "version": "0.1.8",
+          "version": "0.1.9",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-tracking-consent"
         },
         {
           "name": "content-sdk-troubleshooting",
           "description": "Triage for a misbehaving Content SDK head app: symptom to layer (browser, server, editing host, Edge, publishing, CM, build, hosting) to its logs and the right skill. Use for blank pages, preview vs live gaps or stale content. Not a health audit.",
           "license": "Apache-2.0",
-          "version": "0.1.4",
+          "version": "0.1.5",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-troubleshooting"
         },
         {
           "name": "content-sdk-upgrade-assistant",
           "description": "Upgrades @sitecore-content-sdk packages by cross-checking release notes, the what's-new matrix and a diff of clean reference apps against this app. Use when moving to a newer SDK version or verifying an upgrade. Not first-time scaffolding.",
           "license": "Apache-2.0",
-          "version": "0.6.8",
+          "version": "0.6.9",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-upgrade-assistant"
         },
         {
           "name": "content-sdk-variants-vs-siblings",
           "description": "Decides whether a new presentation is a variant of an existing rendering or a sibling component: FieldNames resolution, file convention, variant items, failure modes. Use when adding a visual treatment or a new variant renders MissingComponent.",
           "license": "Apache-2.0",
-          "version": "0.2.3",
+          "version": "0.2.4",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-variants-vs-siblings"
         },
         {
@@ -643,14 +643,14 @@
     {
       "name": "sitecore-setup",
       "displayName": "Sitecore Setup - Project scaffolding",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "license": "Apache-2.0",
       "skills": [
         {
           "name": "setup-content-sdk",
           "description": "Scaffolds a Content SDK head app with npx create-content-sdk-app: pick the template by router first (nextjs-app-router, cache-components variant, or nextjs = Pages Router), failure policy, env setup. Use after setup-scaffold picked Content SDK.",
           "license": "Apache-2.0",
-          "version": "0.3.5",
+          "version": "0.3.6",
           "path": "plugins/sitecore-setup/skills/setup-content-sdk"
         },
         {

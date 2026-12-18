@@ -2,10 +2,12 @@
 name: content-sdk-tracking-consent
 description: "Consent-gated tracking for a Content SDK App Router app: authorable banner, consent categories mapped to SDK switches, gated tracking, cookie wipe on withdrawal. Use when shipping a head app or touching tracking. Not third-party CMPs."
 license: Apache-2.0
-compatibility: "@sitecore-content-sdk/nextjs 2.4.0, analytics-core + events 2.1.2, personalize 2.1.0, Next.js 16 (src/proxy.ts), React 18+ (useSyncExternalStore). App Router template; Pages Router uses the same gates at different mount points."
+compatibility: "@sitecore-content-sdk/nextjs 2.4.0-2.5.2 (code re-read against 2.5.2 on 2026-12-17; live measurements keep their own dates), analytics-core + events 2.1.2, personalize 2.1.0, Next.js 16 (src/proxy.ts), React 18+ (useSyncExternalStore). App Router template; Pages Router uses the same gates at different mount points."
 metadata:
   author: Christian Hahn
-  version: "0.1.8"
+  version: "0.1.9"
+  verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/analytics-core@2.1.2, @sitecore-content-sdk/events@2.1.2, @sitecore-content-sdk/personalize@2.1.0"
+  verified_on: "2026-12-17"
 ---
 
 # Content SDK: Tracking Consent
