@@ -124,9 +124,17 @@ What the real system did **[confirmed 2026-12-18, real form]**:
 - A submission from a foreign origin (a blank test page holding the markup) was accepted; `access-control-allow-origin: *`. The signature is a fixed value printed in the markup, so it proves nothing about the sender. Without a reCAPTCHA field there is no bot gate.
 - The public context id is written into the form HTML. It is public by design; a cached copy of the HTML carries it.
 
-Not measured **[unproven]**: what the webhook receives (headers, payload shape on the receiving side, the test flag in production), retries, timeouts, what the visitor sees when the webhook fails or is slow, file uploads.
+What the webhook receives, measured with a receiver of our own on a real submission **[confirmed 2026-12-18, real form]**:
 
-**What a webhook receiver must do** (building one is not covered by this skill): require the authentication configured in the builder (OAuth2, Basic or API key) so only Sitecore can call it; treat every field, the `signature_…` value and `domain` as untrusted input from anyone on the internet; validate type, length and format of every field and reject the rest; expect empty, duplicate and bot submissions and rate-limit; recognise `"test": true` payloads from the builder's "Test webhook" **[source: docs]**; fetch each uploaded file before answering success, because the docs say files are deleted immediately after a successful webhook delivery (otherwise within 24 hours of upload if the form was submitted, within an hour of upload if not) **[source: docs]**; and answer with a short fixed body that carries no data from your systems, because that body is shown to the browser.
+- One `POST`, `content-type: application/json`, `accept: application/json`.
+- Authentication as configured: with API key auth the key arrived in an `x-api-key` header. No header signs the body, so the configured authentication is the only proof that the call comes from Sitecore.
+- Sitecore headers: `x-formid` (with region suffix), `x-formname` (the form's name in the builder, not its title), `x-invocation-id`, `traceparent`/`tracestate`.
+- Visitor data in headers: `user-agent` is the visitor's browser, `referer` the origin of the page the form sat on. Treat both as personal data in logs.
+- Body: flat JSON, one key per field Name (the builder's Name, not the default `<type>_<short id>` once renamed). Text arrives as strings, check boxes as booleans, a select as the option value, a hidden field with its prefill. Plus `g-recaptcha-response` (the visitor's token, about 2.6 KB, when the form has reCAPTCHA) and `domain` (the page host). The `signature_…` value is not passed on.
+
+Not measured **[unproven]**: the `"test": true` flag from "Test webhook", retries, timeouts, what the visitor sees when the webhook fails or is slow, file uploads, "Include metadata".
+
+**What a webhook receiver must do** (building one is not covered by this skill): require the authentication configured in the builder (OAuth2, Basic or API key) so only Sitecore can call it; treat every field and `domain` as untrusted input from anyone on the internet; validate type, length and format of every field and reject the rest; expect empty, duplicate and bot submissions and rate-limit; keep the reCAPTCHA token out of storage and logs (the secret to verify it is Sitecore's, not yours **[confirmed 2026-12-18]**: the builder has no key setting); recognise `"test": true` payloads from the builder's "Test webhook" **[source: docs]**; fetch each uploaded file before answering success, because the docs say files are deleted immediately after a successful webhook delivery (otherwise within 24 hours of upload if the form was submitted, within an hour of upload if not) **[source: docs]**; and answer with a short fixed body that carries no data from your systems, because that body is shown to the browser.
 
 ## 5. Probing the wrapper and the guard (still open)
 

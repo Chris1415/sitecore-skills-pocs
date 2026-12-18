@@ -83,7 +83,8 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 | Role Advanced User or Admin | Others cannot create or edit forms | source: docs |
 | Required fields | A click on Submit on an untouched test form sent an empty submission and showed "submitted successfully" | confirmed 2026-12-18, real form |
 | Field Name | The Name is the payload key and must be unique (docs). The docs name key mismatches as a usual cause of a "negative response from the webhook". On the wire each field arrives as `<type>_<short id>` | source: docs; key shape confirmed 2026-12-18, real form |
-| reCAPTCHA | The submit endpoint accepts posts from any origin; reCAPTCHA scripts loaded on a form without the field, but no challenge ran | confirmed 2026-12-18, real form |
+| reCAPTCHA | The submit endpoint accepts posts from any origin; reCAPTCHA scripts loaded on a form without the field, but no challenge ran. With the field set to invisible, a headless browser got a picture challenge and nothing was sent. The builder has no key setting: the keys are Sitecore's | confirmed 2026-12-18, real form |
+| Payload | Flat JSON by field Name; check boxes are booleans; hidden prefills and `domain` included; API key in `x-api-key`; `x-formid` and `x-formname` headers | confirmed 2026-12-18, real form |
 | reCAPTCHA on the last page | The builder shows an error otherwise | source: docs |
 | Webhook rules | Documented requirements; a URL outside them is not supported | source: docs |
 | Test webhook, `"test": true` | Lets the receiver tell tests from real data | source: docs |
@@ -103,5 +104,5 @@ Purpose: <one line>        Webhook owner: <team or person>    Needed by: <date>
 - How to give a form a second language. The SitecoreAI docs are silent on authoring language versions and on the fallback for a missing language.
 - Webhook retries and timeouts (docs silent).
 - Whose reCAPTCHA keys are used, where they are set, and which domains must be registered (docs silent).
-- What the webhook receives in production (headers, payload with file uploads, "Include metadata"), and what the visitor sees when the webhook fails or is slow.
+- The webhook payload with file uploads and "Include metadata", and what the visitor sees when the webhook fails or is slow.
 - Limits beyond file upload and ten pages (fields per form, submissions per minute).

@@ -5,10 +5,10 @@ license: Apache-2.0
 compatibility: "@sitecore-content-sdk/nextjs 2.5.2, react 2.5.1, content 2.4.1 (local probes 2026-12-17, re-run 2026-12-18), Next.js 16 App Router; real-form probes on a SitecoreAI environment 2026-12-18. Version floors: context id header from content 2.4.0, page language from content 2.3.0. Scripts: Node 18+, bash and curl; browser probes need Playwright."
 metadata:
   author: Christian Hahn
-  version: "0.2.0"
+  version: "0.2.1"
   verified_against: "@sitecore-content-sdk/nextjs@2.5.2, @sitecore-content-sdk/react@2.5.1, @sitecore-content-sdk/content@2.4.1"
   verified_on: "2026-12-18"
-  verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, 4 read checks on the environment; end-to-end test: not run yet"
+  verified: "2026-12-18 against the versions above; 19 local probes (13 with mock form HTML), 9 probes on one real form, a second real form placed, styled and submitted to a receiver of our own, 4 read checks on the environment; end-to-end test: not run yet"
 ---
 
 # Content SDK: SitecoreAI Forms
@@ -91,6 +91,7 @@ Give the person `references/builder-work-order.md` filled in. The points that ca
 | Insert | `innerHTML`, no sanitising, every `<script>` re-created so it runs | confirmed 2026-12-17, mock HTML |
 | Submit | The form's own script posts JSON straight to `edge-platform.sitecorecloud.io/v1/forms/data/{FormId}`. The head app is not in the path | confirmed 2026-12-18, real form |
 | Answer | `{"isSuccessful":true,"responseContent":"<the webhook's answer body>"}`, then the success message and a `SUBMITTED` event | confirmed 2026-12-18, real form |
+| Webhook | Sitecore posts flat JSON by field Name (check boxes as booleans, hidden prefills, `domain`, the reCAPTCHA token) with `x-formid`, `x-formname`, the configured auth and the visitor's user agent and referer. No body signature | confirmed 2026-12-18, real form |
 | Storage | Submitted data is not stored in SitecoreAI; it goes to the webhook. Uploaded files are kept for a short time only | source: docs |
 
 ## Where the docs differ from what we measured

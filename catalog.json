@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "marketplace": "sitecore-skills-pocs",
-  "version": "0.48.0",
+  "version": "0.48.1",
   "plugins": [
     {
       "name": "sitecore-guide",
@@ -233,7 +233,7 @@
     {
       "name": "sitecore-content-sdk",
       "displayName": "Sitecore Content SDK - Core",
-      "version": "0.30.0",
+      "version": "0.30.1",
       "license": "Apache-2.0",
       "skills": [
         {
@@ -303,7 +303,7 @@
           "name": "content-sdk-forms",
           "description": "SitecoreAI Forms in a Content SDK App Router app: Forms or coded form, builder work order, placing Form and FormId, consent, CSP, events, submit safety. Use when a page needs a form or a form misbehaves. Not coding a form component.",
           "license": "Apache-2.0",
-          "version": "0.2.0",
+          "version": "0.2.1",
           "path": "plugins/sitecore-content-sdk/skills/content-sdk-forms"
         },
         {

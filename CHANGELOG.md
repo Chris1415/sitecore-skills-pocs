@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.1 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.1, `content-sdk-forms` 0.2.1: what the webhook receives, measured on a real submission: flat JSON by field Name, check boxes as booleans, hidden prefills, `domain` and the reCAPTCHA token in the body; `x-formid`, `x-formname`, the configured auth header and the visitor's user agent and referer in the headers; no body signature. Invisible reCAPTCHA can still show a picture challenge; its keys are Sitecore's.
+
 ## 0.48.0 — 2026-12-18
 
 ### Added
