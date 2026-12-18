@@ -1,6 +1,6 @@
 # Sitecore skills catalog
 
-Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 105 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
+Generated from `catalog.json` by `tools/catalog.mjs`; do not edit. Marketplace `sitecore-skills-pocs`: 9 plugins, 106 skills. Versions are left out on purpose, so a version bump elsewhere does not change this skill.
 
 ## Sitecore Guide - Start here (`sitecore-guide`)
 
@@ -60,7 +60,7 @@ Install in Claude Code: `/plugin install sitecore-content-sdk-nextjs-pages-route
 
 ## Sitecore Content SDK - Core (`sitecore-content-sdk`)
 
-Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, upgrades. Install with a router plugin.
+Router-agnostic Content SDK essentials plus the Sitecore side of a component: troubleshooting hub, feature planner, component review, create a rendering, list and navigation components, collection data models, icons, layout composition, field usage, resolvers, personalization, search, consent, SitecoreAI Forms, upgrades. Install with a router plugin.
 
 Install in Claude Code: `/plugin install sitecore-content-sdk@sitecore-skills-pocs`
 
@@ -75,6 +75,7 @@ Install in Claude Code: `/plugin install sitecore-content-sdk@sitecore-skills-po
 | `content-sdk-debug-layout-probe` | Diagnostic toolkit for live Content SDK layout responses: a temporary layout-debug route, a resolver probe and an instrumented frame. Use when a component renders empty or wrong, a resolver's field shape is unknown, or Edge and Preview differ. |
 | `content-sdk-feature-planner` | Turns a feature ask for a Content SDK head app into a Sitecore blueprint before code: page, component, setting or dictionary; content model; rendering; data; authorability. Use when a feature must become templates and files. Not implementation. |
 | `content-sdk-field-usage-image-link-text` | Renders Sitecore fields with the Content SDK field components (Text, RichText, Image, Link) with guards and fallbacks. Use when rendering a title, body, image or link, or fixing empty or broken images and links. |
+| `content-sdk-forms` | SitecoreAI Forms in a Content SDK App Router app: Forms or coded form, builder work order, placing Form and FormId, consent, CSP, events, submit safety. Use when a page needs a form or a form misbehaves. Not coding a form component. |
 | `content-sdk-icon-chooser` | Picks a Sitecore icon for a rendering by name and purpose, probes it against the live icon server, then sets __Icon via Authoring GraphQL; blocks look-alike names that render blank. Use when scaffolding renderings or fixing blank icons. |
 | `content-sdk-layered-image` | Models a layered image (one picture of depth layers that move on scroll) as a Sitecore component: layer rows, depth by row order, sub-layers, pinned scroll, Pages editing. Use for a parallax or day-to-night hero. Not for making the layer files. |
 | `content-sdk-layout-composition` | Authored page layout in a Content SDK head app: Container, row and column splitters, grid params, dynamic placeholders, layout policy, container-query fit tiers. Use for columns or nested layout, or a splitter renders stacked. Not variants. |

@@ -1,0 +1,74 @@
+# Evidence: which probe proved what
+
+The learning record behind this skill holds a research dossier (95 claims, F01 to F95, each with its source) and 35 planned probes (P01 to P35). The ids in the scripts' output refer to those. This file lists what was run, on what, and with which result. The scripts in `scripts/` are adapted from the learning record's probes: targets come from arguments or environment variables, and each has `--help` and documented exit codes.
+
+**Versions.** Local probes: `@sitecore-content-sdk/nextjs` 2.5.2, react 2.5.1, content 2.4.1, core 2.1.5, events 2.1.2, analytics-core 2.1.2, Next.js 16.5.3, apps made with `create-content-sdk-app` 2.4.3 (`nextjs-app-router`, and `nextjs-app-router-cache-components` for P19). P02 and P03 also ran on older package sets (content 2.4.0, 2.3.0, 2.2.2; nextjs 2.4.0).
+
+**Mock HTML.** P07 to P19 ran the real SDK `Form` in a real scaffolded app, but against a local mock of the Forms publisher whose form HTML was hand-made. They prove what the SDK does with a form, never what Sitecore's form markup does. The real-markup questions were answered by P20 to P28 on 2026-12-18.
+
+## Local, package contract
+
+| Probe | Result | Script |
+|---|---|---|
+| P01 exports | `Form` from nextjs is react's `Form`; `FormProps` not exported from either; no callback prop; `content.form` = three internal functions; no `./form` subpath | `scripts/probe-exports.mjs` (re-run 2026-12-18: PASS) |
+| P02 config | Public id becomes `clientContextId`, server id never; bare hostname in the public host name gets no scheme; under `next build --webpack` the public host does not reach the browser | kept in the learning record |
+| P03 `loadForm` | Header from content 2.4.0 (query before), language from 2.3.0, id encoding and invalid-id check from 2.4.1; any non-200 rejects | kept in the learning record |
+| P04 maps | Generator adds `Form` to both maps; `.sitecore/` generated and gitignored; scaffold ships no `Form` file | `scripts/probe-component-map.mjs` (re-run 2026-12-18: PASS) |
+| P05 name clash | A local `Form.tsx` makes the generated map import `Form` twice; it does not compile | `scripts/probe-name-clash.mjs` (re-run 2026-12-18: PASS) |
+| P06 map template | `componentMap.mapTemplate` in the CLI config is ignored; a custom generator runs templates, which then must add `Form` | kept in the learning record |
+
+## Local browser, mock HTML (2026-12-17)
+
+All kept in the learning record (they need its harness: a probe route, a mock server and a modified provider).
+
+| Probe | Result |
+|---|---|
+| P07 | Server HTML is only the empty host div; lower-case `form` and a client map without `Form` give the missing-component box; no `api` on the provider: nothing fetched |
+| P08 | One GET per view, header `x-sitecore-contextid`, `?language=<locale>`, no-cache headers, CORS preflight; nothing through the head app |
+| P09 | No public id: no fetch, one `[MV-006]` warning, no error box, also in editing and with the container env names |
+| P10 | `innerHTML` without sanitising; scripts re-created; CSP outcomes per directive (nonce + `'strict-dynamic'` runs inline and external scripts, not inline handlers) |
+| P11 | Load failure: visitor sees nothing; editing shows the error box; browser debug namespace `content-sdk:form` |
+| P12 | No refetch on `FormId` or locale change; locale change leaves the old language; state kept across re-renders; no retry after a failure |
+| P13 | `form:engage` forwarded as FORM, data in `ext`, `INTERACTED` forwarded, native `submit` not listened to, non-bubbling events ignored |
+| P14 | Without init, without the events plugin, or without consent: one uncaught `[IE-002]`/`[IE-004]` per event; the form keeps working |
+| P15 | A failing events endpoint is swallowed |
+| P16 | No events in editing or for bots; the headless Chrome UA counts as a bot |
+| P17 | Listener added again when `rendering.uid` or the editing flag changes in place |
+| P18 | Template Bootstrap: no init on `next dev`, in draft mode, or without the public id |
+| P19 | Cache Components: cached page holds the empty div; browser fetches per view |
+
+## Real environment
+
+| Probe | Date | Result | Script |
+|---|---|---|---|
+| T1, T2 | 2026-12-17 | `Form` offered in group `Forms`, no datasource, no fields | Marketer MCP, by hand |
+| T3 | 2026-12-17 | A lower-case `form` in `Headless Services`, template not readable | Marketer MCP, by hand |
+| T4 | 2026-12-17 | A demo site solved its lead form as a coded component | Marketer MCP, by hand |
+| P20 | 2026-12-18 | Publisher: 200 HTML with three `<style>` elements, the form, one inline script; submit URL and context id in the markup; host list | `scripts/probe-publisher.sh` |
+| P21 | 2026-12-18 | Unknown id or id without suffix: 404 "Could not find Form Entity"; wrong or no context id: 404 "No sitecore context" | `scripts/probe-publisher.sh` |
+| P22 | 2026-12-18 | `?language=` gave the same body for every value on a one-language form: not settled | `scripts/probe-publisher.sh` |
+| P27 | 2026-12-18 | Context id as query parameter still accepted; CORS allow-origin `*` | `scripts/probe-publisher.sh` |
+| P25 | 2026-12-18 | Third-party calls on insertion; VIEWED on insertion, not on scroll; INTERACTED once; detail keys `name`, `formId`, `domain` | `scripts/probe-form-render.mjs` |
+| P30 | 2026-12-18 | MCP places `Form`, cannot set or show `FormId`; Authoring GraphQL on `__Final Renderings` sets it | Marketer MCP and Authoring GraphQL, by hand |
+| P23 | 2026-12-18 | Preview layout: `componentName: "Form"`, `dataSource: ""`, `params { FormId, GridParameters, FieldNames }` | by hand (layout query) |
+| P35 | 2026-12-18 | Unpublished page with the form: 404 on live | by hand |
+| P28 | 2026-12-18 | Submit body and answer shape; webhook answer passed to the browser; foreign origin accepted; untouched form submits | `scripts/probe-submit.mjs` (WRITES) |
+| CSP review | 2026-12-18 | Independent review: the real form rendered under both prescribed CSPs (nonce + `'strict-dynamic'`; `'unsafe-inline'` + host list) with no violation at load, `VIEWED` fired, reCAPTCHA loaded; a nonce without `'strict-dynamic'` blocked the form's script. Not tested: submit under a CSP, a reCAPTCHA challenge (`frame-src`) | by hand, outside this skill's scripts |
+| Re-run | 2026-12-18 | `probe-publisher.sh` (all checks PASS, 3 `<style>` elements, 1 `<script>`) and `probe-form-render.mjs` (PASS; third-party calls about 20 to 30 ms after insertion in this run) on the real form, read-only, masked output | `scripts/probe-publisher.sh`, `scripts/probe-form-render.mjs` |
+
+## Still open
+
+| Question | Probe that would settle it |
+|---|---|
+| How an author creates a language version (versions exist per docs and code); what a missing language returns | P22 on a form with two languages |
+| Does the form show in the editing host and on preview | P26 (a person in Page builder, or a local head app on preview) |
+| Status codes for draft, inactive and archived forms; the preview context id | P21 with such forms |
+| What the webhook receives; answers to a failing or slow webhook | P28 with access to the receiver, and a test receiver that fails |
+| File upload: payload, "Include metadata", expiry | P32 |
+| A pushed form change without a page publish | P31 |
+| Scopes a public context id needs | P34 |
+| Field, validation, page and style rules of the builder | P33 (all `[source: docs]` today) |
+| reCAPTCHA keys, domains, challenge behaviour | not planned yet |
+| The consent wrapper and the event guard | section 5 of `security-and-privacy.md` |
+| Submit under a CSP; a reCAPTCHA challenge under a CSP | P28 with a CSP on the page |
+| Cookies set by the third-party hosts | not planned yet |

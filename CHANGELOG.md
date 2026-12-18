@@ -2,6 +2,18 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.47.0 — 2026-12-18
+
+### Added
+
+- `sitecore-content-sdk` 0.29.0: new skill `content-sdk-forms` 0.1.0, SitecoreAI Forms in a Content SDK App Router app. It does three jobs.
+  - Decide at planning time between SitecoreAI Forms and a coded form, with the possibilities and limits of each, and hand a coded form over to the component skills.
+  - Write the work order for the person in the Forms builder (no documented API creates or edits a form): required fields, public HTTPS webhook, activation, reCAPTCHA, "Copy to environment", and the form id with its region suffix.
+  - Build around the form: place the stock `Form` rendering with the Marketer MCP and set `FormId` through Authoring GraphQL (the MCP cannot), keep the built-in component (a local `Form.tsx` breaks the generated map), the public context id, a consent gate (the form loads third-party scripts on insertion), the CSP host list, `form:engage` events and a guard for uninitialised events, styling hooks, submit and webhook safety, status codes for diagnosis.
+  - Evidence: 19 local probes on nextjs 2.5.2, react 2.5.1, content 2.4.1 (13 of them with mock form HTML, so they prove the SDK side only), and 9 probes on one real form on 2026-12-18. Languages, the editing host, draft and archived forms, webhook payload and failure answers, file upload, a change without a page publish, the scoped context id, and the consent wrapper itself are marked unproven.
+  - Scripts: `probe-publisher.sh` and `probe-form-render.mjs` (read-only, against a real form), `probe-submit.mjs` (sends a real submission, refuses to run without `--i-have-the-operators-go`), and `probe-exports.mjs`, `probe-component-map.mjs`, `probe-name-clash.mjs` (local package contract, re-run on 2026-12-18).
+- `sitecore-guide` 0.3.10, `sitecore-skills-guide` 0.1.17: the generated catalog lists the new skill (106 skills).
+
 ## 0.46.0 — 2026-12-18
 
 ### Changed

@@ -1,0 +1,139 @@
+# Consent, CSP, submit and webhook safety
+
+Status marks as in `SKILL.md`.
+
+## 1. What happens before any interaction
+
+When `Form` inserts the HTML, the form's own scripts start loading third-party resources at once. On a real form with only an email field and a checkbox, measured between about 20 and 100 ms after insertion and before any click or scroll (a follow-up reCAPTCHA file from `www.gstatic.com` a little later) **[confirmed 2026-12-18, real form]**:
+
+| Host | What | When |
+|---|---|---|
+| `www.google.com`, `www.gstatic.com` | reCAPTCHA `api.js` | on load, also on a form without a reCAPTCHA field |
+| `cdnjs.cloudflare.com` | a polyfill | on load |
+| `cdn.jsdelivr.net` | phone-input script and stylesheet, an icon font | on load, also without a phone field |
+| a forms assets host on `sitecorecloud.io` | images placed in the form | on load |
+| `edge-platform.sitecorecloud.io` | the publisher (loads the form HTML) | on load, from the SDK `Form` |
+| `edge-platform.sitecorecloud.io` | submit, file transfer | on submit or upload |
+| `ipapi.co`, `api.ipinfo.io` | country lookup by IP, named in the code for phone fields | NOT called on a form without a phone field; with one: **[unproven]** |
+
+Each of these calls sends the visitor's IP address to a third party. Whether any of them sets cookies was not measured **[unproven]**. The SDK `Form` has no consent check of its own **[source: code]**.
+
+**Rule: do not insert the form before consent.** Which consent category covers these calls is the privacy owner's decision; the code below uses `functional`, in one place.
+
+## 2. The consent wrapper and the event guard [unproven]
+
+Both pieces below are **[unproven]**: they are built from facts that were probed, but the wrapper itself has not been run in a browser. What was checked on 2026-12-18: the three files type-check (`tsc --noEmit`) in a fresh App Router scaffold with the consent store of `content-sdk-tracking-consent`, and the generated maps still list only the built-in `Form`. Probe the behaviour before you rely on it (section 5).
+
+What they rely on:
+
+- `Form` is resolved from the client map that `src/Providers.tsx` passes to `SitecoreProvider` **[source: code]**; removing it from that map changed what rendered **[confirmed 2026-12-17, mock HTML]**. So replacing that one entry swaps the component without touching the generated files.
+- `Form` listens for `form:engage` on its host div, in the bubbling phase **[source: code]**. A capturing listener on an element around it runs first and can stop the event (standard DOM order).
+- Without `initContentSdk`, each forwarded event is an uncaught rejection `[IE-002]` **[confirmed 2026-12-17, mock HTML]**.
+
+The files live outside `src/components/`, because every file there becomes a rendering, and a file named `Form` breaks the generated map.
+
+```ts
+// src/lib/forms/events-ready.ts
+let ready = false;
+/** Call right after initContentSdk(...) in the consent-gated Bootstrap. */
+export const markEventsReady = () => { ready = true; };
+export const eventsReady = () => ready;
+```
+
+```tsx
+// src/lib/forms/ConsentGatedForm.tsx
+'use client';
+import { useEffect, useRef, type ComponentProps } from 'react';
+import { Form, useSitecore } from '@sitecore-content-sdk/nextjs';
+import { useAllows, openConsentSettings } from 'src/lib/consent/consent-store';
+import { eventsReady } from './events-ready';
+
+type FormProps = ComponentProps<typeof Form>;
+
+export default function ConsentGatedForm(props: FormProps) {
+  const { page } = useSitecore();
+  const allowed = useAllows('functional'); // the category your privacy owner picked
+  const guardRef = useRef<HTMLDivElement>(null);
+
+  // Stop form:engage before the SDK listener when events cannot be sent (dev, preview, no consent).
+  useEffect(() => {
+    const el = guardRef.current;
+    if (!el) return;
+    const stop = (e: Event) => { if (!eventsReady()) e.stopPropagation(); };
+    el.addEventListener('form:engage', stop, true);
+    return () => el.removeEventListener('form:engage', stop, true);
+  }, [allowed]);
+
+  if (!allowed && !page.mode.isEditing) {
+    return (
+      <div className={props.params.styles?.trimEnd()}>
+        {/* Texts from the Sitecore Dictionary in a real app, with a literal default. */}
+        <p>This form loads services from other providers. Allow them to see the form.</p>
+        <button type="button" onClick={openConsentSettings}>Privacy settings</button>
+      </div>
+    );
+  }
+  return (
+    <div ref={guardRef}>
+      <Form key={`${page.locale}:${props.params.FormId}`} {...props} />
+    </div>
+  );
+}
+```
+
+```tsx
+// src/Providers.tsx: replace only the Form entry of the generated client map
+import components from '.sitecore/component-map.client';
+import ConsentGatedForm from 'src/lib/forms/ConsentGatedForm';
+
+const componentMap = new Map(components).set('Form', ConsentGatedForm);
+// …and pass componentMap={componentMap} to SitecoreProvider instead of components.
+```
+
+Notes:
+
+- `useAllows` and `openConsentSettings` come from the consent store of `content-sdk-tracking-consent`. Call `markEventsReady()` in that skill's Bootstrap, right after `initContentSdk(...)`.
+- In editing the form renders without the gate, so authors see it. `Form` sends no events in editing **[confirmed 2026-12-17, mock HTML]**, but the third-party calls still happen in the editor.
+- A `VIEWED` that fires before init has finished is stopped, not sent. That loses a view rather than throwing.
+- On a change from granted to denied, reload the page, as `content-sdk-tracking-consent` prescribes: inserted scripts cannot be unloaded.
+- The extra wrapper `div` sits outside the host div; `params.styles` still lands on the host.
+
+## 3. Content Security Policy
+
+Neither scaffold template sets a CSP **[source: code]**. If you add one, the form needs:
+
+| Directive | Allow | Status |
+|---|---|---|
+| `connect-src` | `https://edge-platform.sitecorecloud.io` (publisher, submit, events); `https://ipapi.co https://api.ipinfo.io` only if a form has a phone field | load: confirmed 2026-12-17, mock HTML (a missing entry stops the load); hosts: confirmed 2026-12-18, real form |
+| `script-src` | inline scripts: `'nonce-…' 'strict-dynamic'` or `'unsafe-inline'`; with `'unsafe-inline'` also `https://www.google.com https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com`. A nonce WITHOUT `'strict-dynamic'` blocks the form's script | confirmed 2026-12-18 at load, independent review (real form); mock HTML run 2026-12-17 agrees |
+| `style-src` | `'unsafe-inline'` (the form's `<style>` elements are inserted by `innerHTML`, so a nonce cannot be applied) and `https://cdn.jsdelivr.net` | confirmed 2026-12-18 at load, independent review (real form) |
+| `font-src` | `https://cdn.jsdelivr.net` | confirmed 2026-12-18 at load, independent review (real form) |
+| `img-src` | the forms assets host that `scripts/probe-publisher.sh` lists (`forms-assets-*.sitecorecloud.io`) | confirmed 2026-12-18 at load, independent review (real form) |
+| `frame-src` | `https://www.google.com` when a reCAPTCHA challenge shows | unproven (no challenge ran) |
+
+"At load" means: the real form rendered under each of the two policies (nonce with `'strict-dynamic'`, or `'unsafe-inline'` with the host list) with no CSP violation, `VIEWED` fired and reCAPTCHA loaded. A submit under either policy was not tested **[unproven]**.
+
+Inline event handlers in the markup would need `'unsafe-inline'` even with `'strict-dynamic'` **[confirmed 2026-12-17, mock HTML]**; the real markup had none **[confirmed 2026-12-18, real form]**. Take the host list from `scripts/probe-publisher.sh` for each form: it can differ per form and field type.
+
+## 4. Submit facts and the webhook receiver
+
+What the real system did **[confirmed 2026-12-18, real form]**:
+
+- The browser posts `application/json` `{"Data":"<json string>"}` straight to `https://edge-platform.sitecorecloud.io/v1/forms/data/<form id>?sitecoreContextId=<public id>`. Inside `Data`: one key per field (`<type>_<short id>`), a `signature_<form id>` value taken from the public markup, and `domain` (the page host). The head app is not in the path, so it cannot validate or enrich the data.
+- The answer is `{"isSuccessful":true,"responseContent":"<the webhook's own answer body>"}`. **The webhook's answer body reaches the visitor's browser.**
+- A submission from a foreign origin (a blank test page holding the markup) was accepted; `access-control-allow-origin: *`. The signature is a fixed value printed in the markup, so it proves nothing about the sender. Without a reCAPTCHA field there is no bot gate.
+- The public context id is written into the form HTML. It is public by design; a cached copy of the HTML carries it.
+
+Not measured **[unproven]**: what the webhook receives (headers, payload shape on the receiving side, the test flag in production), retries, timeouts, what the visitor sees when the webhook fails or is slow, file uploads.
+
+**What a webhook receiver must do** (building one is not covered by this skill): require the authentication configured in the builder (OAuth2, Basic or API key) so only Sitecore can call it; treat every field, the `signature_…` value and `domain` as untrusted input from anyone on the internet; validate type, length and format of every field and reject the rest; expect empty, duplicate and bot submissions and rate-limit; recognise `"test": true` payloads from the builder's "Test webhook" **[source: docs]**; fetch each uploaded file before answering success, because the docs say files are deleted right after a successful webhook delivery (otherwise within 24 hours of submit) **[source: docs]**; and answer with a short fixed body that carries no data from your systems, because that body is shown to the browser.
+
+## 5. Probing the wrapper and the guard (still open)
+
+1. Scratch scaffold, `next build && next start`, desktop user agent, the consent assets installed.
+2. No consent: the page must make no request to any host in section 1, and show the notice.
+3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST, no page error.
+4. `next dev` or draft mode: the form works, no uncaught `[IE-002]`, no FORM POST.
+5. Switch the locale in place: the form text follows.
+
+Until this has run, keep the **[unproven]** mark on section 2 in any plan or review.

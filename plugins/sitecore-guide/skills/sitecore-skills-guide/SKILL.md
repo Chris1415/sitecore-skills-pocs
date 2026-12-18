@@ -4,7 +4,7 @@ description: "Start here for Sitecore skills: which plugin and skill fit a task 
 license: Apache-2.0
 metadata:
   author: Christian Hahn
-  version: "0.1.16"
+  version: "0.1.17"
 ---
 
 # Sitecore skills: start here
