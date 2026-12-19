@@ -2,6 +2,63 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.5 — 2026-12-19
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.5, `content-sdk-forms` 0.3.0: what the end-to-end test taught (a newsletter form put on a real page of a demo site, checked on the published site). Confirmed live: no request to the form's third parties before consent, the hosts called after it, and a sign-up redirected to a thank-you page. The consent wrapper now lets preview and Design Library through, shows an empty placeholder until hydration, reopens the banner and has a small notice style; gate on a category the app's consent model has. New `placement.md` § 4: the thank-you page, the nav chevron a hidden child still causes, header overflow from a new page, footer links per language, the privacy page. The add-component call returns no rendering uid: read the page's components afterwards.
+
+## 0.48.4 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.4, `content-sdk-forms` 0.2.4: the event hold now always delays the view event by one task. On the real form, `VIEWED` fires 1 ms before `Form` starts listening, so with consent already stored the 0.2.3 hold let it through to no listener and the view was still lost. While anything is held, every form event now waits, so nothing overtakes a held view.
+
+## 0.48.3 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.3, `content-sdk-forms` 0.2.3: form views were lost on a live site. The form sends its view event once, right after it appears, and a consent-gated Events SDK starts later, so the dashboard showed interactions and a submission but 0 views. The old advice to stop events before init is replaced by a hold that sends them once init has finished. Also the submit redirect, measured: enter the full live `https://` URL (a value without `http` gets `http://` in front), never the editor's preview link, and keep field values out of the URL.
+
+## 0.48.2 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.2, `content-sdk-forms` 0.2.2: webhook failure behaviour, measured: an error, a refusal or no answer each make one call with no retry, and the visitor sees the fail message with the fields still filled; the receiver's own message is not shown; a slow answer makes the visitor wait. A submission that fails reCAPTCHA never reaches the webhook. The form works in Page builder, but its events are not sent there, so Forms analytics needs the published site with consent.
+
+## 0.48.1 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.1, `content-sdk-forms` 0.2.1: what the webhook receives, measured on a real submission: flat JSON by field Name, check boxes as booleans, hidden prefills, `domain` and the reCAPTCHA token in the body; `x-formid`, `x-formname`, the configured auth header and the visitor's user agent and referer in the headers; no body signature. Invisible reCAPTCHA can still show a picture challenge; its keys are Sitecore's.
+
+## 0.48.0 — 2026-12-18
+
+### Added
+
+- `sitecore-content-sdk` 0.30.0, `content-sdk-forms` 0.2.0: theming. Two ways to own a form's look: the builder style (per form, one fixed look, no deploy) or a base theme in the head app that styles every form, follows light and dark and outranks the builder's rules. New `references/theming.md`: when to use which, why the scope `.main-form-wrapper form[data-formid][data-formid]` wins, a map of the form's markup, a starting stylesheet, hiding the fields after a successful submit, and how to check it. Measured on a real form.
+
+## 0.47.1 — 2026-12-18
+
+### Changed
+
+- `sitecore-content-sdk` 0.29.1, `content-sdk-forms` 0.1.1: checked against the official Sitecore documentation (36 statements: 30 confirmed, 3 corrected, 3 re-marked as our reading or inference).
+  - Corrected: uploaded files are deleted counting from upload, not from submit; Page builder also offers the component toolbar "Form" button with a "Sitecore Forms" pane.
+  - Added from the docs: the field Name is the payload key, hidden prefilled fields are sent, activation needs an action button on every page, file upload limits, the Logic tab, and no new BYOC forms once the SXA Form rendering is present.
+  - Named where the docs are behind what was measured (JSS 21.6.0, `SITECORE_EDGE_CONTEXT_ID`, the event name INTERACTION, `FormId` as a GUID) and where they are silent (language authoring and fallback, webhook retries, reCAPTCHA keys, draft forms on a page, consent and cookies).
+
+## 0.47.0 — 2026-12-18
+
+### Added
+
+- `sitecore-content-sdk` 0.29.0: new skill `content-sdk-forms` 0.1.0, SitecoreAI Forms in a Content SDK App Router app. It does three jobs.
+  - Decide at planning time between SitecoreAI Forms and a coded form, with the possibilities and limits of each, and hand a coded form over to the component skills.
+  - Write the work order for the person in the Forms builder (no documented API creates or edits a form): required fields, public HTTPS webhook, activation, reCAPTCHA, "Copy to environment", and the form id with its region suffix.
+  - Build around the form: place the stock `Form` rendering with the Marketer MCP and set `FormId` through Authoring GraphQL (the MCP cannot), keep the built-in component (a local `Form.tsx` breaks the generated map), the public context id, a consent gate (the form loads third-party scripts on insertion), the CSP host list, `form:engage` events and a guard for uninitialised events, styling hooks, submit and webhook safety, status codes for diagnosis.
+  - Evidence: 19 local probes on nextjs 2.5.2, react 2.5.1, content 2.4.1 (13 of them with mock form HTML, so they prove the SDK side only), and 9 probes on one real form on 2026-12-18. Languages, the editing host, draft and archived forms, webhook payload and failure answers, file upload, a change without a page publish, the scoped context id, and the consent wrapper itself are marked unproven.
+  - Scripts: `probe-publisher.sh` and `probe-form-render.mjs` (read-only, against a real form), `probe-submit.mjs` (sends a real submission, refuses to run without `--i-have-the-operators-go`), and `probe-exports.mjs`, `probe-component-map.mjs`, `probe-name-clash.mjs` (local package contract, re-run on 2026-12-18).
+- `sitecore-guide` 0.3.10, `sitecore-skills-guide` 0.1.17: the generated catalog lists the new skill (106 skills).
+
 ## 0.46.0 — 2026-12-18
 
 ### Changed
