@@ -61,6 +61,24 @@ All kept in the learning record (they need its harness: a probe route, a mock se
 | Redirect | 2026-12-18 | Submit action "Redirect to URL" with a published thank-you page: one live submission landed on it; the script's redirect code read (`window.top`, `http://` prefix, field values as parameters, a `summary-page` lookup not followed up) | live site, by hand |
 | Analytics live | 2026-12-18 | Published page, consent given: the Forms dashboard showed 2 interactions, 1 submission, 0 views within minutes. Browser trace: `VIEWED` dispatched at 248 ms, Events SDK started seconds later, no FORM `VIEWED` POST; `INTERACTED` sent. Hold-and-replay fix: live `FORM VIEWED` POST when consent was given on the page; with consent stored, `VIEWED` fired 1 ms before `Form` added its listener on five of five loads and was still lost, so the hold now always delays `VIEWED` one task. After that: one `FORM VIEWED` POST on six of six loads (consent given on the page, then five reloads with consent stored). The dashboard then showed 3 views for 7 `FORM VIEWED` POSTs from automated test loads (the docs say it counts every `VIEWED` event); why 4 were not counted is open | live site, browser trace |
 
+## End-to-end test (2026-12-18 and 2026-12-19)
+
+The loop's end-to-end test: an ordinary request ("put the newsletter sign-up form on a real page") built on a demo site from this skill alone, then checked on the published site. One path: a newsletter form on a content page, a thank-you page, the consent wrapper, the event hold, a base theme, a live submission.
+
+| Finding | Result | Changed in this skill |
+|---|---|---|
+| Rendering uid | `add_component_on_page` does not return it; read the page's components afterwards | `placement.md` § 3 |
+| Consent category | The app had no `functional` category; the form was gated on `analytics`, which already covered third-party scripts | `security-and-privacy.md` § 1 |
+| Authoring modes | Gating only on editing hid the form in preview and Design Library | wrapper code, § 2 |
+| Reopening the banner | The app had no `openConsentSettings`; it added a window event the banner listens for | § 2 notes |
+| Hydration | The notice flashed before hydration for visitors who had agreed; fixed with an empty placeholder | wrapper code, `SKILL.md` traps |
+| Notice styling | Not covered before; the notice needs its own small style | § 2 notes |
+| Preview layout | Not fetchable from a build session without a context id | `placement.md` § 3 |
+| Thank-you page and nav | Hidden child page still set Edge `hasChildren`: an empty dropdown until the nav counted only visible children. A new top-level page overflowed the header at laptop width and turned the site's nav end-to-end tests red | `placement.md` § 4 |
+| Footer link | A multilist set per language: set in each language version | `placement.md` § 4 |
+| Consent, live | Playwright on the published page: no request to any form host before consent; after accepting, `www.google.com`, `www.gstatic.com`, `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `fonts.gstatic.com` and the Forms platform host | `security-and-privacy.md` § 1 |
+| Redirect | Set in the builder to the thank-you page's live URL; a live sign-up landed on it end to end | `placement.md` § 4 |
+
 ## Official documentation
 
 Official documentation checked through the vendor's documentation search on 2026-12-18: 36 docs statements, 30 confirmed, 3 differing (corrected), 3 not stated by the docs (re-marked).
@@ -83,8 +101,9 @@ Official documentation checked through the vendor's documentation search on 2026
 | Scopes a public context id needs | P34 |
 | Field, validation, page and style rules of the builder | P33 (all `[source: docs]` today) |
 | reCAPTCHA keys, domains, challenge behaviour | partly seen 2026-12-18: the builder has no key setting; invisible reCAPTCHA showed a picture challenge to a headless browser and nothing was sent |
-| The consent wrapper | section 5 of `security-and-privacy.md` |
+| The consent wrapper in `next dev` and on a locale switch | section 5 of `security-and-privacy.md`, steps 4 and 5 |
+| The preview layout check from a session without a context id | needs a context id, or a person in Page builder |
 | Why the dashboard counted 3 of 7 `FORM VIEWED` POSTs (deduplication, bot filtering or delay) | count POSTs from separate real browsers and compare a day later |
 | What the `summary-page` element of the form script does | read the script and build a form with a summary page |
 | Submit under a CSP; a reCAPTCHA challenge under a CSP | P28 with a CSP on the page |
-| Cookies set by the third-party hosts | not planned yet |
+| Cookies set by the third-party hosts | not planned yet (that no call happens before consent is confirmed 2026-12-19) |

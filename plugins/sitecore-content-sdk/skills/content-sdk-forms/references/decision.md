@@ -31,7 +31,7 @@ If questions 1 and 2 favour SitecoreAI Forms and none of 3 to 6 is a hard requir
 | "Copy to environment" copies webhook, logic and submit action to another environment | source: docs |
 | Versions (save and restore), comments, templates and saved items or layouts shared across environments | source: docs |
 | An activated form can be limited to some sites ("Forms available on"); default is all sites | source: docs |
-| No form component to code: the SDK ships `Form` and registers it. The head app still needs the consent wrapper and the CSP entries (`security-and-privacy.md`) | confirmed 2026-12-18, local; the wrapper is unproven |
+| No form component to code: the SDK ships `Form` and registers it. The head app still needs the consent wrapper and the CSP entries (`security-and-privacy.md`) | confirmed 2026-12-18, local; the wrapper confirmed 2026-12-19, end-to-end |
 
 ## SitecoreAI Forms: limits
 

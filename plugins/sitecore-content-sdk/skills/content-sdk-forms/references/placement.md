@@ -24,7 +24,7 @@ Either way the author sets the `FormId` parameter there. Whether the pane lists 
 
 ## 3. An agent places it
 
-1. `add_component_on_page` with the `Form` component and the placeholder. No datasource is created. Keep the returned rendering uid **[confirmed 2026-12-18]**.
+1. `add_component_on_page` with the `Form` component and the placeholder. No datasource is created **[confirmed 2026-12-18]**. The call does not return the rendering uid: read the page's components afterwards (`get_components_on_page`) and take the uid of the new `Form` entry; if the page already held a `Form`, compare with a read taken before the add **[confirmed 2026-12-19, end-to-end]**.
 2. Do not pass `FormId` to the MCP. `add_component_on_page` has no parameters input; a `FormId` passed as a field was dropped without an error, and `get_components_on_page` does not list `FormId` even after it is set **[confirmed 2026-12-18]**.
 3. Set `FormId` with Authoring GraphQL (the MCP has no tool for rendering parameters). Read first:
 
@@ -55,10 +55,23 @@ mutation SetFormId($itemId: ID!, $language: String!, $version: Int!, $xml: Strin
 6. **Repeat steps 3 to 5 for every language version of the page.** `__Final Renderings` is a versioned field, so each language version has its own layout and its own `s:par`; a `FormId` set in one language is missing in the others.
 7. Verify on the delivery side, not by the read-back alone, in every language: the preview layout for the page must hold the rendering as `componentName: "Form"`, `dataSource: ""`, `params: { FormId: "<id>", GridParameters: …, FieldNames: "Default" }` **[confirmed 2026-12-18]**. Check the preview layout for each language you wrote. Then open the page in a browser with a desktop user agent and check that the form appears.
 
-## 4. Publish
+   **Limit:** the preview layout query needs a context id. A build session that has none cannot fetch it **[confirmed 2026-12-19, end-to-end]**; check the placement in Page builder instead, or ask the operator to, and say in the record that the delivery-side check was not made.
+
+## 4. The pages around the form
+
+A form usually brings a thank-you page, a link in the footer and sometimes a new top-level page. Each one can change the site's navigation. Check them on preview before you publish. Seen on one demo site **[confirmed 2026-12-19, end-to-end]**, except the noindex and sitemap advice, which is good practice and was not measured.
+
+- **Thank-you page.** Create it as a child of the form page. Hide it from navigation with the SXA `NavigationFilter` field, set it to noindex and keep it out of the sitemap (use the site's own fields for both; check the rendered `robots` meta and the sitemap after publish).
+- **Hidden child, visible chevron.** Edge `hasChildren` ignores `NavigationFilter`. A nav that trusts `hasChildren` gives the form page a dropdown chevron that opens an empty menu. Fix it in the nav code: for each item that reports children, read its children and keep the chevron only when a visible one exists. `content-sdk-navigation-component` covers building the nav itself.
+- **Success redirect.** In the Forms builder, submit action "Redirect to URL" with the thank-you page's full live `https://` URL (see the redirect trap in `SKILL.md`). A live sign-up then lands on the thank-you page and reaches the webhook.
+- **A new top-level page changes the header.** One more item can overflow the header at laptop width and fold it into the phone menu; end-to-end tests that read the published nav then fail. Look at the header at common widths on preview, and run those tests, before you publish.
+- **Footer link.** A footer link list is often a multilist field set per language: set it in every language version of the footer datasource, or the link is missing in the other languages (see `sitecoreai-content-composition`).
+- **Privacy page.** Name the form's third parties (`security-and-privacy.md` § 1) on the site's privacy page before the form goes live.
+
+## 5. Publish
 
 The page follows normal publishing: an unpublished page with the form answered 404 on live **[confirmed 2026-12-18]**. The form's own state (active, archived) is separate from the page's publish state. Whether a form that is active but whose page was never republished after a form change shows the change is **[unproven]**.
 
-## 5. Remove
+## 6. Remove
 
 Remove the rendering from the page with the MCP (`remove_component_on_page`) or in Page builder. Archiving the form does not remove it from pages: an archived active form keeps working there **[source: docs]**.

@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.5 — 2026-12-19
+
+### Changed
+
+- `sitecore-content-sdk` 0.30.5, `content-sdk-forms` 0.3.0: what the end-to-end test taught (a newsletter form put on a real page of a demo site, checked on the published site). Confirmed live: no request to the form's third parties before consent, the hosts called after it, and a sign-up redirected to a thank-you page. The consent wrapper now lets preview and Design Library through, shows an empty placeholder until hydration, reopens the banner and has a small notice style; gate on a category the app's consent model has. New `placement.md` § 4: the thank-you page, the nav chevron a hidden child still causes, header overflow from a new page, footer links per language, the privacy page. The add-component call returns no rendering uid: read the page's components afterwards.
+
 ## 0.48.4 — 2026-12-18
 
 ### Changed

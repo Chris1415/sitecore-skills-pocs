@@ -14,17 +14,22 @@ When `Form` inserts the HTML, the form's own scripts start loading third-party r
 | a forms assets host on `sitecorecloud.io` | images placed in the form | on load |
 | `edge-platform.sitecorecloud.io` | the publisher (loads the form HTML) | on load, from the SDK `Form` |
 | `edge-platform.sitecorecloud.io` | submit, file transfer | on submit or upload |
+| `fonts.gstatic.com` | a font, seen on a live page after consent; which script asks for it was not traced | on load **[confirmed 2026-12-19, end-to-end]** |
 | `ipapi.co`, `api.ipinfo.io` | country lookup by IP, named in the code for phone fields | NOT called on a form without a phone field; with one: **[unproven]** |
 
 Each of these calls sends the visitor's IP address to a third party. Whether any of them sets cookies was not measured **[unproven]**. The SDK `Form` has no consent check of its own **[source: code]**.
 
-**Rule: do not insert the form before consent.** Which consent category covers these calls is the privacy owner's decision; the code below uses `functional`, in one place.
+**Rule: do not insert the form before consent.** On a published demo page with the wrapper below, a browser made no request to any of these hosts before consent; after the visitor accepted, the page called `www.google.com`, `www.gstatic.com`, `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `fonts.gstatic.com` and the Forms platform host **[confirmed 2026-12-19, end-to-end]**.
+
+**Pick the category from your app's consent model.** Which category covers these calls is the privacy owner's decision, and it must be one the app already has. Do not add a category for the form. Good candidates: the one that already covers third-party scripts, and one whose withdrawal reloads the page (inserted scripts cannot be unloaded). On the demo site that was `analytics`: it had no `functional` category, and the form's own events need analytics consent anyway. Record the choice and the reason in the product's decision log. The code below names the category in one place.
+
+**Name the third parties on the privacy page** before the form goes live: the hosts above, and the webhook's receiver.
 
 ## 2. The consent wrapper and the event hold
 
 The **event hold** is needed in every app. The real form's script sends `VIEWED` while `Form` is still inserting the markup: `Form` adds its listener 1 ms later, on every one of five live loads **[confirmed 2026-12-18, live site]**. So `VIEWED` reaches no listener even when the Events SDK is already running, and a consent-gated or deferred init (seconds later) loses it as well. On a live site with consent, the Forms dashboard then showed interactions and a submission but 0 views **[confirmed 2026-12-18, live site]**. The hold keeps `VIEWED` always, and the other events until init, then sends them one task after init, when `Form` listens. Unit-tested in a real head app (live order, hold, order, pass-through when ready, nothing without consent) **[confirmed 2026-12-18, unit tests]**; live, the hold sent one `FORM VIEWED` on every load: consent given on the page and five reloads with consent stored, six of six **[confirmed 2026-12-18, live site]**.
 
-The **consent wrapper** is **[unproven]**: it type-checks (`tsc --noEmit`) in a fresh App Router scaffold with the consent store of `content-sdk-tracking-consent`, and the generated maps still list only the built-in `Form`, but it has not run in a browser. Probe it before you rely on it (section 5).
+The **consent wrapper** below ran on a published demo page: no third-party request before consent, the form and its requests after **[confirmed 2026-12-19, end-to-end]**. Four things were added in that test, each now in the code: authors see the form in editing, preview and Design Library; an empty placeholder until hydration (the consent cookie is read in the browser, so the notice otherwise flashes for visitors who already agreed); a button that reopens the consent banner; and styling for the notice. Not tested: `next dev`, a locale switch in place (section 5).
 
 What they rely on:
 
@@ -82,30 +87,39 @@ export function installFormEventHold(root: EventTarget): () => void {
 ```tsx
 // src/lib/forms/ConsentGatedForm.tsx
 'use client';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ComponentProps } from 'react';
 import { Form, useSitecore } from '@sitecore-content-sdk/nextjs';
 import { useAllows, openConsentSettings } from 'src/lib/consent/consent-store';
 import { installFormEventHold } from './form-event-hold';
 
 type FormProps = ComponentProps<typeof Form>;
+const noop = () => () => {};
+const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
 
 export default function ConsentGatedForm(props: FormProps) {
   const { page } = useSitecore();
-  const allowed = useAllows('functional'); // the category your privacy owner picked
+  const hydrated = useHydrated();
+  const allowed = useAllows('analytics'); // a category your consent model HAS; record which and why
   const holdRef = useRef<HTMLDivElement>(null);
+  const styles = props.params.styles?.trimEnd();
+  const authoring = page.mode.isEditing || page.mode.isPreview || page.mode.isDesignLibrary;
 
   // Hold form:engage until the Events SDK is ready (dev, preview, no consent, init still running).
   useEffect(() => {
     const el = holdRef.current;
     return el ? installFormEventHold(el) : undefined;
-  }, [allowed]);
+  }, [allowed, authoring]);
 
-  if (!allowed && !page.mode.isEditing) {
+  if (!authoring && !hydrated) {
+    // Consent is unknown until hydration: an empty host, like the SDK Form's own server render.
+    return <div className={styles} data-form-gate="pending" />;
+  }
+  if (!authoring && !allowed) {
     return (
-      <div className={props.params.styles?.trimEnd()}>
+      <div className={styles} data-form-gate="consent">
         {/* Texts from the Sitecore Dictionary in a real app, with a literal default. */}
-        <p>This form loads services from other providers. Allow them to see the form.</p>
-        <button type="button" onClick={openConsentSettings}>Privacy settings</button>
+        <p className="form-gate-note">This form loads services from other providers. Allow them to see the form.</p>
+        <button type="button" className="form-gate-action" onClick={openConsentSettings}>Privacy settings</button>
       </div>
     );
   }
@@ -129,7 +143,9 @@ const componentMap = new Map(components).set('Form', ConsentGatedForm);
 Notes:
 
 - `useAllows` and `openConsentSettings` come from the consent store of `content-sdk-tracking-consent`. Call `markEventsReady()` in that skill's Bootstrap, right after `initContentSdk(...)`.
-- In editing the form renders without the gate, so authors see it. `Form` sends no events in editing **[confirmed 2026-12-17, mock HTML]**, but the third-party calls still happen in the editor.
+- **Check that the notice can reopen the banner.** An app with its own consent store may have no `openConsentSettings`. The demo app added one: the function dispatches a window event (`window.dispatchEvent(new Event('<app>:consent-open'))`) and the banner listens for it and opens its category choice. The banner should ignore it in editing and preview, where it is not interactive.
+- **Style the notice.** The form's base theme does not reach it (no `form[data-formid]` yet). Keep it small: the same width and padding as the form, muted text, the site's button style, and a `min-height` on `[data-form-gate="pending"]` so the page does not jump when the form or notice arrives.
+- In editing, preview and Design Library the form renders without the gate, so authors see it. `Form` sends no events in editing **[confirmed 2026-12-17, mock HTML]**, but the third-party calls still happen in the editor.
 - A `VIEWED` that fires before init has finished is held and sent after init. Never just drop it: dropping was this skill's first advice and loses every view. Without consent, or in `next dev` and preview, init never runs and nothing is sent.
 - Without the consent wrapper (the form allowed for everyone), install the hold once on `document` from a small client component next to Bootstrap: same function, `installFormEventHold(document)`.
 - On a change from granted to denied, reload the page, as `content-sdk-tracking-consent` prescribes: inserted scripts cannot be unloaded.
@@ -188,12 +204,12 @@ Not measured **[unproven]**: the `"test": true` flag from "Test webhook", a retr
 
 **A spreadsheet as the store** (a demo or a small site) worked as: Sitecore → your own receiver (checks the key, answers) → a Google Apps Script web app that appends one row per entry **[confirmed 2026-12-18, real form]**. Point Sitecore at the receiver, not at the script: the script cannot read the auth header, and it answers a POST with a redirect. In the script, store values that start with `=`, `+`, `-` or `@` as text, or a visitor can plant a working formula. On a Google Workspace account the web app must be deployed with access "Anyone"; a domain-only deployment answers 401 to the receiver. Answer Sitecore with an error when the row was not written, so the visitor sees the fail message instead of losing the entry silently.
 
-## 5. Probing the wrapper and the hold (still open)
+## 5. Probing the wrapper and the hold
 
 1. Scratch scaffold, `next build && next start`, desktop user agent, the consent assets installed.
-2. No consent: the page must make no request to any host in section 1, and show the notice.
-3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST after the init, no page error, and a form view on the Forms dashboard (the POST part is confirmed for the hold alone, 2026-12-18).
+2. No consent: the page must make no request to any host in section 1, and show the notice. Done on a published page 2026-12-19.
+3. Consent granted, Bootstrap initialised: one FORM `VIEWED` POST after the init, no page error, and a form view on the Forms dashboard. The requests after consent: done 2026-12-19; the POST: confirmed for the hold, 2026-12-18.
 4. `next dev` or draft mode: the form works, no uncaught `[IE-002]`, no FORM POST.
 5. Switch the locale in place: the form text follows.
 
-Until this has run, keep the **[unproven]** mark on the wrapper in any plan or review.
+Steps 4 and 5 are still open: until they have run, say so in any plan or review that relies on them.
