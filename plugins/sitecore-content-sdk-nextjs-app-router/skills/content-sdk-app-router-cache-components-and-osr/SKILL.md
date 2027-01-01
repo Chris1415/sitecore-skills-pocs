@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Next.js 16+ App Router with Cache Components ('use cache', cacheTag, revalidateTag) and @sitecore-content-sdk/nextjs >= 2.2.0 (working item-level OSR needs 2.4.1 or later, see Version floor). Node 18+ for scripts/revalidate-controls.mjs. The Pages Router and the plain nextjs-app-router template have no SDK OSR."
 metadata:
   author: Christian Hahn
-  version: "0.5.6"
+  version: "0.5.7"
   upstream_repo: Sitecore/content-sdk
   upstream_commit: 407173b8
   upstream_name: content-sdk-cache-components-and-osr
@@ -35,7 +35,7 @@ The Edge side (credential, registering the webhook, `lastRuns`, auto-disable) li
 | Version | State |
 |---|---|
 | < 2.2.0 | No `createSitecoreRevalidateRouteHandler`, no cache-components template |
-| 2.2.0 – 2.4.x | Route exists. **Item-level OSR cannot match a cached page**, three upstream defects (below) |
+| 2.2.0 – 2.4.0 | Route exists. **Item-level OSR cannot match a cached page**, three upstream defects (below) |
 | `2.5.0-canary.20261001115411` | All three fixed. Same line **removes `tags[]`** from the request body |
 | **2.4.1** (2026-10-12) | **First stable floor.** Release notes list all three fixes, and the shipped handler no longer reads `tags` from the body (code read 2026-10-13; not re-measured live) |
 | 2.5.x stable | As the canary (code read, nextjs 2.5.2; not live), plus § 4 item-tag builder (2.5.0), § 3 constant-time secret (2.5.2) |

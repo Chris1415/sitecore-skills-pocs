@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Developer skills for Sitecore, in topic plugins named sitecore-*: Content SDK (App Router, Pages Router, Core), the SitecoreAI platform (APIs, CLI, Edge, tenant config), Marketplace SDK, Blok, project setup, and a start-here guide. Install sitecore-guide plus only the plugins a project needs.",
-    "version": "0.48.5"
+    "version": "0.48.6"
   },
   "plugins": [
     {
@@ -20,7 +20,7 @@
     {
       "name": "sitecore-content-sdk-nextjs-app-router",
       "description": "Content SDK skills for Next.js App Router head apps, including Content SDK Atoms (BETA). Install with 'Sitecore Content SDK - Core'.",
-      "version": "0.13.3",
+      "version": "0.13.4",
       "homepage": "https://github.com/Chris1415/sitecore-skills-pocs",
       "license": "Apache-2.0",
       "category": "sitecore",
