@@ -2,6 +2,12 @@
 
 Marketplace versions. Each plugin and skill also carries its own version.
 
+## 0.48.6 — 2027-01-01
+
+### Fixed
+
+- `sitecore-content-sdk-nextjs-app-router` 0.13.4, `content-sdk-app-router-cache-components-and-osr` 0.5.7: the version table said that item-level revalidation fails on 2.2.0 to 2.4.x, which contradicted the 2.4.1 floor in the same table. It now says 2.2.0 to 2.4.0. The README named 2.5.0 as the floor and now says 2.4.1 or later.
+
 ## 0.48.5 — 2026-12-19
 
 ### Changed
